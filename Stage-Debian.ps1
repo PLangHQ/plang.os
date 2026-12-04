@@ -393,35 +393,41 @@ in-target chown "@@USER@@:" /home/@@USER@@/.bash_profile
 
 # "Windows" restarts the machine so the firmware itself starts Windows: GRUB starting it would change what
 # BitLocker measures, and it would ask for its recovery key. If this fails, Linux just boots on.
-cat > $T/usr/local/sbin/plangos-windows <<'EOF'
+# It runs early in the initramfs, before any disk is unlocked: choosing Windows asks for nothing of Linux's.
+cat > $T/etc/initramfs-tools/hooks/plangos-windows <<'EOF'
 #!/bin/sh
-n=$(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} *Windows Boot Manager.*/\1/p' | head -n 1)
-[ -n "$n" ] || { echo 'no Windows Boot Manager in the firmware boot entries' >&2; exit 1; }
-efibootmgr -q -n "$n" && systemctl --no-block reboot
+case "$1" in prereqs) echo; exit 0 ;; esac
+. /usr/share/initramfs-tools/hook-functions
+copy_exec /usr/bin/efibootmgr /bin
+manual_add_modules efivarfs
 EOF
-chmod 755 $T/usr/local/sbin/plangos-windows
-cat > $T/etc/systemd/system/plangos-windows.service <<'EOF'
-[Unit]
-Description=Restart into Windows (chosen in the startup menu)
-ConditionKernelCommandLine=plangos.windows
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/sbin/plangos-windows
-
-[Install]
-WantedBy=sysinit.target
+cat > $T/etc/initramfs-tools/scripts/init-premount/plangos-windows <<'EOF'
+#!/bin/sh
+case "$1" in prereqs) echo; exit 0 ;; esac
+grep -qw plangos.windows /proc/cmdline || exit 0
+modprobe efivarfs 2>/dev/null
+mount -t efivarfs efivarfs /sys/firmware/efi/efivars 2>/dev/null
+n=$(efibootmgr | while read -r entry name; do
+    case "$name" in "Windows Boot Manager"*) entry=${entry#Boot}; echo "${entry%\*}"; break ;; esac
+done)
+[ -n "$n" ] && efibootmgr -q -n "$n" && reboot -f
+echo 'PlangOS: could not tell the firmware to start Windows; starting Linux'
+sleep 5
+exit 0
 EOF
-in-target systemctl enable plangos-windows.service
+chmod 755 $T/etc/initramfs-tools/hooks/plangos-windows $T/etc/initramfs-tools/scripts/init-premount/plangos-windows
+in-target update-initramfs -u
 cat > $T/etc/grub.d/11_plangos_windows <<'EOF'
 #!/bin/sh
 set -e
-uuid=$(grub-probe --target=fs_uuid /)
+kernel=$(ls /boot/vmlinuz-* | sort -V | tail -n 1)
+version=${kernel#/boot/vmlinuz-}
+uuid=$(grub-probe --target=fs_uuid /boot)
 cat <<ENTRY
 menuentry 'Windows' {
     search --no-floppy --fs-uuid --set=root $uuid
-    linux /vmlinuz root=UUID=$uuid ro quiet plangos.windows
-    initrd /initrd.img
+    linux $(grub-mkrelpath "$kernel") quiet plangos.windows
+    initrd $(grub-mkrelpath "/boot/initrd.img-$version")
 }
 ENTRY
 EOF

@@ -43,3 +43,12 @@ than converting later.
 - A "Restart into Windows" button on the desktop: needs plang (a page can't run it); it calls the same script.
 - Reading the Windows disk from Linux (cryptsetup, type bitlk, with the recovery key): not decided. The key may
   only be kept on an encrypted Linux disk.
+
+## Disk encryption (decided 2026-12-04)
+Ingi: "linux má geyma hann og diskur má endilega vera dulkóðaður".
+- LUKS in the free space, LVM inside it (root, home); /boot unencrypted. Passphrase at boot; PIN/WebAuthn later.
+- The passphrase is typed into the installer once: never preseeded, so never on the FAT32 staging partition.
+- The BitLocker recovery key is kept on the encrypted Linux disk (root only), entered from Linux after install:
+  Stage-Debian.ps1 must not copy it to the staging partition.
+- Not written yet: the partman recipe (encrypted LVM in free space beside Windows); write it with the VM test.
+- Windows switch moved into the initramfs, so it asks for nothing before restarting.
