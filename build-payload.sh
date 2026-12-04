@@ -29,6 +29,11 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing '$1' (apt install $2)"; }
 
 [ "$(id -u)" = 0 ] || die "run as root (sudo)"
+
+# Debian's archive keys, from this repo and pinned: the build machine's own may be too old (Ubuntu 22.04's are).
+KEYRING="$HERE/keys/debian-archive-keyring.gpg"
+echo "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017  $KEYRING" | sha256sum -c --quiet - \
+  || die "keyring hash mismatch: $KEYRING"
 need debootstrap debootstrap; need xorriso xorriso; need apt-ftparchive apt-utils
 need curl curl; need cpio cpio; need sha256sum coreutils
 
@@ -61,7 +66,8 @@ done
 # The installer kernel must match the kernel modules (udebs) on the ISO, or the installer fails late
 # with "no kernel modules found". Compare ABIs.
 ISO_ABI=$(xorriso -indev "$ISO" -find /pool -name 'kernel-image-*-di_*' 2>/dev/null \
-          | grep -oE '[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?-amd64' | head -n1 || true)
+          | grep -oE 'kernel-image-[^/_]+-amd64-di_' | head -n1 || true)
+ISO_ABI=${ISO_ABI#kernel-image-}; ISO_ABI=${ISO_ABI%-di_}   # e.g. 6.12.117+deb13-amd64
 INITRD_ABI=$(zcat initrd.gz | cpio -t 2>/dev/null | grep -oE 'lib/modules/[^/]+' | head -n1 | cut -d/ -f3 || true)
 if [ -n "$ISO_ABI" ] && [ -n "$INITRD_ABI" ]; then
   [ "$ISO_ABI" = "$INITRD_ABI" ] || die "kernel ABI mismatch: ISO=$ISO_ABI hd-media=$INITRD_ABI (mirror and ISO out of sync; retry later or pin versions)"
@@ -87,7 +93,7 @@ fi
 
 echo "== offline repo (this is the slow part)"
 CH="$WORK/chroot"
-debootstrap --variant=minbase --arch=amd64 "$SUITE" "$CH" "$MIRROR"
+debootstrap --keyring="$KEYRING" --variant=minbase --arch=amd64 "$SUITE" "$CH" "$MIRROR"
 cat > "$CH/etc/apt/sources.list" <<EOF
 deb $MIRROR $SUITE main non-free-firmware
 deb $MIRROR $SUITE-updates main non-free-firmware

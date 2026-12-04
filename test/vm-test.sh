@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# vm-test.sh <payload> <workdir> — the install in a QEMU/UEFI virtual machine, on a made-up "Windows" disk.
+# Touches only <workdir>. Needs /dev/kvm and (Ubuntu/Debian):
+#   apt install qemu-system-x86 ovmf mtools dosfstools ntfs-3g gdisk python3 openssl
+#
+# The disk, as Stage-Debian.ps1 would leave it: ESP (with a stand-in Windows boot manager) | MSR | "C:" (NTFS) |
+# LINSTAGE (FAT32: payload + generated files) | free space for Linux. No network.
+#
+# The installer is started with the same kernel, initrd and arguments as LINSTAGE's grub.cfg, given to QEMU
+# directly: the firmware booting LINSTAGE itself is NOT tested here.
+#
+# Results in <workdir>: install.log (serial console), boot-*.ppm (screenshots of the installed system),
+# result.txt (partitions, and whether the Windows ones are unchanged).
+set -euo pipefail
+
+PAYLOAD=$(realpath "${1:?payload dir}")
+W=$(realpath -m "${2:?work dir}")
+HERE=$(dirname "$(realpath "${BASH_SOURCE[0]}")")
+CODE=${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}
+VARS=${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}
+LINUX_GB=${LINUX_GB:-10}
+
+for c in qemu-system-x86_64 mcopy mkfs.vfat mkfs.ntfs sgdisk python3 openssl; do
+  command -v "$c" >/dev/null || { echo "missing: $c" >&2; exit 1; }
+done
+[ -r "$CODE" ] && [ -r "$VARS" ] || { echo "OVMF not found: set OVMF_CODE and OVMF_VARS" >&2; exit 1; }
+[ -w /dev/kvm ] || { echo "/dev/kvm not writable (run as root or join group kvm)" >&2; exit 1; }
+
+mkdir -p "$W"
+cd "$W"
+rm -rf gen disk.img ./*.part boot-*.ppm install.log result.txt monitor.sock
+cp "$VARS" vars.fd
+
+echo "== generated files (test values)"
+python3 "$HERE/render.py" "$HERE/../Stage-Debian.ps1" "$PAYLOAD" gen "$(openssl passwd -6 plangtest)"
+
+echo "== disk"
+STAGE_MB=$(( $(du -sm "$PAYLOAD" | cut -f1) * 11 / 10 + 300 ))
+ESP_MB=260 MSR_MB=16 C_MB=2048
+TOTAL_MB=$(( ESP_MB + MSR_MB + C_MB + STAGE_MB + LINUX_GB * 1024 + 8 ))
+truncate -s "${TOTAL_MB}M" disk.img
+sgdisk -n1:1M:+${ESP_MB}M -t1:EF00 -c1:ESP \
+       -n2:0:+${MSR_MB}M -t2:0C01 -c2:MSR \
+       -n3:0:+${C_MB}M -t3:0700 -c3:Windows \
+       -n4:0:+${STAGE_MB}M -t4:0700 -c4:LINSTAGE disk.img >/dev/null
+
+start() { sgdisk -i "$1" disk.img | grep '^First sector' | grep -oE '[0-9]+' | head -n 1; }
+sectors() { sgdisk -i "$1" disk.img | grep '^Partition size' | grep -oE '[0-9]+' | head -n 1; }
+put() { dd if="$2" of=disk.img bs=512 seek="$(start "$1")" conv=notrunc,sparse status=none; }
+sum() { dd if=disk.img bs=512 skip="$(start "$1")" count="$(sectors "$1")" status=none | sha256sum | cut -d' ' -f1; }
+
+truncate -s ${ESP_MB}M esp.part && mkfs.vfat -F32 -n ESP esp.part >/dev/null
+echo 'stand-in for the Windows boot manager' > bootmgfw.efi
+mmd -i esp.part ::EFI ::EFI/Microsoft ::EFI/Microsoft/Boot
+mcopy -i esp.part bootmgfw.efi ::EFI/Microsoft/Boot/
+put 1 esp.part
+
+truncate -s ${C_MB}M c.part && mkfs.ntfs -F -Q -L Windows c.part >/dev/null
+put 3 c.part
+
+truncate -s ${STAGE_MB}M stage.part && mkfs.vfat -F32 -n LINSTAGE stage.part >/dev/null
+mcopy -s -i stage.part "$PAYLOAD"/* "$PAYLOAD"/.disk ::
+mcopy -s -o -i stage.part gen/* ::
+put 4 stage.part
+rm -f ./*.part
+
+MSR_BEFORE=$(sum 2) C_BEFORE=$(sum 3)
+
+vm() {
+  qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 3072 -smp 2 -nic none \
+    -drive if=pflash,format=raw,readonly=on,file="$CODE" -drive if=pflash,format=raw,file=vars.fd \
+    -drive if=virtio,format=raw,file=disk.img -vga virtio -display none "$@"
+}
+
+echo "== install (no questions expected; up to 40 min; watch with: tail -f $W/install.log)"
+set +e
+timeout 2400 qemu-system-x86_64 --version >/dev/null
+vm -no-reboot -serial file:install.log -kernel "$PAYLOAD/vmlinuz" -initrd "$PAYLOAD/initrd.gz" \
+  -append "auto=true priority=critical hostname=plangtest domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso console=ttyS0" &
+pid=$!
+for _ in $(seq 1 240); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+if kill -0 $pid 2>/dev/null; then kill $pid; INSTALL="TIMED OUT (see install.log: is it waiting at a question?)"
+else wait $pid; INSTALL="qemu ended with $?"; fi
+
+echo "== boot of the installed system (screenshots)"
+vm -serial file:boot.log -monitor unix:monitor.sock,server,nowait &
+pid=$!
+shot() {
+  python3 - "$W/monitor.sock" "$W/$1" <<'PY'
+import socket, sys, time
+s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(0.5)
+s.sendall(f"screendump {sys.argv[2]}\n".encode()); time.sleep(2)
+PY
+}
+sleep 4;  shot boot-1-menu.ppm
+sleep 60; shot boot-2.ppm
+sleep 60; shot boot-3.ppm
+kill $pid 2>/dev/null; wait $pid 2>/dev/null
+set -e
+
+{
+  echo "install: $INSTALL"
+  echo "MSR unchanged: $([ "$(sum 2)" = "$MSR_BEFORE" ] && echo yes || echo NO)"
+  echo "Windows (C:) unchanged: $([ "$(sum 3)" = "$C_BEFORE" ] && echo yes || echo NO)"
+  echo
+  sgdisk -p disk.img
+  echo
+  echo "ESP files after:"
+  dd if=disk.img of=esp.after bs=512 skip="$(start 1)" count="$(sectors 1)" status=none
+  mdir -/ -b -i esp.after ::
+  rm -f esp.after
+} | tee result.txt

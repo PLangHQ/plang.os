@@ -62,3 +62,9 @@ Ingi: the user chooses: TPM alone, or PIN + TPM. Simple; no security key (FIDO2)
 - TPM alone must not be fooled by changed boot files: /boot is unencrypted. Bind to what is actually booted
   (signed UKI, or measured PCRs) and try the attack in the VM (QEMU + swtpm).
 - Test machine needs a TPM 2.0; without one, passphrase only.
+
+## Testing (Ingi OK'd the order, 2026-12-04)
+1. host builds the payload (WSL Ubuntu).  2. test/vm-test.sh: the install in QEMU inside WSL on a made-up Windows
+disk (not tested there: the firmware booting LINSTAGE, the PowerShell side).  3. Hyper-V with a real Windows
+(needs ~70 GB free and elevation).
+First payload run: Ubuntu 22.04's Debian keys too old (now keys/, pinned); ABI check missed "+deb13".
