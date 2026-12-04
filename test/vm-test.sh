@@ -73,13 +73,24 @@ vm() {
 }
 
 echo "== install (no questions expected; up to 40 min; watch with: tail -f $W/install.log)"
+# the very arguments LINSTAGE's grub.cfg gives the kernel, plus the serial console
+ARGS=$(grep -E '^[[:space:]]*linux /vmlinuz ' gen/boot/grub/grub.cfg | head -n 1)
+ARGS=${ARGS#*linux /vmlinuz }
+ARGS="${ARGS%% ---*} console=ttyS0 --- console=ttyS0"
+echo "   $ARGS"
 set +e
-timeout 2400 qemu-system-x86_64 --version >/dev/null
-vm -no-reboot -serial file:install.log -kernel "$PAYLOAD/vmlinuz" -initrd "$PAYLOAD/initrd.gz" \
-  -append "auto=true priority=critical hostname=plangtest domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso console=ttyS0" &
+vm -no-reboot -serial file:install.log -kernel "$PAYLOAD/vmlinuz" -initrd "$PAYLOAD/initrd.gz" -append "$ARGS" &
 pid=$!
-for _ in $(seq 1 240); do kill -0 $pid 2>/dev/null || break; sleep 10; done
-if kill -0 $pid 2>/dev/null; then kill $pid; INSTALL="TIMED OUT (see install.log: is it waiting at a question?)"
+# the screen's clock redraws once a minute even while a question waits: stalled = hardly anything new for 8 min
+size=0 quiet=0 INSTALL=""
+for _ in $(seq 1 240); do
+  kill -0 $pid 2>/dev/null || break
+  sleep 10
+  now=$(stat -c %s install.log 2>/dev/null || echo 0)
+  if [ $(( now - size )) -gt 4000 ]; then quiet=0 size=$now; else quiet=$(( quiet + 1 )); fi
+  if [ $quiet -ge 48 ]; then INSTALL="STALLED (see the end of install.log: a question?)"; break; fi
+done
+if kill -0 $pid 2>/dev/null; then kill $pid; INSTALL=${INSTALL:-TIMED OUT after 40 min}
 else wait $pid; INSTALL="qemu ended with $?"; fi
 
 echo "== boot of the installed system (screenshots)"

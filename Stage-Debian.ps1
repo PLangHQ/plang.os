@@ -474,7 +474,7 @@ set timeout=3
 set default=0
 search --no-floppy --file --set=root /linstage.id
 menuentry 'Debian unattended install' {
-    linux /vmlinuz auto=true hostname=@@HOST@@ domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso --- quiet
+    linux /vmlinuz auto=true locale=@@LOCALE@@ keyboard-configuration/xkb-keymap=@@XKB@@ hostname=@@HOST@@ domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso --- quiet
     initrd /initrd.gz
 }
 '@
@@ -630,7 +630,7 @@ $preseed = Fill $TplPreseed $vars
 $early = Fill $TplEarly @{ NEED_MIB = [int][math]::Floor($linuxGB * 1024 * 0.9) }
 $late = $TplLate.Replace('@@WIFI@@', $wifiBlock)
 $late = Fill $late @{ PKGS = $pkgs; SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user }
-$grub = Fill $TplGrub @{ HOST = $hostName }
+$grub = Fill $TplGrub @{ HOST = $hostName; LOCALE = $locale; XKB = $xkb }   # the installer asks these before it reads the preseed
 
 function Write-Generated([string]$root) {
     Write-Lf (Join-Path $root 'preseed.cfg') $preseed
