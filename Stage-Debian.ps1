@@ -1,0 +1,632 @@
+<#
+.SYNOPSIS
+  Stage an unattended, offline Debian install (Chromium-only GUI) on this machine's internal disk. No USB.
+  UNTESTED - run with -DryRun first, then on a machine you can afford to break.
+
+.DESCRIPTION
+  Needs the payload folder from build-payload.sh (run that in WSL/Debian first).
+
+  1. Asks: GB for Linux, hostname, user, password, WiFi. Takes locale/keyboard/timezone from Windows (you can override).
+  2. Shrinks C:, creates a small FAT32 partition LINSTAGE (installer + offline repo + generated config).
+  3. Adds a ONE-TIME firmware boot entry (Windows stays default if anything goes wrong).
+  4. Debian's installer (hd-media + preseed) installs into the unallocated space only, reusing the existing ESP,
+     then GRUB lists Debian first and Windows second.
+  5. Back in Windows:  .\Stage-Debian.ps1 -Cleanup   (removes LINSTAGE, boot entry, gives the space back to C:)
+
+  By default the installer PAUSES at the partitioning summary ("write changes to disk?") so you can read it.
+  Add -NoConfirm once you trust it.
+
+.EXAMPLE
+  .\Stage-Debian.ps1 -Payload D:\payload -DryRun       # prompts + writes generated files to .\dryrun-out, touches nothing
+  .\Stage-Debian.ps1 -Payload D:\payload -Reboot
+#>
+[CmdletBinding()]
+param(
+    [string]$Payload = (Join-Path $PSScriptRoot 'payload'),
+    [string]$SourceDrive = 'C',
+    [int]$KeepFreeGB = 15,          # always leave this much free inside Windows
+    [switch]$DryRun,
+    [switch]$NoConfirm,             # fully unattended partitioning (no "write changes?" pause)
+    [switch]$SuspendBitLocker,      # suspend BitLocker on the source drive for 3 Windows boots
+    [switch]$Reboot,
+    [switch]$Cleanup
+)
+$ErrorActionPreference = 'Stop'
+$SourceDrive = $SourceDrive.TrimEnd(':')
+$Label = 'LINSTAGE'
+$StateFile = Join-Path $env:ProgramData 'linstage.txt'
+
+# ---------------------------------------------------------------- crypto (C# 5 compatible)
+if (-not ('LinStage.Crypto' -as [type])) {
+Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Text;
+using System.Security.Cryptography;
+
+namespace LinStage {
+    public static class Crypto {
+        const string Itoa64 = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        static readonly int[] Order = {
+            0,21,42, 22,43,1, 44,2,23, 3,24,45, 25,46,4, 47,5,26, 6,27,48, 28,49,7, 50,8,29, 9,30,51,
+            31,52,10, 53,11,32, 12,33,54, 34,55,13, 56,14,35, 15,36,57, 37,58,16, 59,17,38, 18,39,60,
+            40,61,19, 62,20,41 };
+
+        static byte[] Repeat(byte[] src, int len) {
+            byte[] r = new byte[len];
+            for (int i = 0; i < len; i++) r[i] = src[i % src.Length];
+            return r;
+        }
+        static void B64(StringBuilder sb, int b2, int b1, int b0, int n) {
+            int w = (b2 << 16) | (b1 << 8) | b0;
+            for (int i = 0; i < n; i++) { sb.Append(Itoa64[w & 0x3f]); w >>= 6; }
+        }
+        static void W(MemoryStream ms, byte[] b) { ms.Write(b, 0, b.Length); }
+
+        // glibc/Drepper SHA-512 crypt, 5000 rounds ("$6$salt$hash"), as used by /etc/shadow
+        public static string Sha512Crypt(string password, string salt) {
+            byte[] pw = Encoding.UTF8.GetBytes(password);
+            if (salt.Length > 16) salt = salt.Substring(0, 16);
+            byte[] sl = Encoding.ASCII.GetBytes(salt);
+            using (SHA512 sha = SHA512.Create()) {
+                MemoryStream m = new MemoryStream();
+                W(m, pw); W(m, sl); W(m, pw);
+                byte[] B = sha.ComputeHash(m.ToArray());
+
+                MemoryStream a = new MemoryStream();
+                W(a, pw); W(a, sl);
+                int cnt = pw.Length;
+                for (; cnt > 64; cnt -= 64) a.Write(B, 0, 64);
+                a.Write(B, 0, cnt);
+                for (int n = pw.Length; n > 0; n >>= 1) {
+                    if ((n & 1) != 0) a.Write(B, 0, 64); else W(a, pw);
+                }
+                byte[] A = sha.ComputeHash(a.ToArray());
+
+                MemoryStream dp = new MemoryStream();
+                for (int i = 0; i < pw.Length; i++) W(dp, pw);
+                byte[] P = Repeat(sha.ComputeHash(dp.ToArray()), pw.Length);
+
+                MemoryStream ds = new MemoryStream();
+                for (int i = 0; i < 16 + A[0]; i++) W(ds, sl);
+                byte[] S = Repeat(sha.ComputeHash(ds.ToArray()), sl.Length);
+
+                byte[] C = A;
+                for (int i = 0; i < 5000; i++) {
+                    MemoryStream c = new MemoryStream();
+                    if ((i & 1) != 0) W(c, P); else W(c, C);
+                    if (i % 3 != 0) W(c, S);
+                    if (i % 7 != 0) W(c, P);
+                    if ((i & 1) != 0) W(c, C); else W(c, P);
+                    C = sha.ComputeHash(c.ToArray());
+                }
+                StringBuilder sb = new StringBuilder("$6$" + salt + "$");
+                for (int k = 0; k < Order.Length; k += 3)
+                    B64(sb, C[Order[k]], C[Order[k + 1]], C[Order[k + 2]], 4);
+                B64(sb, 0, 0, C[63], 2);
+                return sb.ToString();
+            }
+        }
+
+        public static string RandomSalt(int n) {
+            byte[] r = new byte[n];
+            using (RandomNumberGenerator g = RandomNumberGenerator.Create()) { g.GetBytes(r); }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < n; i++) sb.Append(Itoa64[r[i] & 0x3f]);
+            return sb.ToString();
+        }
+
+        // WPA/WPA2-PSK: PBKDF2-HMAC-SHA1(passphrase, ssid, 4096, 32) as 64 hex chars.
+        // Hand-rolled because Rfc2898DeriveBytes rejects salts (SSIDs) shorter than 8 bytes.
+        public static string WpaPsk(string pass, string ssid) {
+            byte[] p = Encoding.UTF8.GetBytes(pass);
+            byte[] s = Encoding.UTF8.GetBytes(ssid);
+            byte[] outb = new byte[40];
+            using (HMACSHA1 h = new HMACSHA1(p)) {
+                for (int block = 1; block <= 2; block++) {
+                    byte[] sb = new byte[s.Length + 4];
+                    Buffer.BlockCopy(s, 0, sb, 0, s.Length);
+                    sb[s.Length + 3] = (byte)block;
+                    byte[] u = h.ComputeHash(sb);
+                    byte[] t = (byte[])u.Clone();
+                    for (int i = 1; i < 4096; i++) {
+                        u = h.ComputeHash(u);
+                        for (int j = 0; j < t.Length; j++) t[j] ^= u[j];
+                    }
+                    Buffer.BlockCopy(t, 0, outb, (block - 1) * 20, 20);
+                }
+            }
+            StringBuilder hex = new StringBuilder();
+            for (int i = 0; i < 32; i++) hex.Append(outb[i].ToString("x2"));
+            return hex.ToString();
+        }
+    }
+}
+'@
+}
+
+# ---------------------------------------------------------------- helpers
+function Ask([string]$q, [string]$def) {
+    $r = Read-Host ("{0} [{1}]" -f $q, $def)
+    if ([string]::IsNullOrWhiteSpace($r)) { return $def }
+    return $r.Trim()
+}
+function Read-Secret([string]$q) {
+    $s = Read-Host $q -AsSecureString
+    $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
+    try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
+}
+function Write-Lf([string]$path, [string]$text) {
+    $dir = Split-Path $path -Parent
+    if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    [IO.File]::WriteAllText($path, ($text -replace "`r`n", "`n"), (New-Object Text.UTF8Encoding($false)))
+}
+function Fill([string]$tpl, [hashtable]$vars) {
+    foreach ($k in $vars.Keys) { $tpl = $tpl.Replace("@@$k@@", [string]$vars[$k]) }
+    if ($tpl -match '@@[A-Z0-9_]+@@') { throw "Unfilled placeholder in template: $($Matches[0])" }
+    return $tpl
+}
+function Run-Bcd([string[]]$a) {
+    $o = (& bcdedit @a 2>&1) | Out-String
+    if ($LASTEXITCODE -ne 0) { throw "bcdedit $($a -join ' ') failed: $o" }
+    return $o
+}
+
+# ---------------------------------------------------------------- Windows -> Linux mappings
+function Get-IanaTimeZone {
+    $win = [TimeZoneInfo]::Local.Id
+    $region = 'US'
+    try { $region = [Globalization.RegionInfo]::CurrentRegion.TwoLetterISORegionName } catch {}
+    try {   # PowerShell 7 / .NET 6+ with ICU
+        $r = $null
+        if ([TimeZoneInfo]::TryConvertWindowsIdToIanaId($win, $region, [ref]$r)) { return $r }
+    } catch {}
+    try {   # Windows PowerShell 5.1: use the Unicode CLDR table
+        $raw = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 'https://raw.githubusercontent.com/unicode-org/cldr/main/common/supplemental/windowsZones.xml').Content
+        [xml]$x = $raw
+        $z = @($x.supplementalData.windowsZones.mapTimezones.mapZone | Where-Object { $_.other -eq $win })
+        $hit = $z | Where-Object { $_.territory -eq $region } | Select-Object -First 1
+        if (-not $hit) { $hit = $z | Where-Object { $_.territory -eq '001' } | Select-Object -First 1 }
+        if ($hit) { return (($hit.type -split ' ')[0]) }
+    } catch {}
+    return 'UTC'
+}
+
+function Get-XkbLayout {   # returns @(layout, variant)
+    $klid = ''
+    try {
+        $tip = (Get-WinUserLanguageList)[0].InputMethodTips | Select-Object -First 1
+        if ($tip -match '^[0-9A-Fa-f]{4}:([0-9A-Fa-f]{8})$') { $klid = $Matches[1].ToUpper() }
+    } catch {}
+    $full = @{ '00020409' = @('us', 'intl'); '0000100C' = @('ch', 'fr'); '0000080C' = @('be', '') }
+    $low = @{
+        '0409'='us'; '0809'='gb'; '1809'='ie'; '040F'='is'; '0407'='de'; '0C07'='at'; '0807'='ch'; '040C'='fr'
+        '080C'='be'; '0C0C'='ca'; '0410'='it'; '040A'='es'; '0C0A'='es'; '0816'='pt'; '0416'='br'; '0413'='nl'
+        '0813'='be'; '0414'='no'; '0814'='no'; '041D'='se'; '040B'='fi'; '0406'='dk'; '0415'='pl'; '0405'='cz'
+        '041B'='sk'; '040E'='hu'; '0418'='ro'; '0419'='ru'; '0422'='ua'; '041F'='tr'; '0408'='gr'; '0424'='si'
+        '041A'='hr'; '0402'='bg'; '0425'='ee'; '0426'='lv'; '0427'='lt'
+    }
+    if ($full.ContainsKey($klid)) { return $full[$klid] }
+    if ($klid.Length -eq 8) {
+        $k = $klid.Substring(4)
+        if ($low.ContainsKey($k)) { return @($low[$k], '') }
+    }
+    return @('us', '')
+}
+
+function Test-Admin {
+    $p = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+# ---------------------------------------------------------------- templates (LF-normalised on write)
+$TplPreseed = @'
+# generated by Stage-Debian.ps1
+d-i debian-installer/locale string @@LOCALE@@
+d-i debian-installer/language string @@LANG@@
+d-i debian-installer/country string @@COUNTRY@@
+d-i keyboard-configuration/xkb-keymap select @@XKB@@
+d-i keyboard-configuration/layoutcode string @@XKB@@
+d-i keyboard-configuration/variantcode string @@VARIANT@@
+d-i keyboard-configuration/modelcode string pc105
+d-i console-setup/ask_detect boolean false
+
+# no network during install: everything comes from the ISO + the offline repo
+d-i netcfg/enable boolean false
+d-i netcfg/get_hostname string @@HOST@@
+d-i netcfg/get_domain string
+d-i hw-detect/load_firmware boolean false
+d-i apt-setup/use_mirror boolean false
+d-i apt-setup/cdrom/set-first boolean false
+d-i apt-setup/cdrom/set-next boolean false
+d-i apt-setup/cdrom/set-failed boolean false
+d-i apt-setup/disable-cdrom-entries boolean true
+
+# local RTC so Windows and Linux agree on the time
+d-i clock-setup/utc boolean false
+d-i time/zone string @@TZ@@
+d-i clock-setup/ntp boolean false
+
+d-i passwd/root-login boolean false
+d-i passwd/make-user boolean true
+d-i passwd/user-fullname string @@USER@@
+d-i passwd/username string @@USER@@
+d-i passwd/user-password-crypted password @@HASH@@
+d-i user-setup/allow-password-weak boolean true
+d-i user-setup/encrypt-home boolean false
+
+# partitioning: ONLY the largest free region of the Windows disk; existing ESP is reused
+d-i partman/early_command string sh /hd-media/early.sh
+d-i partman-auto/method string regular
+d-i partman-auto/init_automatically_partition select biggest_free
+d-i partman-auto/expert_recipe string \
+      linstage :: \
+              538 538 1075 free \
+                      $iflabel{ gpt } \
+                      $reusemethod{ } \
+                      method{ efi } \
+                      format{ } \
+              . \
+              500 10000 1000000000 ext4 \
+                      $primary{ } \
+                      method{ format } format{ } \
+                      use_filesystem{ } filesystem{ ext4 } \
+                      mountpoint{ / } \
+              .
+@@PARTMAN_CONFIRM@@
+
+d-i base-installer/install-recommends boolean false
+tasksel tasksel/first multiselect
+d-i pkgsel/run_tasksel boolean false
+d-i pkgsel/upgrade select none
+popularity-contest popularity-contest/participate boolean false
+d-i grub-installer/with_other_os boolean true
+d-i grub-installer/only_debian boolean false
+d-i finish-install/reboot_in_progress note
+d-i preseed/late_command string sh /hd-media/late.sh
+'@
+
+$TplEarly = @'
+#!/bin/sh
+# Runs in the installer (busybox) before partitioning. Finds the Windows disk and refuses to continue
+# unless the free region is big enough. Aborting = reboot, nothing written.
+NEED_MIB=@@NEED_MIB@@
+say() { echo "LINSTAGE: $*" >/dev/console 2>&1; logger -t linstage "$*" 2>/dev/null; }
+bail() { say "$*"; say "Aborting before any disk change; rebooting in 30s."; sleep 30; reboot -f; exit 1; }
+
+DEV=$(grep ' /hd-media ' /proc/mounts | head -n 1 | cut -d' ' -f1)
+[ -n "$DEV" ] || bail "staging partition not mounted at /hd-media"
+BASE=${DEV##*/}
+DISK=/dev/$(echo "$BASE" | sed 's/p\{0,1\}[0-9]\{1,\}$//')
+[ -b "$DISK" ] || bail "disk $DISK not found (derived from $DEV)"
+
+if command -v parted >/dev/null 2>&1; then
+    MAX_MIB=$(parted -s -m "$DISK" unit MiB print free 2>/dev/null | awk -F: '$5 ~ /^free/ { s = $4 + 0; if (s > m) m = s } END { printf "%d\n", m }')
+    say "disk $DISK: largest free region ${MAX_MIB:-?} MiB, need >= $NEED_MIB MiB"
+    [ -n "$MAX_MIB" ] && [ "$MAX_MIB" -ge "$NEED_MIB" ] || bail "not enough free space on $DISK"
+else
+    say "parted not available; skipping free-space check"
+fi
+debconf-set partman-auto/disk "$DISK"
+exit 0
+'@
+
+$TplLate = @'
+#!/bin/sh
+# Runs in the installer after the base system is installed, before reboot.
+T=/target
+LOG=$T/var/log/linstage.log
+say() { echo "LINSTAGE: $*" >/dev/console 2>&1; }
+exec >>"$LOG" 2>&1
+set -x
+
+say "installing Chromium + cage from the offline repo"
+mkdir -p $T/var/local-repo
+cp -a /hd-media/repo/. $T/var/local-repo/
+echo 'deb [trusted=yes] file:/var/local-repo ./' > $T/etc/apt/linstage.list
+APT="-o Dir::Etc::sourcelist=/etc/apt/linstage.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0"
+in-target apt-get $APT update
+in-target env DEBIAN_FRONTEND=noninteractive apt-get $APT install -y --no-install-recommends @@PKGS@@
+rm -rf $T/var/local-repo $T/etc/apt/linstage.list
+in-target apt-get clean
+rm -rf $T/var/lib/apt/lists/*
+if [ ! -x $T/usr/bin/cage ] || [ ! -x $T/usr/bin/chromium ]; then
+    say "WARNING: cage/chromium missing, see /var/log/linstage.log on the new system"; sleep 20
+fi
+
+# normal apt sources for later updates
+cat > $T/etc/apt/sources.list.d/debian.sources <<'EOF'
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: @@SUITE@@ @@SUITE@@-updates
+Components: main non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: http://security.debian.org/debian-security
+Suites: @@SUITE@@-security
+Components: main non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+EOF
+
+echo '@@HOST@@' > $T/etc/hostname
+cat > $T/etc/hosts <<'EOF'
+127.0.0.1	localhost
+127.0.1.1	@@HOST@@
+::1	localhost ip6-localhost ip6-loopback
+ff02::1	ip6-allnodes
+ff02::2	ip6-allrouters
+EOF
+
+echo 'options cfg80211 ieee80211_regdom=@@COUNTRY@@' > $T/etc/modprobe.d/linstage-regdom.conf
+@@WIFI@@
+
+# auto-login on tty1 -> Chromium inside cage (Wayland kiosk compositor); closing Chromium relaunches it
+mkdir -p $T/etc/systemd/system/getty@tty1.service.d
+cat > $T/etc/systemd/system/getty@tty1.service.d/autologin.conf <<'EOF'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin @@USER@@ --noclear %I $TERM
+EOF
+cat > $T/home/@@USER@@/.bash_profile <<'EOF'
+if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ]; then
+    [ -r /etc/default/keyboard ] && . /etc/default/keyboard
+    export XKB_DEFAULT_LAYOUT="$XKBLAYOUT" XKB_DEFAULT_VARIANT="$XKBVARIANT" XKB_DEFAULT_MODEL="$XKBMODEL" XKB_DEFAULT_OPTIONS="$XKBOPTIONS"
+    exec cage -s -- chromium --ozone-platform=wayland
+fi
+EOF
+in-target chown "@@USER@@:" /home/@@USER@@/.bash_profile
+
+# GRUB: Debian first, detect Windows
+echo 'GRUB_DISABLE_OS_PROBER=false' >> $T/etc/default/grub
+in-target update-grub
+
+say "done"
+exit 0
+'@
+
+$TplWifi = @'
+mkdir -p $T/etc/NetworkManager/system-connections
+cat > $T/etc/NetworkManager/system-connections/linstage-wifi.nmconnection <<'EOF'
+[connection]
+id=wifi
+uuid=@@UUID@@
+type=wifi
+autoconnect=true
+
+[wifi]
+mode=infrastructure
+ssid=@@SSID_BYTES@@
+@@SEC@@
+[ipv4]
+method=auto
+
+[ipv6]
+addr-gen-mode=default
+method=auto
+EOF
+chmod 600 $T/etc/NetworkManager/system-connections/linstage-wifi.nmconnection
+'@
+
+$TplGrub = @'
+set timeout=3
+set default=0
+search --no-floppy --file --set=root /linstage.id
+menuentry 'Debian unattended install' {
+    linux /vmlinuz auto=true hostname=@@HOST@@ domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso --- quiet
+    initrd /initrd.gz
+}
+'@
+
+$TplGrubStub = @'
+search --no-floppy --file --set=root /linstage.id
+set prefix=($root)/boot/grub
+configfile ($root)/boot/grub/grub.cfg
+'@
+
+# ================================================================ main
+if (-not (Test-Admin)) { throw 'Run as Administrator.' }
+
+if ($Cleanup) {
+    if (Test-Path $StateFile) {
+        $g = (Get-Content $StateFile -Raw).Trim()
+        try { Run-Bcd @('/delete', $g) | Out-Null } catch { Write-Warning $_ }
+        Remove-Item $StateFile
+    }
+    $vol = Get-Volume | Where-Object { $_.FileSystemLabel -eq $Label -and $_.DriveLetter } | Select-Object -First 1
+    if ($vol) {
+        $dl = $vol.DriveLetter
+        if (-not (Test-Path "${dl}:\linstage.id")) { throw "Volume ${dl}: is labelled $Label but has no linstage.id marker; not touching it." }
+        Remove-Partition -DriveLetter $dl -Confirm:$false
+        Update-HostStorageCache
+        $max = (Get-PartitionSupportedSize -DriveLetter $SourceDrive).SizeMax
+        if ($max -gt (Get-Partition -DriveLetter $SourceDrive).Size) { Resize-Partition -DriveLetter $SourceDrive -Size $max }
+        Write-Host "Removed staging partition; $($SourceDrive): extended into the freed space (Linux's partition, if installed, is untouched)."
+    } else {
+        Write-Host 'No staging volume found (already removed?).'
+    }
+    return
+}
+
+# ---- payload + self-tests (before touching anything)
+foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub') {
+    if (-not (Test-Path (Join-Path $Payload $f))) { throw "Payload incomplete: missing $f in $Payload (run build-payload.sh)" }
+}
+if ((Get-Item (Join-Path $Payload 'debian.iso')).Length -ge 4GB) { throw 'ISO >= 4GB: does not fit on FAT32.' }
+$mf = @{}
+Get-Content (Join-Path $Payload 'MANIFEST') | ForEach-Object { if ($_ -match '^(\w+)=(.*)$') { $mf[$Matches[1]] = $Matches[2] } }
+$suite = $mf['suite']
+$pkgs = ((Get-Content (Join-Path $Payload 'packages.txt') -Raw) -split '\s+' | Where-Object { $_ }) -join ' '
+
+if ([LinStage.Crypto]::Sha512Crypt('Hello world!', 'saltstring') -ne '$6$saltstring$svn8UoSVapNtMuq1ukKS4tPQd8iKwSMHWjl/O817G3uBnIFNjnQJuesI68u4OTLiBFdcbYEdFCoEOfaS35inz1') { throw 'sha512-crypt self-test FAILED; refusing to continue.' }
+if ([LinStage.Crypto]::WpaPsk('password', 'IEEE') -ne 'f42c6fc52df0ebef9ebb4b90b38a5f902e83fe1b135a70e23aed762e9710a12e') { throw 'WPA PSK self-test FAILED; refusing to continue.' }
+
+# ---- preflight
+try { $sb = Confirm-SecureBootUEFI } catch { throw 'Not booted in UEFI mode; this script is UEFI-only.' }
+if ($sb) { Write-Warning 'Secure Boot is ON. Debian signed shim/grub/kernel should boot; if the firmware refuses, disable Secure Boot for the test.' }
+if (Get-Volume | Where-Object { $_.FileSystemLabel -eq $Label }) { throw "A volume labelled $Label already exists. Run -Cleanup first." }
+
+$cpart = Get-Partition -DriveLetter $SourceDrive
+$disk = Get-Disk -Number $cpart.DiskNumber
+if ($disk.PartitionStyle -ne 'GPT') { throw "Disk $($disk.Number) is not GPT." }
+if ($disk.LargestFreeExtent -gt 1GB) {
+    throw ("Disk $($disk.Number) already has {0:N1} GB unallocated. The installer would pick the largest free region, which might not be the one this script makes. Delete/merge that space first." -f ($disk.LargestFreeExtent / 1GB))
+}
+$blOn = $false
+try { $blOn = ((Get-BitLockerVolume -MountPoint "${SourceDrive}:").ProtectionStatus -eq 'On') } catch { Write-Warning "Could not read BitLocker state; if ${SourceDrive}: is encrypted, use -SuspendBitLocker." }
+if ($blOn -and -not $SuspendBitLocker) { throw "BitLocker is ON for ${SourceDrive}:. Have your recovery key ready and re-run with -SuspendBitLocker." }
+
+# ---- sizing
+$sum = (Get-ChildItem $Payload -Recurse -File -Force | Measure-Object Length -Sum).Sum
+$stageBytes = [int64]([math]::Ceiling(($sum * 1.05 + 300MB) / 1GB)) * 1GB
+if ($stageBytes -lt 2GB) { $stageBytes = 2GB }
+$sup = Get-PartitionSupportedSize -DriveLetter $SourceDrive
+$csize = [int64]$cpart.Size          # plain int64: UInt64 subtraction can overflow
+$smin = [int64]$sup.SizeMin
+$maxLinuxGB = [int][math]::Floor(($csize - $smin - ([int64]$KeepFreeGB * 1GB) - $stageBytes) / 1GB)
+Write-Host ("`n{0}: is {1:N1} GB, can shrink to {2:N1} GB. Staging partition needs {3} GB; keeping {4} GB free in Windows." -f $SourceDrive, ($csize / 1GB), ($smin / 1GB), ($stageBytes / 1GB), $KeepFreeGB)
+if ($maxLinuxGB -lt 8) { throw "Only $maxLinuxGB GB could be given to Linux (need >= 8). Free up space in Windows / disable hibernation+pagefile and retry." }
+
+# ---- defaults from Windows
+$c = Get-Culture
+if ($c.Name -match '^([a-z]{2,3})-([A-Z]{2})$') { $lang = $Matches[1]; $country = $Matches[2] }
+else { $lang = $c.TwoLetterISOLanguageName; try { $country = [Globalization.RegionInfo]::CurrentRegion.TwoLetterISORegionName } catch { $country = 'US' } }
+$xk = Get-XkbLayout
+$curSsid = ''
+try { $m = (netsh wlan show interfaces) | Select-String '^\s*SSID\s*:\s*(.+)$'; if ($m) { $curSsid = $m.Matches[0].Groups[1].Value.Trim() } } catch {}
+$defUser = ($env:USERNAME.ToLower() -replace '[^a-z0-9_-]', '')
+if ($defUser -notmatch '^[a-z_]') { $defUser = 'user' }
+
+Write-Host "`n--- Detected from Windows (Enter = accept) ---"
+$locale = Ask 'Locale' ("{0}_{1}.UTF-8" -f $lang, $country)
+$xkb = Ask 'Keyboard layout (xkb code)' $xk[0]
+$xkbVar = Ask 'Keyboard variant (blank = none)' $xk[1]
+$tz = Ask 'Timezone (IANA)' (Get-IanaTimeZone)
+if ($locale -cmatch '^([a-z]{2,3})_([A-Z]{2})\.UTF-8$') { $lang = $Matches[1]; $country = $Matches[2] }
+else { throw "Locale must look like is_IS.UTF-8 (got '$locale')." }
+
+Write-Host "`n--- Questions ---"
+$linuxGB = 0
+while ($linuxGB -lt 8 -or $linuxGB -gt $maxLinuxGB) {
+    $t = Ask "GB of disk space for Linux (8..$maxLinuxGB)" ([math]::Min(32, $maxLinuxGB))
+    if (-not [int]::TryParse($t, [ref]$linuxGB)) { $linuxGB = 0 }
+}
+$hostName = ''
+while ($hostName -notmatch '^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$') { $hostName = Ask 'Hostname' 'debian' }
+$user = ''
+while ($user -notmatch '^[a-z_][a-z0-9_-]{0,30}$') { $user = Ask 'Linux username (a-z 0-9 _ -)' $defUser }
+$pw = ''
+while ($true) {
+    $pw = Read-Secret 'Linux password'
+    if ($pw.Length -lt 1) { Write-Host 'Empty password not allowed.'; continue }
+    if ($pw -ceq (Read-Secret 'Repeat password')) { break }
+    Write-Host 'Passwords differ.'
+}
+$ssid = Ask 'WiFi SSID (- = skip WiFi)' $(if ($curSsid) { $curSsid } else { '-' })
+$psk = ''
+if ($ssid -ne '-' -and $ssid -ne '') {
+    while ($true) {
+        $wp = Read-Secret 'WiFi passphrase (empty = open network; WPA3-only networks are not supported)'
+        if ($wp.Length -eq 0) { $psk = ''; break }
+        if ($wp -match '^[0-9a-fA-F]{64}$') { $psk = $wp.ToLower(); break }
+        if ($wp.Length -ge 8 -and $wp.Length -le 63) { $psk = [LinStage.Crypto]::WpaPsk($wp, $ssid); break }
+        Write-Host 'WPA passphrase must be 8-63 characters (or 64 hex).'
+    }
+} else { $ssid = '' }
+$hash = [LinStage.Crypto]::Sha512Crypt($pw, [LinStage.Crypto]::RandomSalt(16))
+$pw = $null
+
+# ---- plan
+Write-Host "`n=== PLAN ==="
+Write-Host ("Disk {0}: shrink {1}: by {2} GB ({3} GB Linux + {4} GB staging), create FAT32 '{5}', copy {6:N0} MB payload" -f $disk.Number, $SourceDrive, ($linuxGB + $stageBytes / 1GB), $linuxGB, ($stageBytes / 1GB), $Label, ($sum / 1MB))
+Write-Host "Locale $locale | keyboard $xkb$(if ($xkbVar) { '/' + $xkbVar }) | tz $tz | host $hostName | user $user | wifi $(if ($ssid) { $ssid } else { '(none)' })"
+Write-Host ("Installer {0} at partitioning: {1}" -f $(if ($NoConfirm) { 'will NOT pause' } else { 'will PAUSE' }), 'Linux goes only into the free region after the staging partition; Windows ESP reused.')
+Write-Host 'Fast Startup/hibernation will be turned off (powercfg /h off).'
+
+# ---- generate files
+$confirmBlock = if ($NoConfirm) {
+@'
+d-i partman-partitioning/confirm_write_new_label boolean true
+d-i partman/choose_partition select finish
+d-i partman/confirm boolean true
+d-i partman/confirm_nooverwrite boolean true
+'@
+} else { '# (partman confirmation left interactive: installer pauses before writing the partition table)' }
+
+$wifiBlock = ''
+if ($ssid) {
+    $ssidBytes = (([Text.Encoding]::UTF8.GetBytes($ssid) | ForEach-Object { $_.ToString() }) -join ';') + ';'
+    $sec = ''
+    if ($psk) { $sec = "`n[wifi-security]`nkey-mgmt=wpa-psk`npsk=$psk`n" }
+    $wifiBlock = Fill $TplWifi @{ UUID = [guid]::NewGuid().ToString(); SSID_BYTES = $ssidBytes; SEC = $sec }
+}
+
+$vars = @{
+    LOCALE = $locale; LANG = $lang; COUNTRY = $country; XKB = $xkb; VARIANT = $xkbVar; HOST = $hostName; TZ = $tz
+    USER = $user; HASH = $hash; PARTMAN_CONFIRM = $confirmBlock
+}
+$preseed = Fill $TplPreseed $vars
+$early = Fill $TplEarly @{ NEED_MIB = [int][math]::Floor($linuxGB * 1024 * 0.9) }
+$late = $TplLate.Replace('@@WIFI@@', $wifiBlock)
+$late = Fill $late @{ PKGS = $pkgs; SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user }
+$grub = Fill $TplGrub @{ HOST = $hostName }
+
+function Write-Generated([string]$root) {
+    Write-Lf (Join-Path $root 'preseed.cfg') $preseed
+    Write-Lf (Join-Path $root 'early.sh') $early
+    Write-Lf (Join-Path $root 'late.sh') $late
+    Write-Lf (Join-Path $root 'boot\grub\grub.cfg') $grub
+    Write-Lf (Join-Path $root 'EFI\boot\grub.cfg') $TplGrubStub
+    Write-Lf (Join-Path $root 'EFI\debian\grub.cfg') $TplGrubStub
+    Write-Lf (Join-Path $root 'linstage.id') 'linstage'
+}
+
+if ($DryRun) {
+    $out = Join-Path $PSScriptRoot 'dryrun-out'
+    Write-Generated $out
+    Write-Host "`nDRY RUN: nothing was changed. Generated files are in $out (review preseed.cfg, early.sh, late.sh, boot\grub\grub.cfg)."
+    return
+}
+
+if ((Read-Host "`nType YES to modify disk $($disk.Number)") -ne 'YES') { Write-Host 'Aborted.'; return }
+
+# ---- do it
+$linuxBytes = [int64]$linuxGB * 1GB
+try {
+    powercfg /h off | Out-Null
+    if ($blOn) { Suspend-BitLocker -MountPoint "${SourceDrive}:" -RebootCount 3 | Out-Null }
+
+    Write-Host 'Shrinking...'
+    Resize-Partition -DriveLetter $SourceDrive -Size ([uint64]($csize - $linuxBytes - $stageBytes))
+    $cp2 = Get-Partition -DriveLetter $SourceDrive
+    $off = [uint64]([math]::Ceiling(([int64]$cp2.Offset + [int64]$cp2.Size) / 1MB)) * 1MB
+
+    Write-Host 'Creating staging partition...'
+    $np = New-Partition -DiskNumber $disk.Number -Offset $off -Size $stageBytes -AssignDriveLetter
+    $np | Format-Volume -FileSystem FAT32 -NewFileSystemLabel $Label -Confirm:$false | Out-Null
+    $dl = (Get-Partition -DiskNumber $disk.Number -PartitionNumber $np.PartitionNumber).DriveLetter
+    if (-not $dl) { throw 'Staging partition has no drive letter.' }
+
+    Write-Host "Copying payload to ${dl}: ..."
+    robocopy $Payload "${dl}:\" /E /NFL /NDL /NP /NJH /NJS | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
+    Write-Generated "${dl}:\"
+
+    Write-Host 'Adding one-time boot entry...'
+    $o = Run-Bcd @('/copy', '{bootmgr}', '/d', 'Debian unattended install')
+    if ($o -match '\{[0-9a-fA-F-]{36}\}') { $guid = $Matches[0] } else { throw "Could not parse bcdedit output: $o" }
+    Run-Bcd @('/set', $guid, 'device', "partition=${dl}:") | Out-Null
+    Run-Bcd @('/set', $guid, 'path', '\EFI\boot\bootx64.efi') | Out-Null
+    Run-Bcd @('/set', '{fwbootmgr}', 'bootsequence', $guid) | Out-Null
+    Set-Content -Path $StateFile -Value $guid
+} catch {
+    Write-Warning "Failed: $_"
+    Write-Warning 'State may be partially changed. Run  .\Stage-Debian.ps1 -Cleanup  to undo, or fix in Disk Management.'
+    throw
+}
+
+Write-Host "`nStaged on ${dl}:. The next boot goes to the Debian installer once; Windows stays the default otherwise."
+Write-Host "If the firmware ignores the entry, use its one-time boot menu and pick the internal disk's 'Debian unattended install' / the LINSTAGE partition."
+Write-Host 'After Debian is installed, boot Windows and run:  .\Stage-Debian.ps1 -Cleanup'
+if ($Reboot) { Restart-Computer -Force }
