@@ -21,7 +21,7 @@ SECURITY=${SECURITY:-http://security.debian.org/debian-security}
 CDIMG=${CDIMG:-https://cdimage.debian.org/debian-cd/current/amd64/iso-cd}
 
 # What ends up installed on top of the netinst base. GUI = chromium inside cage (kiosk-style Wayland compositor).
-PKGS=${PKGS:-"chromium chromium-sandbox cage network-manager wpasupplicant wireless-regdb iw libpam-systemd dbus-user-session systemd-timesyncd fonts-liberation fonts-dejavu-core libgl1-mesa-dri libegl1 ca-certificates efibootmgr"}
+PKGS=${PKGS:-"chromium chromium-sandbox cage network-manager wpasupplicant wireless-regdb iw libpam-systemd dbus-user-session systemd-timesyncd fonts-liberation fonts-dejavu-core libgl1-mesa-dri libegl1 ca-certificates efibootmgr locales"}
 # Firmware (non-free-firmware). Missing names are skipped with a warning.
 FW=${FW:-"firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 firmware-mediatek firmware-misc-nonfree firmware-amd-graphics"}
 
@@ -65,9 +65,9 @@ done
 
 # The installer kernel must match the kernel modules (udebs) on the ISO, or the installer fails late
 # with "no kernel modules found". Compare ABIs.
-ISO_ABI=$(xorriso -indev "$ISO" -find /pool -name 'kernel-image-*-di_*' 2>/dev/null \
-          | grep -oE 'kernel-image-[^/_]+-amd64-di_' | head -n1 || true)
-ISO_ABI=${ISO_ABI#kernel-image-}; ISO_ABI=${ISO_ABI%-di_}   # e.g. 6.12.117+deb13-amd64
+ISO_ABI=$(xorriso -indev "$ISO" -find /pool -name 'ext4-modules-*-di_*' 2>/dev/null \
+          | grep -oE 'ext4-modules-[^/_]+-di_' | head -n1 || true)
+ISO_ABI=${ISO_ABI#ext4-modules-}; ISO_ABI=${ISO_ABI%-di_}   # e.g. 6.12.117+deb13-amd64
 INITRD_ABI=$(zcat initrd.gz | cpio -t 2>/dev/null | grep -oE 'lib/modules/[^/]+' | head -n1 | cut -d/ -f3 || true)
 if [ -n "$ISO_ABI" ] && [ -n "$INITRD_ABI" ]; then
   [ "$ISO_ABI" = "$INITRD_ABI" ] || die "kernel ABI mismatch: ISO=$ISO_ABI hd-media=$INITRD_ABI (mirror and ISO out of sync; retry later or pin versions)"
