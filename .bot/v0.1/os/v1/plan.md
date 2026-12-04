@@ -52,3 +52,13 @@ Ingi: "linux má geyma hann og diskur má endilega vera dulkóðaður".
   Stage-Debian.ps1 must not copy it to the staging partition.
 - Not written yet: the partman recipe (encrypted LVM in free space beside Windows); write it with the VM test.
 - Windows switch moved into the initramfs, so it asks for nothing before restarting.
+
+## Unlocking (decided 2026-12-04)
+Ingi: the user chooses: TPM alone, or PIN + TPM. Simple; no security key (FIDO2) for now.
+- The passphrase typed into the installer stays as the recovery key (firmware changes can make the TPM refuse).
+- After first boot the user chooses; systemd-cryptenroll (--tpm2-device, --tpm2-with-pin).
+- Debian's initramfs-tools cannot unlock from systemd's TPM2 enrolment: switch to dracut, and port the Windows
+  switch to a dracut module. Check on trixie before building on it.
+- TPM alone must not be fooled by changed boot files: /boot is unencrypted. Bind to what is actually booted
+  (signed UKI, or measured PCRs) and try the attack in the VM (QEMU + swtpm).
+- Test machine needs a TPM 2.0; without one, passphrase only.
