@@ -478,7 +478,7 @@ set timeout=3
 set default=0
 search --no-floppy --file --set=root /linstage.id
 menuentry 'Debian unattended install' {
-    linux /vmlinuz auto=true locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=@@XKB@@hostname=@@HOST@@ domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso --- quiet
+    linux /vmlinuz auto=true locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=@@XKB@@ hostname=@@HOST@@ domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso --- quiet
     initrd /initrd.gz
 }
 '@
