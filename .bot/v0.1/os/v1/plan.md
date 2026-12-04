@@ -36,3 +36,10 @@ than converting later.
 - ISO and installer files are checked by checksum only, not signature; packages are whatever is newest.
 - The offline repo is installed with [trusted=yes].
 - preseed.cfg (password hash, WiFi PSK) stays on the FAT32 partition until -Cleanup.
+
+## Windows from Linux
+- "Windows" in the startup menu restarts through the firmware (efibootmgr BootNext), so BitLocker sees its usual
+  boot. Implemented, untested.
+- A "Restart into Windows" button on the desktop: needs plang (a page can't run it); it calls the same script.
+- Reading the Windows disk from Linux (cryptsetup, type bitlk, with the recovery key): not decided. The key may
+  only be kept on an encrypted Linux disk.

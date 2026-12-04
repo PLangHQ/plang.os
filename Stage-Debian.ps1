@@ -391,9 +391,46 @@ fi
 EOF
 in-target chown "@@USER@@:" /home/@@USER@@/.bash_profile
 
-# GRUB: a menu at every startup, Debian first, Windows to choose
+# "Windows" restarts the machine so the firmware itself starts Windows: GRUB starting it would change what
+# BitLocker measures, and it would ask for its recovery key. If this fails, Linux just boots on.
+cat > $T/usr/local/sbin/plangos-windows <<'EOF'
+#!/bin/sh
+n=$(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\} *Windows Boot Manager.*/\1/p' | head -n 1)
+[ -n "$n" ] || { echo 'no Windows Boot Manager in the firmware boot entries' >&2; exit 1; }
+efibootmgr -q -n "$n" && systemctl --no-block reboot
+EOF
+chmod 755 $T/usr/local/sbin/plangos-windows
+cat > $T/etc/systemd/system/plangos-windows.service <<'EOF'
+[Unit]
+Description=Restart into Windows (chosen in the startup menu)
+ConditionKernelCommandLine=plangos.windows
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/plangos-windows
+
+[Install]
+WantedBy=sysinit.target
+EOF
+in-target systemctl enable plangos-windows.service
+cat > $T/etc/grub.d/11_plangos_windows <<'EOF'
+#!/bin/sh
+set -e
+uuid=$(grub-probe --target=fs_uuid /)
+cat <<ENTRY
+menuentry 'Windows' {
+    search --no-floppy --fs-uuid --set=root $uuid
+    linux /vmlinuz root=UUID=$uuid ro quiet plangos.windows
+    initrd /initrd.img
+}
+ENTRY
+EOF
+chmod 755 $T/etc/grub.d/11_plangos_windows
+
+# GRUB: a menu at every startup, Debian first, then Windows. No os-prober: its Windows entry would be GRUB
+# starting Windows itself.
 cat >> $T/etc/default/grub <<'EOF'
-GRUB_DISABLE_OS_PROBER=false
+GRUB_DISABLE_OS_PROBER=true
 GRUB_TIMEOUT_STYLE=menu
 GRUB_TIMEOUT=5
 EOF
