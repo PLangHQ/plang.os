@@ -14,6 +14,7 @@
 set -euo pipefail
 
 OUT=$(realpath -m "${1:-$PWD/payload}")
+HERE=$(dirname "$(realpath "${BASH_SOURCE[0]}")")
 DL=${DL:-https://deb.debian.org/debian}
 MIRROR=${MIRROR:-http://deb.debian.org/debian}
 SECURITY=${SECURITY:-http://security.debian.org/debian-security}
@@ -114,6 +115,7 @@ cp "$CH"/var/cache/apt/archives/*.deb "$OUT/repo/"
   apt-ftparchive release . > ../Release.tmp && mv ../Release.tmp Release )
 find "$OUT/repo" -type f -size +4000M | grep . && die "file >4GB in repo (FAT32 limit)" || true
 
+rm -rf "$OUT/desktop"; cp -r "$HERE/desktop" "$OUT/desktop"
 cp "$WORK/$ISO" "$OUT/debian.iso"
 cp "$WORK/vmlinuz" "$WORK/initrd.gz" "$OUT/"
 echo "$ALL" | xargs > "$OUT/packages.txt"

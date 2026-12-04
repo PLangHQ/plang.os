@@ -362,7 +362,20 @@ EOF
 echo 'options cfg80211 ieee80211_regdom=@@COUNTRY@@' > $T/etc/modprobe.d/linstage-regdom.conf
 @@WIFI@@
 
-# auto-login on tty1 -> Chromium inside cage (Wayland kiosk compositor); closing Chromium relaunches it
+# PlangOS desktop: one local page; Chromium may open nothing else
+mkdir -p $T/usr/local/share/plangos $T/etc/chromium/policies/managed
+cp /hd-media/desktop/desktop.html /hd-media/desktop/plang.png $T/usr/local/share/plangos/
+cat > $T/etc/chromium/policies/managed/plangos.json <<'EOF'
+{
+  "URLBlocklist": ["*"],
+  "URLAllowlist": ["file:///usr/local/share/plangos"],
+  "DeveloperToolsAvailability": 2,
+  "PrintingEnabled": false
+}
+EOF
+
+# auto-login on tty1 -> Chromium full screen inside cage (Wayland kiosk compositor): no tabs, no address bar;
+# if it is closed anyway, it starts again
 mkdir -p $T/etc/systemd/system/getty@tty1.service.d
 cat > $T/etc/systemd/system/getty@tty1.service.d/autologin.conf <<'EOF'
 [Service]
@@ -373,13 +386,17 @@ cat > $T/home/@@USER@@/.bash_profile <<'EOF'
 if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ]; then
     [ -r /etc/default/keyboard ] && . /etc/default/keyboard
     export XKB_DEFAULT_LAYOUT="$XKBLAYOUT" XKB_DEFAULT_VARIANT="$XKBVARIANT" XKB_DEFAULT_MODEL="$XKBMODEL" XKB_DEFAULT_OPTIONS="$XKBOPTIONS"
-    exec cage -s -- chromium --ozone-platform=wayland
+    exec cage -s -- chromium --ozone-platform=wayland --kiosk --no-first-run --noerrdialogs --disable-session-crashed-bubble file:///usr/local/share/plangos/desktop.html
 fi
 EOF
 in-target chown "@@USER@@:" /home/@@USER@@/.bash_profile
 
-# GRUB: Debian first, detect Windows
-echo 'GRUB_DISABLE_OS_PROBER=false' >> $T/etc/default/grub
+# GRUB: a menu at every startup, Debian first, Windows to choose
+cat >> $T/etc/default/grub <<'EOF'
+GRUB_DISABLE_OS_PROBER=false
+GRUB_TIMEOUT_STYLE=menu
+GRUB_TIMEOUT=5
+EOF
 in-target update-grub
 
 say "done"
@@ -450,7 +467,7 @@ if ($Cleanup) {
 }
 
 # ---- payload + self-tests (before touching anything)
-foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub') {
+foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png') {
     if (-not (Test-Path (Join-Path $Payload $f))) { throw "Payload incomplete: missing $f in $Payload (run build-payload.sh)" }
 }
 if ((Get-Item (Join-Path $Payload 'debian.iso')).Length -ge 4GB) { throw 'ISO >= 4GB: does not fit on FAT32.' }

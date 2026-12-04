@@ -11,19 +11,20 @@ Source scripts: /shared/me/install-os/ (USB-less unattended Debian install from 
 7. The `host` session (Windows, may install packages) helps with testing.
 (4, scripts in as they are or rewritten: unanswered. Default: bring them in unchanged as a baseline, then fix.)
 
-## The gap that decides the order
-PlangOS's screen composites and sends frames to the Windows host. plang has no output to a real display (DRM/KMS)
-and no input from /dev/input. On bare metal that is new work in plang's screen module (CPU only, dumb buffers),
-and goes through the architect.
+## v0.1 is pure Linux (Ingi, correcting an earlier plan)
+Not the PlangOS-on-Windows design: no frames to a host, nothing of plang's own screen. A small kiosk compositor
+(cage) opens Chromium directly on the display.
+- Chromium full screen, cannot be closed (relaunched), no tabs, no address bar.
+- It shows only a desktop: the plang logo (puffin) bottom right.
+- At startup the person can choose Windows (GRUB menu).
 
 ## Steps
-1. Baseline: the three files in unchanged.
-2. Payload: pinned Debian snapshot, verified signatures, self-contained plang in it (like plangos/build.sh on
-   os/plangos). Reproducible.
-3. Installer: plang starts at boot (tty1). Static checks, then the whole install in a VM; partitioning first.
-4. GUI, interim: a plang goal starts cage + Chromium. No core change.
-5. GUI, real: plang's own screen on DRM/KMS + evdev (architect).
-6. Real machine only after 3 passes in a VM.
+1. Baseline: the scripts in unchanged. DONE
+2. Kiosk desktop + startup menu. DONE, untested (syntax only)
+3. PLang in the payload; plang starts the GUI (and the terminal, if kept).
+4. Payload pinned to a Debian snapshot, signatures verified, reproducible.
+5. The whole install in a VM (host helps), partitioning first.
+6. Real machine only after 5 passes.
 
 ## Disk layout (for "Windows removed later")
 ESP (shared, kept) | MSR | C: | LINSTAGE | LVM physical volume: root, home.
