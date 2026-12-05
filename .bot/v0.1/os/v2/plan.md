@@ -19,3 +19,8 @@ at the first boot.
 
 ## VM test
 swtpm on host (installed); QEMU -tpmdev emulator.
+
+## Run 17: /boot split works; desktop painted only partly
+Lower quarter white, no puffin, identical at 150 s and 210 s. Cause unknown (VM software rendering vs. this
+change). Asked host to repeat boots of the same disk before changing anything.
+Also noted: the person's account is in netdev (may change network connections) and plugdev.
