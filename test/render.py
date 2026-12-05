@@ -121,7 +121,8 @@ diag() { echo "VMDIAG == $1"; shift; "$@" 2>&1 | tail -n 30 | while read -r line
     diag 'kernel warning, start' sh -c "dmesg | grep -a -m1 -A8 'cut here'"
     diag 'desktop files' ls -l /usr/local/share/plangos
     diag 'processes' ps -eo pid,ppid,user,rss,pcpu,comm
-    diag 'plang, cage and chromium said' cat /tmp/plang.err
+    diag 'plang, cage and chromium said' journalctl -b -u plangos --no-pager
+    diag 'no shell: the account, the consoles, the menu' sh -c "getent passwd test; systemctl is-enabled getty@tty1.service serial-getty@ttyS0.service; grep -c -- --unrestricted /boot/grub/grub.cfg; grep -c password_pbkdf2 /boot/grub/grub.cfg; ls -ld /var/lib/plangos"
     diag 'kernel and services' journalctl -b -p warning --no-pager
 } > /dev/ttyS0
 EOF
@@ -151,10 +152,6 @@ head, _, tail = late.rpartition("\nexit 0\n")
 if tail.strip() or head.count(vm_only.strip()):
     sys.exit("late.sh does not end in 'exit 0': the VM additions have no place")
 late = head + "\n" + vm_only + "exit 0\n"
-start = "exec /opt/plang/plang system/plangos/Desktop\n"
-if start not in late:
-    sys.exit("late.sh no longer starts plang as expected: its output can't be caught")
-late = late.replace(start, start.rstrip("\n") + " 2>/tmp/plang.err\n")
 
 files = {
     "preseed.cfg": fill(template("TplPreseed")),

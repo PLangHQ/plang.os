@@ -435,7 +435,13 @@ cat > $T/etc/chromium/policies/managed/plangos.json <<'EOF'
   "URLBlocklist": ["*"],
   "URLAllowlist": ["file:///usr/local/share/plangos"],
   "DeveloperToolsAvailability": 2,
-  "PrintingEnabled": false
+  "PrintingEnabled": false,
+  "AllowFileSelectionDialogs": false,
+  "DownloadRestrictions": 3,
+  "ExtensionInstallBlocklist": ["*"],
+  "IncognitoModeAvailability": 1,
+  "BrowserGuestModeEnabled": false,
+  "PasswordManagerEnabled": false
 }
 EOF
 
@@ -446,25 +452,59 @@ in-target tar -xzf /var/tmp/plang.tar.gz -C /opt/plang --no-same-owner
 rm -f $T/var/tmp/plang.tar.gz
 in-target chmod 755 /opt/plang /opt/plang/plang
 [ -x $T/opt/plang/plang ] || { say "WARNING: plang missing, see /var/log/linstage.log on the new system"; sleep 20; }
-in-target mkdir -p /home/@@USER@@/plangos
-in-target chown "@@USER@@:" /home/@@USER@@/plangos
+# PLang's app: root's, so nobody else can add or change a goal there (a goal of the app is taken before the
+# system's); the person may write only what plang keeps
+mkdir -p $T/var/lib/plangos/.data $T/var/lib/plangos/.db
+in-target chown "@@USER@@:" /var/lib/plangos/.data /var/lib/plangos/.db
 
-# auto-login on tty1 -> plang, which starts Chromium full screen (system/plangos/Desktop.goal) and owns it;
-# when it ends, the login starts it again
-mkdir -p $T/etc/systemd/system/getty@tty1.service.d
-cat > $T/etc/systemd/system/getty@tty1.service.d/autologin.conf <<'EOF'
+# NO SHELL: nobody gets a prompt on this machine. The person's account has no login shell, there are no login
+# terminals on any console, and plang is started by the system itself. A terminal, if ever, comes through plang.
+in-target usermod -s /usr/sbin/nologin "@@USER@@"
+rm -f $T/home/@@USER@@/.profile $T/home/@@USER@@/.bashrc $T/home/@@USER@@/.bash_logout
+for unit in getty@.service autovt@.service serial-getty@.service console-getty.service debug-shell.service ctrl-alt-del.target; do
+    ln -sf /dev/null $T/etc/systemd/system/$unit
+done
+mkdir -p $T/etc/systemd/logind.conf.d
+printf '[Login]\nNAutoVTs=0\nReserveVT=0\n' > $T/etc/systemd/logind.conf.d/plangos.conf
+echo 'kernel.sysrq = 0' > $T/etc/sysctl.d/90-plangos.conf
+
+# plang, which starts Chromium full screen (system/plangos/Desktop.goal) and owns it, on the first console; when it
+# ends, it is started again
+printf 'XKB_DEFAULT_LAYOUT=%s\nXKB_DEFAULT_VARIANT=%s\n' '@@XKB@@' '@@VARIANT@@' > $T/etc/plangos.env
+cat > $T/etc/pam.d/plangos <<'EOF'
+auth     required pam_permit.so
+account  required pam_unix.so
+session  required pam_unix.so
+session  required pam_systemd.so
+EOF
+cat > $T/etc/systemd/system/plangos.service <<'EOF'
+[Unit]
+Description=PlangOS: plang and its screen
+After=systemd-user-sessions.service plymouth-quit-wait.service
+StartLimitIntervalSec=0
+
 [Service]
-ExecStart=
-ExecStart=-/sbin/agetty --autologin @@USER@@ --noclear %I $TERM
+User=@@USER@@
+PAMName=plangos
+EnvironmentFile=/etc/plangos.env
+WorkingDirectory=/var/lib/plangos
+ExecStart=/opt/plang/plang system/plangos/Desktop
+Restart=always
+RestartSec=2
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+
+[Install]
+WantedBy=multi-user.target
 EOF
-cat > $T/home/@@USER@@/.bash_profile <<'EOF'
-if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ]; then
-    [ -r /etc/default/keyboard ] && . /etc/default/keyboard
-    export XKB_DEFAULT_LAYOUT="$XKBLAYOUT" XKB_DEFAULT_VARIANT="$XKBVARIANT" XKB_DEFAULT_MODEL="$XKBMODEL" XKB_DEFAULT_OPTIONS="$XKBOPTIONS"
-    cd "$HOME/plangos" && exec /opt/plang/plang system/plangos/Desktop
-fi
-EOF
-in-target chown "@@USER@@:" /home/@@USER@@/.bash_profile
+in-target systemctl enable plangos.service
 
 # "Windows" restarts the machine so the firmware itself starts Windows: GRUB starting it would change what
 # BitLocker measures, and it would ask for its recovery key. If this fails, Linux just boots on.
@@ -509,7 +549,7 @@ uuid=$(grub-probe --target=fs_uuid /boot)
 # root= too: if the switch to Windows fails, this boot must go on into Linux, not stop in the initramfs shell
 rootfs=$(grub-probe --target=fs_uuid /)
 cat <<ENTRY
-menuentry 'Windows' {
+menuentry 'Windows' --unrestricted {
     search --no-floppy --fs-uuid --set=root $uuid
     linux $(grub-mkrelpath "$kernel") root=UUID=$rootfs ro quiet plangos.windows
     initrd $(grub-mkrelpath "/boot/initrd.img-$version")
@@ -524,7 +564,29 @@ cat >> $T/etc/default/grub <<'EOF'
 GRUB_DISABLE_OS_PROBER=true
 GRUB_TIMEOUT_STYLE=menu
 GRUB_TIMEOUT=5
+GRUB_DISABLE_RECOVERY=true
+GRUB_CMDLINE_LINUX="panic=10"
 EOF
+# no way to a shell from the menu either: choosing an entry needs nothing, changing one (or GRUB's command line)
+# needs a password that is made here and kept by nobody. panic=10: a failed boot restarts instead of opening a shell.
+cat > $T/var/tmp/grubpw.sh <<'EOF'
+pw=$(head -c 32 /dev/urandom | base64 | tr -d '\n')
+hash=$(printf '%s\n%s\n' "$pw" "$pw" | grub-mkpasswd-pbkdf2 | grep -o 'grub\.pbkdf2\.[^ ]*')
+[ -n "$hash" ] || exit 1
+cat > /etc/grub.d/01_plangos_lock <<LOCK
+#!/bin/sh
+cat <<'GRUBCFG'
+set superusers="nobody"
+password_pbkdf2 nobody $hash
+GRUBCFG
+LOCK
+chmod 700 /etc/grub.d/01_plangos_lock
+EOF
+in-target sh /var/tmp/grubpw.sh || { say "WARNING: the startup menu could not be locked"; sleep 20; }
+rm -f $T/var/tmp/grubpw.sh
+# the Linux entries stay choosable without that password
+sed -i 's/^CLASS="--class gnu-linux --class gnu --class os"$/CLASS="--class gnu-linux --class gnu --class os --unrestricted"/' $T/etc/grub.d/10_linux
+grep -q 'class os --unrestricted' $T/etc/grub.d/10_linux || { say "WARNING: Linux entries would ask a password; leaving the menu unlocked"; rm -f $T/etc/grub.d/01_plangos_lock; sleep 20; }
 in-target update-grub
 
 say "done"
@@ -732,7 +794,7 @@ $vars = @{
 $preseed = Fill $TplPreseed $vars
 $early = Fill $TplEarly @{ NEED_MIB = [int][math]::Floor($linuxGB * 1024 * 0.9) }
 $late = $TplLate.Replace('@@WIFI@@', $wifiBlock)
-$late = Fill $late @{ PKGS = $pkgs; SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale }
+$late = Fill $late @{ PKGS = $pkgs; SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar }
 $grub = Fill $TplGrub @{ HOST = $hostName; XKB = $xkb }   # the installer asks for these before it reads the preseed
 
 function Write-Generated([string]$root) {
