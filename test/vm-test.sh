@@ -76,7 +76,7 @@ same_place() { [ "$(start "$1" 2>/dev/null)" = "${AT[$1]}" ] && [ "$(sectors "$1
 verdict() { if "$@"; then echo yes; else echo NO; fi; }
 
 vm() {   # always run with &: exec makes that child QEMU itself, so killing it stops QEMU (and frees the disk)
-  exec qemu-system-x86_64-accel kvm -cpu host -machine q35 -m 3072 -smp 2 -nic none \
+  exec qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 3072 -smp 2 -nic none \
     -drive if=pflash,format=raw,readonly=on,file="$CODE" -drive if=pflash,format=raw,file=vars.fd \
     -drive if=virtio,format=raw,file=disk.img -vga virtio -display none "$@"
 }
