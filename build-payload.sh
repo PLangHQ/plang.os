@@ -113,6 +113,8 @@ done
 ALL="$PKGS$FW_OK"
 
 chroot "$CH" apt-get install -y --no-install-recommends --download-only $ALL
+# for the VM test: packages put in the repo but not in packages.txt, so no real install gets them
+if [ -n "${REPO_EXTRA:-}" ]; then chroot "$CH" apt-get install -y --no-install-recommends --download-only $ALL $REPO_EXTRA; fi
 # Also fetch current versions of everything already in the base, so apt can upgrade
 # a base library on the target if a newer chromium needs it.
 chroot "$CH" sh -c 'dpkg-query -W -f="\${binary:Package}\n" | xargs apt-get install -y --no-install-recommends --reinstall --download-only'

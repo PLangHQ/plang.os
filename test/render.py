@@ -4,9 +4,11 @@
 The files Stage-Debian.ps1 would put on LINSTAGE, from its own templates, with test values: fully unattended
 partitioning, no WiFi. For the VM test only.
 """
+import hashlib
 import pathlib
 import re
 import sys
+import uuid
 
 ps1, payload, out, password_hash = sys.argv[1:5]
 src = pathlib.Path(ps1).read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -28,6 +30,16 @@ values = {
 }
 
 
+# WiFi as Stage-Debian.ps1 would write it for a WPA2 network: a made-up one that the VM itself provides
+SSID, PASSPHRASE = "Heima", "prufa-lykill-123"
+psk = hashlib.pbkdf2_hmac("sha1", PASSPHRASE.encode(), SSID.encode(), 4096, 32).hex()
+wifi = template("TplWifi").rstrip("\n")
+for key, value in {"UUID": str(uuid.uuid4()), "SSID_BYTES": "".join(f"{b};" for b in SSID.encode()),
+                   "SEC": f"\n[wifi-security]\nkey-mgmt=wpa-psk\npsk={psk}\n"}.items():
+    wifi = wifi.replace(f"@@{key}@@", value)
+values["WIFI"] = wifi
+
+
 def fill(text):
     for key, value in values.items():
         text = text.replace(f"@@{key}@@", value)
@@ -44,6 +56,61 @@ in-target efibootmgr -C -L 'Windows Boot Manager' -d /dev/vda -p 1 -l '\EFI\Micr
 echo 'GRUB_TIMEOUT=40' >> $T/etc/default/grub
 in-target update-grub
 say "vm test: windows boot entry added"
+
+# two pretend radios: wlan0 is the access point (not NetworkManager's), wlan1 is the machine's own WiFi
+mkdir -p $T/var/local-repo
+cp -a /hd-media/repo/. $T/var/local-repo/
+echo 'deb [trusted=yes] file:/var/local-repo ./' > $T/etc/apt/linstage.list
+in-target apt-get $APT update
+in-target env DEBIAN_FRONTEND=noninteractive apt-get $APT install -y --no-install-recommends hostapd dnsmasq-base
+rm -rf $T/var/local-repo $T/etc/apt/linstage.list
+echo mac80211_hwsim > $T/etc/modules-load.d/vm-wifi.conf
+printf '[keyfile]\nunmanaged-devices=interface-name:wlan0\n' > $T/etc/NetworkManager/conf.d/vm-ap.conf
+cat > $T/etc/vm-ap.conf <<'EOF'
+interface=wlan0
+driver=nl80211
+ssid=Heima
+hw_mode=g
+channel=1
+wpa=2
+wpa_key_mgmt=WPA-PSK
+rsn_pairwise=CCMP
+wpa_passphrase=prufa-lykill-123
+EOF
+cat > $T/usr/local/sbin/vm-wifi <<'EOF'
+#!/bin/sh
+sleep 3
+/usr/sbin/hostapd -B /etc/vm-ap.conf
+ip addr add 10.9.9.1/24 dev wlan0
+/usr/sbin/dnsmasq --interface=wlan0 --bind-interfaces --port=0 --dhcp-range=10.9.9.10,10.9.9.50
+for i in $(seq 1 30); do
+    sleep 4
+    state=$(nmcli -g GENERAL.STATE device show wlan1 2>/dev/null)
+    case $state in 100*) break ;; esac
+done
+{
+    echo "VMWIFI state=${state%% *}"
+    iw dev wlan1 link | while read -r line; do echo "VMWIFI $line"; done
+    nmcli -t device status | while read -r line; do echo "VMWIFI $line"; done
+} > /dev/ttyS0
+EOF
+chmod 755 $T/usr/local/sbin/vm-wifi
+cat > $T/etc/systemd/system/vm-wifi.service <<'EOF'
+[Unit]
+Description=VM test: a pretend access point, and what NetworkManager made of it
+After=NetworkManager.service systemd-modules-load.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/vm-wifi
+RemainAfterExit=yes
+KillMode=none
+
+[Install]
+WantedBy=multi-user.target
+EOF
+in-target systemctl enable vm-wifi.service
+say "vm test: pretend wifi added"
 """
 late = fill(template("TplLate"))
 if "\nexit 0\n" not in late:

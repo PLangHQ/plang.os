@@ -75,8 +75,8 @@ for n in 2 3; do SUM[$n]=$(bytes_at "${AT[$n]}" "${LEN[$n]}"); done
 same_place() { [ "$(start "$1" 2>/dev/null)" = "${AT[$1]}" ] && [ "$(sectors "$1" 2>/dev/null)" = "${LEN[$1]}" ]; }
 verdict() { if "$@"; then echo yes; else echo NO; fi; }
 
-vm() {
-  qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 3072 -smp 2 -nic none \
+vm() {   # always run with &: exec makes that child QEMU itself, so killing it stops QEMU (and frees the disk)
+  exec qemu-system-x86_64-accel kvm -cpu host -machine q35 -m 3072 -smp 2 -nic none \
     -drive if=pflash,format=raw,readonly=on,file="$CODE" -drive if=pflash,format=raw,file=vars.fd \
     -drive if=virtio,format=raw,file=disk.img -vga virtio -display none "$@"
 }
@@ -141,6 +141,9 @@ set -e
   dd if=disk.img of=esp.check bs=512 skip="${AT[1]}" count="${LEN[1]}" status=none
   echo "Windows boot manager on the ESP, unchanged: $(mcopy -n -i esp.check ::EFI/Microsoft/Boot/bootmgfw.efi - 2>/dev/null | cmp -s - bootmgfw.efi && echo yes || echo NO)"
   rm -f esp.check
+  # the pretend access point "Heima" inside the guest; the system says on the serial console what it connected to
+  echo "wifi (NetworkManager joined 'Heima' by itself): $(grep -aq 'VMWIFI state=100' boot.log && grep -aq 'VMWIFI.*SSID: Heima' boot.log && echo yes || echo NO)"
+  grep -a 'VMWIFI' boot.log | tr -d '\r' | head -n 12
   echo
   sgdisk -p disk.img
   echo
