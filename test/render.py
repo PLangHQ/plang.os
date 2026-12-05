@@ -57,6 +57,8 @@ echo 'GRUB_TIMEOUT=40' >> $T/etc/default/grub
 # the test installs with console=ttyS0, so GRUB was set up for the serial line only: the screen and keyboard too
 echo 'GRUB_TERMINAL="console serial"' >> $T/etc/default/grub
 in-target update-grub
+# the first boot takes the menu's Windows entry by itself, once; the next boot is the default again
+in-target grub-reboot Windows
 say "vm test: windows boot entry added"
 
 # two pretend radios: wlan0 is the access point (not NetworkManager's), wlan1 is the machine's own WiFi
@@ -81,7 +83,8 @@ wpa_passphrase=prufa-lykill-123
 EOF
 cat > $T/usr/local/sbin/vm-wifi <<'EOF'
 #!/bin/sh
-sleep 3
+modprobe mac80211_hwsim radios=2
+sleep 5
 /usr/sbin/hostapd -B /etc/vm-ap.conf
 ip addr add 10.9.9.1/24 dev wlan0
 /usr/sbin/dnsmasq --interface=wlan0 --bind-interfaces --port=0 --dhcp-range=10.9.9.10,10.9.9.50
@@ -97,9 +100,12 @@ done
 } > /dev/ttyS0
 diag() { echo "VMDIAG == $1"; shift; "$@" 2>&1 | tail -n 30 | while read -r line; do echo "VMDIAG $line"; done; }
 {
-    diag 'load hwsim' modprobe -v mac80211_hwsim
     diag 'links' ip -br link
-    diag 'install log: hostapd, dnsmasq, errors' grep -aiE 'hostapd|dnsmasq|^E:|WARNING' /var/log/linstage.log
+    diag 'the pretend access point' ls -l /usr/sbin/hostapd /usr/sbin/dnsmasq /etc/vm-ap.conf
+    diag 'connection file' ls -l /etc/NetworkManager/system-connections
+    diag 'install log, end' tail -n 25 /var/log/linstage.log
+    diag 'NetworkManager' journalctl -b -u NetworkManager --no-pager
+    diag 'kernel warning, start' sh -c "dmesg | grep -a -m1 -A8 'cut here'"
     diag 'desktop files' ls -l /usr/local/share/plangos
     diag 'processes' ps -eo pid,ppid,user,rss,pcpu,comm
     diag 'plang, cage and chromium said' cat /tmp/plang.err

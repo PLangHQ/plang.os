@@ -90,3 +90,8 @@ build-plang.sh: self-contained linux-x64 plang (runtime2) + plangos/Desktop.goal
 the step names cage itself). Login runs `plang system/plangos/Desktop` from ~/plangos; plang starts cage +
 Chromium (Interactive) and owns the process. 46 MB compressed. Checked here with a stand-in cage; not yet in a VM.
 Not yet: talking to the page (DevTools pipe) — needed for the "Restart into Windows" button.
+
+## Run 10: plang starts the desktop (seen)
+Process tree login -> plang -> cage -> chromium, puffin on screen (checked by eye; an earlier "confirmed" was a
+white page counted as a puffin). EGL falls back to software rendering in the VM.
+Open in the test: the Windows choice (now forced once with grub-reboot) and WiFi (hwsim not loaded at boot).
