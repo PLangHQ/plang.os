@@ -79,3 +79,11 @@ check the .pr after every build.
 Vault event (events/BuilderEvents -> KeyFromVault): fires and reaches the fetch step; the fetch itself is unproven
 (no approval left to try it).
 Risks to see in the VM: DeveloperToolsAvailability=2 and URLBlocklist "*" against Playwright; an automation infobar.
+
+## Run 20 and the full C: drive (2026-12-05)
+Run 20 (plang .180 drives Chromium): process tree plang -> cage -> plang -> node (Playwright) -> chromium, but the
+screen is all white. The inner plang's output is captured by the outer `run terminal`, so its errors aren't in the
+journal. Cause unknown; next run reports Chromium's command line and what plang kept.
+The VM runs filled Windows' C: through WSL's disk and stopped WSL and every session. vm-test now needs 15 GB free
+and removes its disk. The private build workspace (~/plang-build) did not survive the restart: the vault event
+and its identity setup must be redone at the next goal build.
