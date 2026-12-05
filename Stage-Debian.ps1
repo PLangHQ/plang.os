@@ -288,7 +288,7 @@ d-i user-setup/encrypt-home boolean false
 # partitioning: ONLY the largest free region of the Windows disk; existing ESP is reused
 d-i partman/early_command string sh /hd-media/early.sh
 d-i partman-auto/method string regular
-# no swap, on purpose: "do you want to go back and add one?" — no
+# no swap, on purpose: "do you want to go back and add one?" no
 d-i partman-basicfilesystems/no_swap boolean false
 d-i partman-auto/init_automatically_partition select biggest_free
 d-i partman-auto/expert_recipe string \
