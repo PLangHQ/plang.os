@@ -100,3 +100,11 @@ Open in the test: the Windows choice (now forced once with grub-reboot) and WiFi
 WiFi passes (NetworkManager joins the pretend "Heima" with the installer's own connection file).
 Windows switch: a failed switch now says why and goes on into Linux. In the VM the firmware had no "Windows Boot
 Manager" entry: the test's efibootmgr ran in-target without efivarfs (fixed in test/render.py).
+
+## Security review (host, /shared/os/security-review.md) and Ingi's decisions, 2026-12-05
+- Ingi: the disk should be encrypted (unlock by TPM; his earlier choice stands: TPM alone or PIN+TPM).
+- Ingi: "can't bash be taken out; if a terminal is needed it goes through plang" (relayed by host). Reading to be
+  confirmed with him: no interactive shell anywhere (nologin user, plang from a systemd unit, no gettys, no VT
+  switch, GRUB locked); bash/dash stay as files because Debian's packaging needs them.
+- Confirmed: ~/plangos/system/plangos/Desktop.goal shadows the system goal. Fix with the above (app root the
+  user cannot add goals to).
