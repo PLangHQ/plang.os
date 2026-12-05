@@ -53,3 +53,7 @@ The desktop goal must be rewritten as a v1 goal and built with the v1 builder (n
 ## PlangOS is an OS, not a kiosk machine (Ingi, 2026-12-05)
 Screen sleep and the like stay at their defaults. Chromium still starts in kiosk mode. Heilsumynd's kiosk-machine
 notes (sleep, reboot times, ghost taps, own keyboard) are not requirements here.
+
+## Run 18 (aa2e301, CPU drawing): desktop painted whole in 6/6 reboots
+(before: 2 of 3, one broken.) The mouse pointer is gone from the screenshots with pixman; added
+WLR_NO_HARDWARE_CURSORS=1, not yet run. Encryption's first step (/boot split) held in runs 17-18.
