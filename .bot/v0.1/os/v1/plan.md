@@ -108,3 +108,8 @@ Manager" entry: the test's efibootmgr ran in-target without efivarfs (fixed in t
   switch, GRUB locked); bash/dash stay as files because Debian's packaging needs them.
 - Confirmed: ~/plangos/system/plangos/Desktop.goal shadows the system goal. Fix with the above (app root the
   user cannot add goals to).
+
+## Run 15: every Linux-side criterion passes (b149a93)
+Install without questions; every Windows partition and its boot manager unchanged; desktop with puffin started by
+plang; WiFi joins by itself; "Windows" in the menu reaches the firmware's Windows Boot Manager (seen: the UEFI
+shell that stands in for it). Next: run 16, the no-shell build (a01b48d).
