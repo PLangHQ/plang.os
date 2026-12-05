@@ -6,7 +6,8 @@
 .DESCRIPTION
   Needs the payload folder from build-payload.sh (run that in WSL/Debian first).
 
-  1. Asks: GB for Linux, hostname, user, password, WiFi. Takes locale/keyboard/timezone from Windows (you can override).
+  1. Asks: GB for Linux and a password. Locale, keyboard, timezone, hostname, user and WiFi come from Windows
+     (asked only where Windows has no answer).
   2. Shrinks C:, creates a small FAT32 partition LINSTAGE (installer + offline repo + generated config).
   3. Adds a ONE-TIME firmware boot entry (Windows stays default if anything goes wrong).
   4. Debian's installer (hd-media + preseed) installs into the unallocated space only, reusing the existing ESP,
@@ -193,7 +194,7 @@ function Get-IanaTimeZone {
         if (-not $hit) { $hit = $z | Where-Object { $_.territory -eq '001' } | Select-Object -First 1 }
         if ($hit) { return (($hit.type -split ' ')[0]) }
     } catch {}
-    return 'UTC'
+    return ''   # unknown: asked
 }
 
 function Get-XkbLayout {   # returns @(layout, variant)
@@ -215,7 +216,28 @@ function Get-XkbLayout {   # returns @(layout, variant)
         $k = $klid.Substring(4)
         if ($low.ContainsKey($k)) { return @($low[$k], '') }
     }
-    return @('us', '')
+    return @('', '')   # unknown: asked
+}
+
+function Get-WindowsWifi {   # @{Ssid; Key}: Key '' = open network, $null = Windows would not give it
+    $r = @{ Ssid = ''; Key = $null }
+    try { $m = (netsh wlan show interfaces) | Select-String '^\s*SSID\s*:\s*(.+)$' } catch { return $r }
+    if (-not $m) { return $r }
+    $r.Ssid = $m.Matches[0].Groups[1].Value.Trim()
+    # the profile as XML: its element names are the same in every Windows language
+    $dir = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+    New-Item -ItemType Directory -Path $dir | Out-Null
+    try {
+        & netsh wlan export profile "name=$($r.Ssid)" key=clear "folder=$dir" | Out-Null
+        $f = Get-ChildItem $dir -Filter *.xml | Select-Object -First 1
+        if ($f) {
+            [xml]$x = Get-Content $f.FullName -Raw
+            $s = $x.WLANProfile.MSM.security
+            if ($s.authEncryption.authentication -eq 'open') { $r.Key = '' }
+            elseif ($s.sharedKey -and $s.sharedKey.protected -eq 'false') { $r.Key = [string]$s.sharedKey.keyMaterial }
+        }
+    } catch {} finally { Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue }   # it holds the key in clear
+    return $r
 }
 
 function Test-Admin {
@@ -358,9 +380,11 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 EOF
 
 # the system speaks what Windows did (the installer spoke English)
-echo '@@LOCALE@@ UTF-8' >> $T/etc/locale.gen
+l='@@LOCALE@@'   # Windows has pairs Linux lacks (English in Iceland): those become en_US
+[ -f "$T/usr/share/i18n/locales/${l%.UTF-8}" ] || { say "no Linux locale $l: using en_US.UTF-8"; l=en_US.UTF-8; }
+echo "$l UTF-8" >> $T/etc/locale.gen
 in-target locale-gen
-echo 'LANG=@@LOCALE@@' > $T/etc/default/locale
+echo "LANG=$l" > $T/etc/default/locale
 
 echo '@@HOST@@' > $T/etc/hostname
 cat > $T/etc/hosts <<'EOF'
@@ -572,18 +596,20 @@ $c = Get-Culture
 if ($c.Name -match '^([a-z]{2,3})-([A-Z]{2})$') { $lang = $Matches[1]; $country = $Matches[2] }
 else { $lang = $c.TwoLetterISOLanguageName; try { $country = [Globalization.RegionInfo]::CurrentRegion.TwoLetterISORegionName } catch { $country = 'US' } }
 $xk = Get-XkbLayout
-$curSsid = ''
-try { $m = (netsh wlan show interfaces) | Select-String '^\s*SSID\s*:\s*(.+)$'; if ($m) { $curSsid = $m.Matches[0].Groups[1].Value.Trim() } } catch {}
-$defUser = ($env:USERNAME.ToLower() -replace '[^a-z0-9_-]', '')
-if ($defUser -notmatch '^[a-z_]') { $defUser = 'user' }
 
-Write-Host "`n--- Detected from Windows (Enter = accept) ---"
-$locale = Ask 'Locale' ("{0}_{1}.UTF-8" -f $lang, $country)
-$xkb = Ask 'Keyboard layout (xkb code)' $xk[0]
-$xkbVar = Ask 'Keyboard variant (blank = none)' $xk[1]
-$tz = Ask 'Timezone (IANA)' (Get-IanaTimeZone)
-if ($locale -cmatch '^([a-z]{2,3})_([A-Z]{2})\.UTF-8$') { $lang = $Matches[1]; $country = $Matches[2] }
-else { throw "Locale must look like is_IS.UTF-8 (got '$locale')." }
+# ---- everything Windows knows is taken, not asked; a question only where nothing is found
+$locale = "{0}_{1}.UTF-8" -f $lang, $country
+while ($locale -cnotmatch '^[a-z]{2,3}_[A-Z]{2}\.UTF-8$') { $locale = Ask 'Locale (like is_IS.UTF-8)' 'en_US.UTF-8' }
+if ($locale -cmatch '^([a-z]{2,3})_([A-Z]{2})') { $lang = $Matches[1]; $country = $Matches[2] }
+$xkb = $xk[0]; $xkbVar = $xk[1]
+if (-not $xkb) { $xkb = Ask 'Keyboard layout (xkb code); the Windows one is not known to this script' 'us' }
+$tz = Get-IanaTimeZone
+if (-not $tz) { $tz = Ask 'Timezone (IANA); it could not be read from Windows' 'UTC' }
+$hostName = ($env:COMPUTERNAME.ToLower() -replace '[^a-z0-9-]', '').Trim('-')
+while ($hostName -notmatch '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$') { $hostName = Ask 'Hostname' 'debian' }
+$user = ($env:USERNAME.ToLower() -replace '[^a-z0-9_-]', '')
+while ($user -notmatch '^[a-z_][a-z0-9_-]{0,30}$') { $user = Ask 'Linux username (a-z 0-9 _ -)' 'user' }
+$wifi = Get-WindowsWifi
 
 Write-Host "`n--- Questions ---"
 $linuxGB = 0
@@ -591,28 +617,29 @@ while ($linuxGB -lt 8 -or $linuxGB -gt $maxLinuxGB) {
     $t = Ask "GB of disk space for Linux (8..$maxLinuxGB)" ([math]::Min(32, $maxLinuxGB))
     if (-not [int]::TryParse($t, [ref]$linuxGB)) { $linuxGB = 0 }
 }
-$hostName = ''
-while ($hostName -notmatch '^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$') { $hostName = Ask 'Hostname' 'debian' }
-$user = ''
-while ($user -notmatch '^[a-z_][a-z0-9_-]{0,30}$') { $user = Ask 'Linux username (a-z 0-9 _ -)' $defUser }
 $pw = ''
 while ($true) {
-    $pw = Read-Secret 'Linux password'
+    $pw = Read-Secret "Password for Linux user '$user'"
     if ($pw.Length -lt 1) { Write-Host 'Empty password not allowed.'; continue }
     if ($pw -ceq (Read-Secret 'Repeat password')) { break }
     Write-Host 'Passwords differ.'
 }
-$ssid = Ask 'WiFi SSID (- = skip WiFi)' $(if ($curSsid) { $curSsid } else { '-' })
+# WiFi: the network Windows is on, its key from Windows; asked only when Windows won't give it
+$ssid = $wifi.Ssid
 $psk = ''
-if ($ssid -ne '-' -and $ssid -ne '') {
+if ($ssid -and $wifi.Key -ne '') {          # '' = an open network: no key
+    $wp = $wifi.Key
     while ($true) {
-        $wp = Read-Secret 'WiFi passphrase (empty = open network; WPA3-only networks are not supported)'
-        if ($wp.Length -eq 0) { $psk = ''; break }
+        if ($null -eq $wp) { $wp = Read-Secret "WiFi passphrase for '$ssid' (Windows did not give it; - = no WiFi)" }
+        if ($wp -eq '-' -or $wp -eq '') { $ssid = ''; break }
         if ($wp -match '^[0-9a-fA-F]{64}$') { $psk = $wp.ToLower(); break }
         if ($wp.Length -ge 8 -and $wp.Length -le 63) { $psk = [LinStage.Crypto]::WpaPsk($wp, $ssid); break }
         Write-Host 'WPA passphrase must be 8-63 characters (or 64 hex).'
+        $wp = $null
     }
-} else { $ssid = '' }
+}
+$wp = $null; $wifi = $null
+if ($AnswersOnly -and $psk) { $psk = '0' * 64; Write-Host 'WiFi key found; not written in -AnswersOnly mode.' }
 $hash = [LinStage.Crypto]::Sha512Crypt($pw, [LinStage.Crypto]::RandomSalt(16))
 $pw = $null
 
