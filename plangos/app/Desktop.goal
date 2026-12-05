@@ -1,4 +1,4 @@
 Desktop
-/ PlangOS's screen: plang starts Chromium inside cage (the kiosk compositor, which has the display, keyboard and
-/ mouse) and owns it: it is plang's child process, and this goal ends when it does. Drawn by the CPU only.
-- run terminal 'cage', parameters: "--", "chromium", "--ozone-platform=wayland", "--disable-gpu", "--kiosk", "--no-first-run", "--noerrdialogs", "--disable-session-crashed-bubble", "file:///usr/local/share/plangos/desktop.html"
+/ PlangOS's screen: plang starts cage (the kiosk compositor, which has the display, keyboard and mouse) and, inside
+/ it, a plang that runs the browser. This goal ends when they do.
+- run terminal 'cage', parameters: "--", "/opt/plang/runtime/plang", "Browser"

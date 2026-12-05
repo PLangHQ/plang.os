@@ -69,3 +69,13 @@ plang (0.1.19.179, .NET 10.0.15) -> cage -> chromium; every other criterion hold
 Next: plang .180 can drive the system Chromium itself (`use browser "//usr/bin/chromium"`, coder). Chromium still
 needs cage: Desktop starts cage with a second plang in it that opens the page. Build needs the OpenAI key
 (`--decider=off` skips Typesafe, per me/builder; to verify with a fake first).
+
+## PLang .180 drives the system Chromium (2026-12-05)
+Desktop: cage -> a second plang; Browser: plang opens the page itself with `use browser "//usr/bin/chromium"`
+(Playwright), then sleeps. Built in os's private workspace (~/plang-build, dot-free path: plang skips dot folders);
+the key was fetched once, stored in the app's settings only for the build, then deleted and vacuumed.
+First build of the navigate step came out without a url and with "--ozone-platform=wayland" as a switch name:
+check the .pr after every build.
+Vault event (events/BuilderEvents -> KeyFromVault): fires and reaches the fetch step; the fetch itself is unproven
+(no approval left to try it).
+Risks to see in the VM: DeveloperToolsAvailability=2 and URLBlocklist "*" against Playwright; an automation infobar.

@@ -1,0 +1,5 @@
+Browser
+/ (inside cage) plang runs the system's Chromium itself: full screen, one local page, drawn by the CPU. Nothing is
+/ downloaded. The goal waits while the browser is up.
+- navigate to url "file:///usr/local/share/plangos/desktop.html" (method NavigateToUrl, url is required), headless: false, kioskMode: true, profileName: "/.db/kiosk", use browser "//usr/bin/chromium", argumentOptions: {"--ozone-platform": "wayland", "--disable-gpu": "", "--no-first-run": "", "--noerrdialogs": ""}, close after idle minutes: 70000
+- sleep for 2000000000 ms
