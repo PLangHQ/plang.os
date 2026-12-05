@@ -481,13 +481,21 @@ cat > $T/etc/initramfs-tools/scripts/init-premount/plangos-windows <<'EOF'
 case "$1" in prereqs) echo; exit 0 ;; esac
 grep -qw plangos.windows /proc/cmdline || exit 0
 modprobe efivarfs 2>/dev/null
-mount -t efivarfs efivarfs /sys/firmware/efi/efivars 2>/dev/null
-n=$(efibootmgr | while read -r entry name; do
+mount -t efivarfs efivarfs /sys/firmware/efi/efivars || echo "PlangOS: cannot reach the firmware's variables"
+list=$(efibootmgr 2>&1)
+n=$(echo "$list" | while read -r entry name; do
     case "$name" in "Windows Boot Manager"*) entry=${entry#Boot}; echo "${entry%\*}"; break ;; esac
 done)
-[ -n "$n" ] && efibootmgr -q -n "$n" && reboot -f
-echo 'PlangOS: could not tell the firmware to start Windows; starting Linux'
-sleep 5
+if [ -z "$n" ]; then
+    echo 'PlangOS: the firmware lists no Windows Boot Manager:'
+    echo "$list"
+elif efibootmgr -q -n "$n"; then
+    reboot -f
+else
+    echo "PlangOS: the firmware did not take Windows (entry $n) as its next boot"
+fi
+echo 'PlangOS: could not start Windows; starting Linux in 15 s'
+sleep 15
 exit 0
 EOF
 chmod 755 $T/etc/initramfs-tools/hooks/plangos-windows $T/etc/initramfs-tools/scripts/init-premount/plangos-windows
@@ -498,10 +506,12 @@ set -e
 kernel=$(ls /boot/vmlinuz-* | sort -V | tail -n 1)
 version=${kernel#/boot/vmlinuz-}
 uuid=$(grub-probe --target=fs_uuid /boot)
+# root= too: if the switch to Windows fails, this boot must go on into Linux, not stop in the initramfs shell
+rootfs=$(grub-probe --target=fs_uuid /)
 cat <<ENTRY
 menuentry 'Windows' {
     search --no-floppy --fs-uuid --set=root $uuid
-    linux $(grub-mkrelpath "$kernel") quiet plangos.windows
+    linux $(grub-mkrelpath "$kernel") root=UUID=$rootfs ro quiet plangos.windows
     initrd $(grub-mkrelpath "/boot/initrd.img-$version")
 }
 ENTRY

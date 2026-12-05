@@ -100,6 +100,7 @@ done
 } > /dev/ttyS0
 diag() { echo "VMDIAG == $1"; shift; "$@" 2>&1 | tail -n 30 | while read -r line; do echo "VMDIAG $line"; done; }
 {
+    diag 'firmware boot entries' efibootmgr
     diag 'links' ip -br link
     diag 'the pretend access point' ls -l /usr/sbin/hostapd /usr/sbin/dnsmasq /etc/vm-ap.conf
     diag 'connection file' ls -l /etc/NetworkManager/system-connections

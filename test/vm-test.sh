@@ -116,7 +116,9 @@ halt() { kill $pid 2>/dev/null; wait $pid 2>/dev/null; }
 
 echo "== boot 1: the menu's Windows entry (chosen for this one boot): Linux restarts, the firmware starts 'Windows'"
 boot boot-windows.log
-sleep 150; shot windows.ppm
+sleep 40   # the menu waits 40 s; after it, what the switch says is on screen only briefly: a picture every 5 s
+for i in $(seq 1 14); do sleep 3; shot "$(printf 'switch-%02d.ppm' "$i")"; done
+sleep 40; shot windows.ppm
 halt
 
 echo "== boot 2: nothing pressed: the desktop (GRUB waits 40 s here)"
