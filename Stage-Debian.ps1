@@ -439,8 +439,18 @@ cat > $T/etc/chromium/policies/managed/plangos.json <<'EOF'
 }
 EOF
 
-# auto-login on tty1 -> Chromium full screen inside cage (Wayland kiosk compositor): no tabs, no address bar;
-# if it is closed anyway, it starts again
+# PLang, in /opt/plang (root's: the system's goals there are trusted); the person's app is ~/plangos
+mkdir -p $T/opt/plang
+cp /hd-media/plang.tar.gz $T/var/tmp/plang.tar.gz
+in-target tar -xzf /var/tmp/plang.tar.gz -C /opt/plang --no-same-owner
+rm -f $T/var/tmp/plang.tar.gz
+in-target chmod 755 /opt/plang /opt/plang/plang
+[ -x $T/opt/plang/plang ] || { say "WARNING: plang missing, see /var/log/linstage.log on the new system"; sleep 20; }
+in-target mkdir -p /home/@@USER@@/plangos
+in-target chown "@@USER@@:" /home/@@USER@@/plangos
+
+# auto-login on tty1 -> plang, which starts Chromium full screen (system/plangos/Desktop.goal) and owns it;
+# when it ends, the login starts it again
 mkdir -p $T/etc/systemd/system/getty@tty1.service.d
 cat > $T/etc/systemd/system/getty@tty1.service.d/autologin.conf <<'EOF'
 [Service]
@@ -451,7 +461,7 @@ cat > $T/home/@@USER@@/.bash_profile <<'EOF'
 if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = /dev/tty1 ]; then
     [ -r /etc/default/keyboard ] && . /etc/default/keyboard
     export XKB_DEFAULT_LAYOUT="$XKBLAYOUT" XKB_DEFAULT_VARIANT="$XKBVARIANT" XKB_DEFAULT_MODEL="$XKBMODEL" XKB_DEFAULT_OPTIONS="$XKBOPTIONS"
-    exec cage -s -- chromium --ozone-platform=wayland --kiosk --no-first-run --noerrdialogs --disable-session-crashed-bubble file:///usr/local/share/plangos/desktop.html
+    cd "$HOME/plangos" && exec /opt/plang/plang system/plangos/Desktop
 fi
 EOF
 in-target chown "@@USER@@:" /home/@@USER@@/.bash_profile
@@ -582,7 +592,7 @@ if ($AnswersOnly) {
     $maxLinuxGB = [int][math]::Floor(($free - ([int64]$KeepFreeGB * 1GB) - 2GB) / 1GB)
     Write-Host ("`n{0}: has {1:N1} GB free. Keeping {2} GB free in Windows, Linux could get at most {3} GB (an estimate; the real run asks Windows how far it can shrink)." -f $SourceDrive, ($free / 1GB), $KeepFreeGB, [math]::Max(0, $maxLinuxGB))
 } else {
-foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png') {
+foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png', 'plang.tar.gz') {
     if (-not (Test-Path (Join-Path $Payload $f))) { throw "Payload incomplete: missing $f in $Payload (run build-payload.sh)" }
 }
 if ((Get-Item (Join-Path $Payload 'debian.iso')).Length -ge 4GB) { throw 'ISO >= 4GB: does not fit on FAT32.' }

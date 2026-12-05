@@ -21,7 +21,7 @@ SECURITY=${SECURITY:-http://security.debian.org/debian-security}
 CDIMG=${CDIMG:-https://cdimage.debian.org/debian-cd/current/amd64/iso-cd}
 
 # What ends up installed on top of the netinst base. GUI = chromium inside cage (kiosk-style Wayland compositor).
-PKGS=${PKGS:-"chromium chromium-sandbox cage network-manager wpasupplicant wireless-regdb iw libpam-systemd dbus-user-session systemd-timesyncd fonts-liberation fonts-dejavu-core libgl1-mesa-dri libegl1 ca-certificates efibootmgr locales"}
+PKGS=${PKGS:-"chromium chromium-sandbox cage network-manager wpasupplicant wireless-regdb iw libpam-systemd dbus-user-session systemd-timesyncd fonts-liberation fonts-dejavu-core libgl1-mesa-dri libegl1 ca-certificates efibootmgr locales libssl3t64"}
 # Firmware (non-free-firmware). Missing names are skipped with a warning.
 FW=${FW:-"firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 firmware-mediatek firmware-misc-nonfree firmware-amd-graphics"}
 
@@ -29,6 +29,10 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing '$1' (apt install $2)"; }
 
 [ "$(id -u)" = 0 ] || die "run as root (sudo)"
+
+# PLang itself, made by build-plang.sh
+PLANG_TAR=${PLANG_TAR:-$HERE/plang-linux-x64.tar.gz}
+[ -f "$PLANG_TAR" ] || die "missing $PLANG_TAR (build-plang.sh makes it; or set PLANG_TAR=)"
 
 # Debian's archive keys, from this repo and pinned: the build machine's own may be too old (Ubuntu 22.04's are).
 KEYRING="$HERE/keys/debian-archive-keyring.gpg"
@@ -122,6 +126,7 @@ cp "$CH"/var/cache/apt/archives/*.deb "$OUT/repo/"
 find "$OUT/repo" -type f -size +4000M | grep . && die "file >4GB in repo (FAT32 limit)" || true
 
 rm -rf "$OUT/desktop"; cp -r "$HERE/desktop" "$OUT/desktop"
+cp "$PLANG_TAR" "$OUT/plang.tar.gz"
 cp "$WORK/$ISO" "$OUT/debian.iso"
 cp "$WORK/vmlinuz" "$WORK/initrd.gz" "$OUT/"
 echo "$ALL" | xargs > "$OUT/packages.txt"

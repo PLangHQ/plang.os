@@ -84,3 +84,9 @@ Seen: a SECOND ESP (513 MiB) was made for Linux instead of reusing Windows' (the
 reuse). Windows' ESP is untouched. Decide: keep it (safer with a 100 MB Windows ESP) or reuse.
 Not yet tested: the GRUB menu and its Windows entry; the firmware booting LINSTAGE; all of the PowerShell side;
 the default (pausing) partitioning mode; encryption; real hardware. Installing stays disabled in the .ps1.
+
+## PLang in (2026-12-05)
+build-plang.sh: self-contained linux-x64 plang (runtime2) + plangos/Desktop.goal under os/system/plangos (trusted:
+the step names cage itself). Login runs `plang system/plangos/Desktop` from ~/plangos; plang starts cage +
+Chromium (Interactive) and owns the process. 46 MB compressed. Checked here with a stand-in cage; not yet in a VM.
+Not yet: talking to the page (DevTools pipe) — needed for the "Restart into Windows" button.
