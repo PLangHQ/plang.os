@@ -434,13 +434,14 @@ echo 'options cfg80211 ieee80211_regdom=@@COUNTRY@@' > $T/etc/modprobe.d/linstag
 @@WIFI@@
 
 # PlangOS desktop: one local page; Chromium may open nothing else
+# Never set DeveloperToolsAvailability to 2: plang drives the browser through the developer-tools protocol, and with
+# it Chromium starts and then nothing happens (a white screen, no error). Developer tools are blocked by address.
 mkdir -p $T/usr/local/share/plangos $T/etc/chromium/policies/managed
 cp /hd-media/desktop/desktop.html /hd-media/desktop/plang.png $T/usr/local/share/plangos/
 cat > $T/etc/chromium/policies/managed/plangos.json <<'EOF'
 {
-  "URLBlocklist": ["*"],
+  "URLBlocklist": ["*", "devtools://*", "chrome://*"],
   "URLAllowlist": ["file:///usr/local/share/plangos"],
-  "DeveloperToolsAvailability": 2,
   "PrintingEnabled": false,
   "AllowFileSelectionDialogs": false,
   "DownloadRestrictions": 3,

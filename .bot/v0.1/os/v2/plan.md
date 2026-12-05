@@ -87,3 +87,10 @@ journal. Cause unknown; next run reports Chromium's command line and what plang 
 The VM runs filled Windows' C: through WSL's disk and stopped WSL and every session. vm-test now needs 15 GB free
 and removes its disk. The private build workspace (~/plang-build) did not survive the restart: the vault event
 and its identity setup must be redone at the next goal build.
+
+## The white screen: found and fixed (2026-12-05)
+DeveloperToolsAvailability=2 in the Chromium policy: plang drives the browser through the developer-tools protocol;
+with it, Chromium starts and launch never returns. Reproduced locally (plang + Playwright's Chromium under Xvfb in a
+user namespace) and bisected: that rule alone. Replaced by blocking devtools:// and chrome:// by address; VM test now
+presses F12 / Ctrl+Shift+I / J and screenshots. plang .184 (coder) keeps Chromium's sandbox on for non-root:
+verified locally, no --no-sandbox. Payload plang tar sha256 2957d8ad...

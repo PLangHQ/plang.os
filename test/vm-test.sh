@@ -135,6 +135,9 @@ echo "== boot 2: nothing pressed: the desktop (GRUB waits 40 s here)"
 boot boot.log
 sleep 150; shot desktop.ppm
 sleep 60; shot desktop-later.ppm
+# someone at the keyboard tries to open the developer tools: the screen must stay the desktop
+monitor "sendkey f12"; sleep 3; monitor "sendkey ctrl-shift-i"; sleep 3; monitor "sendkey ctrl-shift-j"; sleep 8
+shot desktop-keys.ppm
 halt
 ls -l desktop.ppm desktop-later.ppm || echo "no desktop screenshot: see boot.log"
 set -e
