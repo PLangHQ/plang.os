@@ -63,3 +63,9 @@ build-plang.sh packs the coder's release (0.1.19.179), Microsoft's ASP.NET Core 
 plangos/app (built with the v1 builder; LLM key fetched once from the vault with Ingi's yes, kept only in a
 throwaway .db, deleted; the committed .pr hold no key). Runs here with a stand-in cage from a root-owned app dir
 where only .db is writable. The v1 builder asks for a Typesafe key first: never pipe another key into its prompt.
+
+## Run 19: PLang main starts the desktop (seen: puffin and pointer)
+plang (0.1.19.179, .NET 10.0.15) -> cage -> chromium; every other criterion holds; payload 1.3 GB.
+Next: plang .180 can drive the system Chromium itself (`use browser "//usr/bin/chromium"`, coder). Chromium still
+needs cage: Desktop starts cage with a second plang in it that opens the page. Build needs the OpenAI key
+(`--decider=off` skips Typesafe, per me/builder; to verify with a fake first).
