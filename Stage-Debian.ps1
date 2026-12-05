@@ -231,7 +231,12 @@ d-i keyboard-configuration/variantcode string @@VARIANT@@
 d-i keyboard-configuration/modelcode string pc105
 d-i console-setup/ask_detect boolean false
 
-# no network during install: everything comes from the ISO + the offline repo
+# said on the console (and so in the installer's log) as soon as this file is read
+d-i preseed/early_command string echo 'LINSTAGE: preseed.cfg read' >/dev/console
+
+# no network during install: everything comes from the ISO + the offline repo; a machine where the installer
+# finds no network card (or only one it has no driver for) goes on without asking for a driver
+d-i ethdetect/module_select select no ethernet card
 d-i netcfg/enable boolean false
 d-i netcfg/get_hostname string @@HOST@@
 d-i netcfg/get_domain string
