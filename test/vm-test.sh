@@ -31,6 +31,16 @@ cd "$W"
 rm -rf gen disk.img ./*.part boot-*.ppm install.log result.txt monitor.sock
 cp "$VARS" vars.fd
 
+# The test disk grows WSL's own disk, which lives on Windows' C: and does not shrink by itself: a full C: stops WSL
+# and everything in it (it happened). Not enough room: not started. The disk is removed at the end (KEEP_DISK=1 keeps it).
+MIN_FREE_GB=${MIN_FREE_GB:-15}
+for where in "$W" /mnt/c; do
+  [ -d "$where" ] || continue
+  free=$(df -BG --output=avail "$where" | tail -n 1 | tr -dc '0-9')
+  [ "$free" -ge "$MIN_FREE_GB" ] || { echo "only $free GB free on $where (need $MIN_FREE_GB): not starting" >&2; exit 1; }
+done
+trap 'kill $(jobs -p) 2>/dev/null; [ -n "${KEEP_DISK:-}" ] || rm -f "$W"/disk.img "$W"/*.part' EXIT
+
 echo "== generated files (test values)"
 python3 "$HERE/render.py" "$HERE/../Stage-Debian.ps1" "$PAYLOAD" gen "$(openssl passwd -6 plangtest)"
 
@@ -150,3 +160,20 @@ set -e
   mdir -/ -b -i esp.after ::
   rm -f esp.after
 } | tee result.txt
+
+# screenshots as PNG: a raw one is 3 MB
+python3 - "$W" <<'PY'
+import pathlib, struct, sys, zlib
+for ppm in pathlib.Path(sys.argv[1]).glob("*.ppm"):
+    data = ppm.read_bytes()
+    _, w, h, _, pixels = data.split(maxsplit=4) if data[:2] == b"P6" else (None,) * 5
+    if not pixels:
+        continue
+    w, h = int(w), int(h)
+    pixels = data[len(data) - w * h * 3:]
+    raw = b"".join(b"\0" + pixels[y * w * 3:(y + 1) * w * 3] for y in range(h))
+    chunk = lambda kind, body: struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    ppm.with_suffix(".png").write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+                                        + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+    ppm.unlink()
+PY
