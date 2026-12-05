@@ -550,7 +550,10 @@ if ($Cleanup) {
 
 # ---- payload + self-tests (before touching anything)
 if ($AnswersOnly) {
-    $suite = 'trixie'; $pkgs = 'PACKAGES-FROM-PAYLOAD'; $maxLinuxGB = 500   # no payload or disk is read
+    $suite = 'trixie'; $pkgs = 'PACKAGES-FROM-PAYLOAD'   # no payload is read, and of the disk only its free space
+    $free = (New-Object IO.DriveInfo $SourceDrive).AvailableFreeSpace
+    $maxLinuxGB = [int][math]::Floor(($free - ([int64]$KeepFreeGB * 1GB) - 2GB) / 1GB)
+    Write-Host ("`n{0}: has {1:N1} GB free. Keeping {2} GB free in Windows, Linux could get at most {3} GB (an estimate; the real run asks Windows how far it can shrink)." -f $SourceDrive, ($free / 1GB), $KeepFreeGB, [math]::Max(0, $maxLinuxGB))
 } else {
 foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png') {
     if (-not (Test-Path (Join-Path $Payload $f))) { throw "Payload incomplete: missing $f in $Payload (run build-payload.sh)" }
@@ -615,13 +618,18 @@ $wifi = Get-WindowsWifi
 
 Write-Host "`n--- Questions ---"
 $linuxGB = 0
-while ($linuxGB -lt 8 -or $linuxGB -gt $maxLinuxGB) {
-    $t = Ask "GB of disk space for Linux (8..$maxLinuxGB)" ([math]::Min(32, $maxLinuxGB))
+if ($maxLinuxGB -lt 8) {   # only -AnswersOnly gets here: the real run has stopped above
+    $linuxGB = 8
+    Write-Warning "Not enough room for Linux (at least 8 GB): free up space on ${SourceDrive}: before a real install. Using 8 GB for this test."
+}
+$suggest = (@(16, 32, 64, 128) | Where-Object { $_ -lt $maxLinuxGB }) -join ', '
+while ($linuxGB -lt 8 -or $linuxGB -gt $maxLinuxGB -and $maxLinuxGB -ge 8) {
+    $t = Ask ("GB of disk space for Linux (8..$maxLinuxGB" + $(if ($suggest) { "; for example $suggest" }) + ')') ([math]::Min(32, $maxLinuxGB))
     if (-not [int]::TryParse($t, [ref]$linuxGB)) { $linuxGB = 0 }
 }
 $pw = ''
 while ($true) {
-    $pw = Read-Secret "Password for Linux user '$user'"
+    $pw = Read-Secret "New password for the Linux user '$user' (not your Windows or BitLocker password)"
     if ($pw.Length -lt 1) { Write-Host 'Empty password not allowed.'; continue }
     if ($pw -ceq (Read-Secret 'Repeat password')) { break }
     Write-Host 'Passwords differ.'
