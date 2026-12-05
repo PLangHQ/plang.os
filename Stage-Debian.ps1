@@ -459,17 +459,18 @@ cat > $T/etc/chromium/policies/managed/plangos.json <<'EOF'
 }
 EOF
 
-# PLang, in /opt/plang (root's: the system's goals there are trusted); the person's app is ~/plangos
+# PLang in /opt/plang: runtime/ (the release), dotnet/ (what it runs on), app/ (PlangOS's goals, built)
 mkdir -p $T/opt/plang
 cp /hd-media/plang.tar.gz $T/var/tmp/plang.tar.gz
 in-target tar -xzf /var/tmp/plang.tar.gz -C /opt/plang --no-same-owner
 rm -f $T/var/tmp/plang.tar.gz
-in-target chmod 755 /opt/plang /opt/plang/plang
-[ -x $T/opt/plang/plang ] || { say "WARNING: plang missing, see /var/log/linstage.log on the new system"; sleep 20; }
-# PLang's app: root's, so nobody else can add or change a goal there (a goal of the app is taken before the
-# system's); the person may write only what plang keeps
-mkdir -p $T/var/lib/plangos/.data $T/var/lib/plangos/.db
-in-target chown "@@USER@@:" /var/lib/plangos/.data /var/lib/plangos/.db
+in-target chmod 755 /opt/plang /opt/plang/runtime/plang
+[ -x $T/opt/plang/runtime/plang ] || { say "WARNING: plang missing, see /var/log/linstage.log on the new system"; sleep 20; }
+# PlangOS's app, where it runs: root's, so nobody else can add or change a goal; the person may write only .db
+mkdir -p $T/var/lib/plangos
+cp -r $T/opt/plang/app/. $T/var/lib/plangos/
+mkdir -p $T/var/lib/plangos/.db
+in-target chown "@@USER@@:" /var/lib/plangos/.db
 
 # NO SHELL: nobody gets a prompt on this machine. The person's account has no login shell, there are no login
 # terminals on any console, and plang is started by the system itself. A terminal, if ever, comes through plang.
@@ -488,8 +489,8 @@ in-target gpasswd -d "@@USER@@" sudo
 # security updates by themselves, once there is a network
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > $T/etc/apt/apt.conf.d/20auto-upgrades
 
-# plang, which starts Chromium full screen (system/plangos/Desktop.goal) and owns it, on the first console; when it
-# ends, it is started again
+# plang, which starts Chromium full screen (its Desktop goal) and owns it, on the first console; when it ends,
+# it is started again
 printf 'XKB_DEFAULT_LAYOUT=%s\nXKB_DEFAULT_VARIANT=%s\nWLR_RENDERER=pixman\nWLR_NO_HARDWARE_CURSORS=1\n' '@@XKB@@' '@@VARIANT@@' > $T/etc/plangos.env
 cat > $T/etc/pam.d/plangos <<'EOF'
 auth     required pam_permit.so
@@ -508,7 +509,8 @@ User=@@USER@@
 PAMName=plangos
 EnvironmentFile=/etc/plangos.env
 WorkingDirectory=/var/lib/plangos
-ExecStart=/opt/plang/plang system/plangos/Desktop
+Environment=DOTNET_ROOT=/opt/plang/dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1
+ExecStart=/opt/plang/runtime/plang Desktop
 Restart=always
 RestartSec=2
 TTYPath=/dev/tty1

@@ -57,3 +57,9 @@ notes (sleep, reboot times, ghost taps, own keyboard) are not requirements here.
 ## Run 18 (aa2e301, CPU drawing): desktop painted whole in 6/6 reboots
 (before: 2 of 3, one broken.) The mouse pointer is gone from the screenshots with pixman; added
 WLR_NO_HARDWARE_CURSORS=1, not yet run. Encryption's first step (/boot split) held in runs 17-18.
+
+## PLang main in the install (2026-12-05)
+build-plang.sh packs the coder's release (0.1.19.179), Microsoft's ASP.NET Core 10.0.15 (sha512 pinned) and
+plangos/app (built with the v1 builder; LLM key fetched once from the vault with Ingi's yes, kept only in a
+throwaway .db, deleted; the committed .pr hold no key). Runs here with a stand-in cage from a root-owned app dir
+where only .db is writable. The v1 builder asks for a Typesafe key first: never pipe another key into its prompt.
