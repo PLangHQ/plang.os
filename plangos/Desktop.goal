@@ -3,4 +3,5 @@ Desktop
 / display, keyboard and mouse) and owns it: it is plang's child process, and this goal ends when it does — the
 / login then starts plang again. Full screen: no tabs, no address bar, only the one local page.
 / (no -s for cage: no switching to another console)
-- terminal.start(App="cage", Parameter=["--", "chromium", "--ozone-platform=wayland", "--kiosk", "--no-first-run", "--noerrdialogs", "--disable-session-crashed-bubble", "file:///usr/local/share/plangos/desktop.html"], Interactive=true)
+/ drawn by the CPU only, never the graphics card (--disable-gpu here, WLR_RENDERER=pixman for cage in the service)
+- terminal.start(App="cage", Parameter=["--", "chromium", "--ozone-platform=wayland", "--disable-gpu", "--kiosk", "--no-first-run", "--noerrdialogs", "--disable-session-crashed-bubble", "file:///usr/local/share/plangos/desktop.html"], Interactive=true)

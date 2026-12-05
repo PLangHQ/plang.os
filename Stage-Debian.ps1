@@ -482,7 +482,7 @@ printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgr
 
 # plang, which starts Chromium full screen (system/plangos/Desktop.goal) and owns it, on the first console; when it
 # ends, it is started again
-printf 'XKB_DEFAULT_LAYOUT=%s\nXKB_DEFAULT_VARIANT=%s\n' '@@XKB@@' '@@VARIANT@@' > $T/etc/plangos.env
+printf 'XKB_DEFAULT_LAYOUT=%s\nXKB_DEFAULT_VARIANT=%s\nWLR_RENDERER=pixman\n' '@@XKB@@' '@@VARIANT@@' > $T/etc/plangos.env
 cat > $T/etc/pam.d/plangos <<'EOF'
 auth     required pam_permit.so
 account  required pam_unix.so
