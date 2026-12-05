@@ -94,3 +94,5 @@ with it, Chromium starts and launch never returns. Reproduced locally (plang + P
 user namespace) and bisected: that rule alone. Replaced by blocking devtools:// and chrome:// by address; VM test now
 presses F12 / Ctrl+Shift+I / J and screenshots. plang .184 (coder) keeps Chromium's sandbox on for non-root:
 verified locally, no --no-sandbox. Payload plang tar sha256 2957d8ad...
+Run 23: puffin desktop on PlangOS itself. F12 / Ctrl+Shift+I/J: no developer tools, but Chromium shows a "DevTools not
+allowed" box with OK. The --no-sandbox count ran before the browser was up (empty input): measurement fixed, run 24.

@@ -112,7 +112,10 @@ done
 } > /dev/ttyS0
 diag() { echo "VMDIAG == $1"; shift; "$@" 2>&1 | tail -n 30 | while read -r line; do echo "VMDIAG $line"; done; }
 {
-    diag 'sandbox: processes started with --no-sandbox (should be 0)' sh -c "ps -ww -o args= -C chromium | grep -c -- --no-sandbox"
+    # the browser comes up after the network: wait for it, and count what was looked at (0 of 0 proves nothing)
+    for i in $(seq 1 30); do ps -C chromium >/dev/null && break; sleep 4; done
+    sleep 15
+    diag 'sandbox: --no-sandbox should be in 0 of more than 0' sh -c 'all=$(ps -ww -o args= -C chromium); echo "chromium processes: $(echo "$all" | grep -c .), with --no-sandbox: $(echo "$all" | grep -c -- --no-sandbox)"'
     diag 'how chromium was started' sh -c "ps -ww -o args= -C chromium | head -n 1 | tr ' ' '\n'"
     diag 'file systems' lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
     diag 'firmware boot entries' efibootmgr
