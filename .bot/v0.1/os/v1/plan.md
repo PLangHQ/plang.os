@@ -76,3 +76,11 @@ init_automatically_partition=biggest_free is ignored. The free-space guard faile
 Fix: neither method nor disk preseeded (only the biggest_free path keeps existing partitions); no answer for
 "write a new label"; early.sh computes the free space from /sys and stops on anything unexpected or a second disk.
 Installing stays DISABLED in Stage-Debian.ps1 until the VM shows every partition in place and unchanged.
+
+## Run 6 (315dc61): the Linux side of the install works in the VM
+No question asked; ESP, MSR, C:, LINSTAGE in place (MSR and C: byte-identical), Windows boot manager unchanged;
+the installed system boots to the desktop with the puffin bottom right.
+Seen: a SECOND ESP (513 MiB) was made for Linux instead of reusing Windows' (the recipe's $reusemethod did not
+reuse). Windows' ESP is untouched. Decide: keep it (safer with a 100 MB Windows ESP) or reuse.
+Not yet tested: the GRUB menu and its Windows entry; the firmware booting LINSTAGE; all of the PowerShell side;
+the default (pausing) partitioning mode; encryption; real hardware. Installing stays disabled in the .ps1.
