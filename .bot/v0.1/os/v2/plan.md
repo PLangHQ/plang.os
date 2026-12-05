@@ -24,3 +24,11 @@ swtpm on host (installed); QEMU -tpmdev emulator.
 Lower quarter white, no puffin, identical at 150 s and 210 s. Cause unknown (VM software rendering vs. this
 change). Asked host to repeat boots of the same disk before changing anything.
 Also noted: the person's account is in netdev (may change network connections) and plugdev.
+
+## Remote admin (Ingi, 2026-12-05): plang-os-desktop-base
+The base has nothing on it; its admin can do anything with it. No admin yet: the screen shows a QR code and the
+iroh address to copy. An incoming connection asks at the machine "is this the admin?"; on yes the admin gets one
+thing: a terminal — Ingi chose A, a full root shell over iroh (over B, plang goals under permissions).
+To keep with it: the same short code on both screens before "yes"; only the first admin is accepted at the screen;
+a visible sign while connected; every session logged; Wi-Fi choosable on screen.
+Blocked on: iroh's documentation (asked the builder; I found no iroh in runtime2 4fb4d50).
