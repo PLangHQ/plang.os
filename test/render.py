@@ -54,6 +54,8 @@ def fill(text):
 vm_only = r"""
 in-target efibootmgr -C -L 'Windows Boot Manager' -d /dev/vda -p 1 -l '\EFI\Microsoft\Boot\bootmgfw.efi'
 echo 'GRUB_TIMEOUT=40' >> $T/etc/default/grub
+# the test installs with console=ttyS0, so GRUB was set up for the serial line only: the screen and keyboard too
+echo 'GRUB_TERMINAL="console serial"' >> $T/etc/default/grub
 in-target update-grub
 say "vm test: windows boot entry added"
 
@@ -93,6 +95,16 @@ done
     iw dev wlan1 link | while read -r line; do echo "VMWIFI $line"; done
     nmcli -t device status | while read -r line; do echo "VMWIFI $line"; done
 } > /dev/ttyS0
+diag() { echo "VMDIAG == $1"; shift; "$@" 2>&1 | tail -n 30 | while read -r line; do echo "VMDIAG $line"; done; }
+{
+    diag 'load hwsim' modprobe -v mac80211_hwsim
+    diag 'links' ip -br link
+    diag 'install log: hostapd, dnsmasq, errors' grep -aiE 'hostapd|dnsmasq|^E:|WARNING' /var/log/linstage.log
+    diag 'desktop files' ls -l /usr/local/share/plangos
+    diag 'processes' ps -eo pid,ppid,user,rss,pcpu,comm
+    diag 'plang, cage and chromium said' cat /tmp/plang.err
+    diag 'kernel and services' journalctl -b -p warning --no-pager
+} > /dev/ttyS0
 EOF
 chmod 755 $T/usr/local/sbin/vm-wifi
 cat > $T/etc/systemd/system/vm-wifi.service <<'EOF'
@@ -116,6 +128,10 @@ late = fill(template("TplLate"))
 if "\nexit 0\n" not in late:
     sys.exit("late.sh no longer ends in 'exit 0': the VM additions have no place")
 late = late.replace("\nexit 0\n", vm_only + "exit 0\n")
+start = "exec /opt/plang/plang system/plangos/Desktop\n"
+if start not in late:
+    sys.exit("late.sh no longer starts plang as expected: its output can't be caught")
+late = late.replace(start, start.rstrip("\n") + " 2>/tmp/plang.err\n")
 
 files = {
     "preseed.cfg": fill(template("TplPreseed")),

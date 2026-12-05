@@ -144,6 +144,7 @@ set -e
   # the pretend access point "Heima" inside the guest; the system says on the serial console what it connected to
   echo "wifi (NetworkManager joined 'Heima' by itself): $(grep -aq 'VMWIFI state=100' boot.log && grep -aq 'VMWIFI.*SSID: Heima' boot.log && echo yes || echo NO)"
   grep -a 'VMWIFI' boot.log | tr -d '\r' | head -n 12
+  echo "(what happened inside the installed system: the VMDIAG lines in boot.log)"
   echo
   sgdisk -p disk.img
   echo
