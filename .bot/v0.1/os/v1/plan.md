@@ -68,3 +68,11 @@ Ingi: the user chooses: TPM alone, or PIN + TPM. Simple; no security key (FIDO2)
 disk (not tested there: the firmware booting LINSTAGE, the PowerShell side).  3. Hyper-V with a real Windows
 (needs ~70 GB free and elevation).
 First payload run: Ubuntu 22.04's Debian keys too old (now keys/, pinned); ABI check missed "+deb13".
+
+## 2026-12-05: the installer ERASED THE WHOLE DISK in the VM (run 5)
+Cause (read in partman-auto 177, display.d/10initial_auto): partman-auto/method set + one disk (or
+partman-auto/disk set, which early.sh did) -> autopartition on the whole disk -> new partition table;
+init_automatically_partition=biggest_free is ignored. The free-space guard failed open ("parted not available").
+Fix: neither method nor disk preseeded (only the biggest_free path keeps existing partitions); no answer for
+"write a new label"; early.sh computes the free space from /sys and stops on anything unexpected or a second disk.
+Installing stays DISABLED in Stage-Debian.ps1 until the VM shows every partition in place and unchanged.

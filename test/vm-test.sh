@@ -64,7 +64,13 @@ mcopy -s -o -i stage.part gen/* ::
 put 4 stage.part
 rm -f ./*.part
 
-MSR_BEFORE=$(sum 2) C_BEFORE=$(sum 3)
+# every partition there before the install: its place in the table and (ESP aside, GRUB is added there) its bytes
+declare -A AT LEN SUM
+for n in 1 2 3 4; do AT[$n]=$(start $n) LEN[$n]=$(sectors $n); done
+bytes_at() { dd if=disk.img bs=512 skip="$1" count="$2" status=none | sha256sum | cut -d' ' -f1; }
+for n in 2 3; do SUM[$n]=$(bytes_at "${AT[$n]}" "${LEN[$n]}"); done
+same_place() { [ "$(start "$1" 2>/dev/null)" = "${AT[$1]}" ] && [ "$(sectors "$1" 2>/dev/null)" = "${LEN[$1]}" ]; }
+verdict() { if "$@"; then echo yes; else echo NO; fi; }
 
 vm() {
   qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 3072 -smp 2 -nic none \
@@ -111,13 +117,18 @@ set -e
 
 {
   echo "install: $INSTALL"
-  echo "MSR unchanged: $([ "$(sum 2)" = "$MSR_BEFORE" ] && echo yes || echo NO)"
-  echo "Windows (C:) unchanged: $([ "$(sum 3)" = "$C_BEFORE" ] && echo yes || echo NO)"
+  echo "ESP still in its place: $(verdict same_place 1)"
+  echo "MSR in its place, same bytes: $(verdict same_place 2) $([ "$(bytes_at "${AT[2]}" "${LEN[2]}")" = "${SUM[2]}" ] && echo yes || echo NO)"
+  echo "Windows (C:) in its place, same bytes: $(verdict same_place 3) $([ "$(bytes_at "${AT[3]}" "${LEN[3]}")" = "${SUM[3]}" ] && echo yes || echo NO)"
+  echo "LINSTAGE still in its place: $(verdict same_place 4)"
+  dd if=disk.img of=esp.check bs=512 skip="${AT[1]}" count="${LEN[1]}" status=none
+  echo "Windows boot manager on the ESP, unchanged: $(mcopy -n -i esp.check ::EFI/Microsoft/Boot/bootmgfw.efi - 2>/dev/null | cmp -s - bootmgfw.efi && echo yes || echo NO)"
+  rm -f esp.check
   echo
   sgdisk -p disk.img
   echo
   echo "ESP files after:"
-  dd if=disk.img of=esp.after bs=512 skip="$(start 1)" count="$(sectors 1)" status=none
+  dd if=disk.img of=esp.after bs=512 skip="${AT[1]}" count="${LEN[1]}" status=none
   mdir -/ -b -i esp.after ::
   rm -f esp.after
 } | tee result.txt

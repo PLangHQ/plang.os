@@ -296,7 +296,9 @@ d-i user-setup/encrypt-home boolean false
 
 # partitioning: ONLY the largest free region of the Windows disk; existing ESP is reused
 d-i partman/early_command string sh /hd-media/early.sh
-d-i partman-auto/method string regular
+# NEVER preseed partman-auto/method or partman-auto/disk: with a method set and one disk (or a disk named) the
+# installer writes a NEW partition table over the WHOLE disk, Windows and all. With neither, it asks how to
+# partition, and that answer (biggest_free) keeps every existing partition.
 # no swap, on purpose: "do you want to go back and add one?" no
 d-i partman-basicfilesystems/no_swap boolean false
 d-i partman-auto/init_automatically_partition select biggest_free
@@ -341,14 +343,30 @@ BASE=${DEV##*/}
 DISK=/dev/$(echo "$BASE" | sed 's/p\{0,1\}[0-9]\{1,\}$//')
 [ -b "$DISK" ] || bail "disk $DISK not found (derived from $DEV)"
 
-if command -v parted >/dev/null 2>&1; then
-    MAX_MIB=$(parted -s -m "$DISK" unit MiB print free 2>/dev/null | awk -F: '$5 ~ /^free/ { s = $4 + 0; if (s > m) m = s } END { printf "%d\n", m }')
-    say "disk $DISK: largest free region ${MAX_MIB:-?} MiB, need >= $NEED_MIB MiB"
-    [ -n "$MAX_MIB" ] && [ "$MAX_MIB" -ge "$NEED_MIB" ] || bail "not enough free space on $DISK"
-else
-    say "parted not available; skipping free-space check"
-fi
-debconf-set partman-auto/disk "$DISK"
+D=${DISK##*/}
+
+# the installer takes the biggest free region of ANY disk: with a second disk it might not be ours
+for other in /sys/block/*; do
+    case ${other##*/} in "$D"|loop*|ram*|sr*|fd*|zram*) continue ;; esac
+    [ "$(cat "$other/removable" 2>/dev/null)" = 1 ] && continue
+    bail "more than one disk (${other##*/} besides $D): not supported yet"
+done
+
+# the largest gap between partitions, from the kernel's own table (the installer has no parted command);
+# anything unreadable stops here
+TOTAL=$(cat "/sys/block/$D/size") || bail "cannot read the size of $D"
+end=2048 max=0 count=0
+for p in $(for d in /sys/block/"$D"/"$D"*; do echo "$(cat "$d/start"):$(cat "$d/size")"; done | sort -n); do
+    s=${p%:*} n=${p#*:}
+    [ -n "$s" ] && [ -n "$n" ] || bail "cannot read a partition of $D"
+    [ $((s - end)) -gt $max ] && max=$((s - end))
+    end=$((s + n)) count=$((count + 1))
+done
+[ $count -ge 2 ] || bail "found $count partitions on $D: not a Windows disk"
+[ $((TOTAL - 34 - end)) -gt $max ] && max=$((TOTAL - 34 - end))
+MAX_MIB=$((max / 2048))
+say "disk $DISK: $count partitions, largest free region $MAX_MIB MiB, need >= $NEED_MIB MiB"
+[ "$MAX_MIB" -ge "$NEED_MIB" ] || bail "not enough free space on $DISK"
 exit 0
 '@
 
@@ -672,7 +690,7 @@ Write-Host 'Fast Startup/hibernation will be turned off (powercfg /h off).'
 # ---- generate files
 $confirmBlock = if ($NoConfirm) {
 @'
-d-i partman-partitioning/confirm_write_new_label boolean true
+# no answer to "write a new partition table?": nothing here should ever ask it, and if it is asked, stop there
 d-i partman/choose_partition select finish
 d-i partman/confirm boolean true
 d-i partman/confirm_nooverwrite boolean true
