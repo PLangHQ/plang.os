@@ -53,7 +53,15 @@ def fill(text):
 # entry (kept out of the boot order), and the startup menu waits long enough for the test to press keys.
 vm_only = r"""
 mount -t efivarfs efivarfs $T/sys/firmware/efi/efivars   # in-target does not carry it over from the installer
-in-target efibootmgr -C -L 'Windows Boot Manager' -d /dev/vda -p 1 -l '\EFI\Microsoft\Boot\bootmgfw.efi'
+in-target efibootmgr -q -c -L 'Windows Boot Manager' -d /dev/vda -p 1 -l '\EFI\Microsoft\Boot\bootmgfw.efi'
+# in the boot order, after debian, as a real Windows entry is: an entry outside the order did not survive a boot here
+cat > $T/var/tmp/vm-order.sh <<'EOF'
+list=$(efibootmgr)
+pick() { echo "$list" | while read -r e n; do case "$n" in "$1"*) e=${e#Boot}; echo "${e%\*}"; break ;; esac; done; }
+efibootmgr -q -o "$(pick debian),$(pick 'Windows Boot Manager')"
+efibootmgr
+EOF
+in-target sh /var/tmp/vm-order.sh
 if in-target sh -c 'efibootmgr | grep -q "Windows Boot Manager"'; then say 'vm test: firmware lists Windows Boot Manager'
 else say 'vm test: NO Windows Boot Manager entry was made'; fi
 umount $T/sys/firmware/efi/efivars
