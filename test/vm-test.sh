@@ -115,16 +115,21 @@ halt() { kill $pid 2>/dev/null; wait $pid 2>/dev/null; }
 
 echo "== boot 1: the startup menu, then choosing Windows (3rd entry)"
 boot boot-windows.log
-sleep 20; shot menu-1.ppm
+menu=NO   # keys only once the menu is there: GRUB also draws it on the serial console
+for _ in $(seq 1 120); do grep -aq 'GNU GRUB' boot-windows.log 2>/dev/null && { menu=yes; break; }; sleep 1; done
+echo "menu seen: $menu"
+sleep 3; shot menu-1.ppm
 monitor 'sendkey down'; monitor 'sendkey down'; shot menu-2-windows-selected.ppm
 monitor 'sendkey ret'
 sleep 90; shot windows.ppm
 halt
 
-echo "== boot 2: nothing pressed: the desktop"
+echo "== boot 2: nothing pressed: the desktop (GRUB waits 40 s here)"
 boot boot.log
-sleep 90; shot desktop.ppm
+sleep 150; shot desktop.ppm
+sleep 60; shot desktop-later.ppm
 halt
+ls -l desktop.ppm desktop-later.ppm || echo "no desktop screenshot: see boot.log"
 set -e
 
 {
