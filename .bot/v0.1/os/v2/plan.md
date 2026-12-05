@@ -32,3 +32,10 @@ thing: a terminal — Ingi chose A, a full root shell over iroh (over B, plang g
 To keep with it: the same short code on both screens before "yes"; only the first admin is accepted at the screen;
 a visible sign while connected; every session logged; Wi-Fi choosable on screen.
 Blocked on: iroh's documentation (asked the builder; I found no iroh in runtime2 4fb4d50).
+
+## PLang for v0.1: the coder's current release, not built from source (Ingi, 2026-12-05)
+/shared/coder-v1/releases (main, v1): current = 0.1.19.179-cb66b74; assemble base-N + delta.zip. Assembled in
+scratch, checksums match RELEASE.md, `plang --version` runs here. It is framework-dependent: the machine needs
+.NET 10 + ASP.NET Core runtime (add to the payload, checksum-pinned). 271 MB, of which .playwright 158 MB (not
+needed for the desktop). iroh native library included. build-plang.sh (runtime2 from source) is to be replaced.
+The desktop goal must be rewritten as a v1 goal and built with the v1 builder (needs an LLM key).
