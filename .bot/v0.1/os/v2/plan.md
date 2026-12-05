@@ -96,3 +96,5 @@ presses F12 / Ctrl+Shift+I / J and screenshots. plang .184 (coder) keeps Chromiu
 verified locally, no --no-sandbox. Payload plang tar sha256 2957d8ad...
 Run 23: puffin desktop on PlangOS itself. F12 / Ctrl+Shift+I/J: no developer tools, but Chromium shows a "DevTools not
 allowed" box with OK. The --no-sandbox count ran before the browser was up (empty input): measurement fixed, run 24.
+Run 24: 10 chromium processes, 0 with --no-sandbox: the sandbox is on in PlangOS. Open: Chromium's "DevTools not
+allowed" box on F12; take plang .185 (launch timeout, BrowserStartTimeout) at the next packaging.
