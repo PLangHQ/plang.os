@@ -50,7 +50,10 @@ put() { dd if="$2" of=disk.img bs=512 seek="$(start "$1")" conv=notrunc,sparse s
 sum() { dd if=disk.img bs=512 skip="$(start "$1")" count="$(sectors "$1")" status=none | sha256sum | cut -d' ' -f1; }
 
 truncate -s ${ESP_MB}M esp.part && mkfs.vfat -F32 -n ESP esp.part >/dev/null
-echo 'stand-in for the Windows boot manager' > bootmgfw.efi
+# the "Windows boot manager" is the UEFI shell: when the firmware starts it, the screen shows it
+SHELL_EFI=${SHELL_EFI:-/usr/share/efi-shell-x64/shellx64.efi}
+if [ -r "$SHELL_EFI" ]; then cp "$SHELL_EFI" bootmgfw.efi
+else echo "no $SHELL_EFI (apt install efi-shell-x64): the Windows choice can't be seen" >&2; echo stand-in > bootmgfw.efi; fi
 mmd -i esp.part ::EFI ::EFI/Microsoft ::EFI/Microsoft/Boot
 mcopy -i esp.part bootmgfw.efi ::EFI/Microsoft/Boot/
 put 1 esp.part
@@ -99,20 +102,29 @@ done
 if kill -0 $pid 2>/dev/null; then kill $pid; INSTALL=${INSTALL:-TIMED OUT after 40 min}
 else wait $pid; INSTALL="qemu ended with $?"; fi
 
-echo "== boot of the installed system (screenshots)"
-vm -serial file:boot.log -monitor unix:monitor.sock,server,nowait &
-pid=$!
-shot() {
-  python3 - "$W/monitor.sock" "$W/$1" <<'PY'
+monitor() {   # a command to QEMU's monitor
+  python3 - "$W/monitor.sock" "$1" <<'PY'
 import socket, sys, time
 s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(0.5)
-s.sendall(f"screendump {sys.argv[2]}\n".encode()); time.sleep(2)
+s.sendall(f"{sys.argv[2]}\n".encode()); time.sleep(2)
 PY
 }
-sleep 4;  shot boot-1-menu.ppm
-sleep 60; shot boot-2.ppm
-sleep 60; shot boot-3.ppm
-kill $pid 2>/dev/null; wait $pid 2>/dev/null
+shot() { monitor "screendump $W/$1"; }
+boot() { rm -f monitor.sock; vm -serial file:"$1" -monitor unix:monitor.sock,server,nowait & pid=$!; }
+halt() { kill $pid 2>/dev/null; wait $pid 2>/dev/null; }
+
+echo "== boot 1: the startup menu, then choosing Windows (3rd entry)"
+boot boot-windows.log
+sleep 20; shot menu-1.ppm
+monitor 'sendkey down'; monitor 'sendkey down'; shot menu-2-windows-selected.ppm
+monitor 'sendkey ret'
+sleep 90; shot windows.ppm
+halt
+
+echo "== boot 2: nothing pressed: the desktop"
+boot boot.log
+sleep 90; shot desktop.ppm
+halt
 set -e
 
 {

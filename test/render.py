@@ -37,10 +37,23 @@ def fill(text):
     return text
 
 
+# For the VM only, added at the end of late.sh: the "Windows" the test disk pretends to have gets its firmware boot
+# entry (kept out of the boot order), and the startup menu waits long enough for the test to press keys.
+vm_only = r"""
+in-target efibootmgr -C -L 'Windows Boot Manager' -d /dev/vda -p 1 -l '\EFI\Microsoft\Boot\bootmgfw.efi'
+echo 'GRUB_TIMEOUT=40' >> $T/etc/default/grub
+in-target update-grub
+say "vm test: windows boot entry added"
+"""
+late = fill(template("TplLate"))
+if "\nexit 0\n" not in late:
+    sys.exit("late.sh no longer ends in 'exit 0': the VM additions have no place")
+late = late.replace("\nexit 0\n", vm_only + "exit 0\n")
+
 files = {
     "preseed.cfg": fill(template("TplPreseed")),
     "early.sh": fill(template("TplEarly")),
-    "late.sh": fill(template("TplLate")),
+    "late.sh": late,
     "boot/grub/grub.cfg": fill(template("TplGrub")),
     "EFI/boot/grub.cfg": template("TplGrubStub"),
     "EFI/debian/grub.cfg": template("TplGrubStub"),
