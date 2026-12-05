@@ -39,3 +39,13 @@ scratch, checksums match RELEASE.md, `plang --version` runs here. It is framewor
 .NET 10 + ASP.NET Core runtime (add to the payload, checksum-pinned). 271 MB, of which .playwright 158 MB (not
 needed for the desktop). iroh native library included. build-plang.sh (runtime2 from source) is to be replaced.
 The desktop goal must be rewritten as a v1 goal and built with the v1 builder (needs an LLM key).
+
+## Kiosk notes from Heilsumynd (Windows tablet, Chrome for Testing), 2026-12-05
+- Translate bar: they fixed it with profile preferences (their Chrome read no managed policy); Debian Chromium
+  should obey TranslateEnabled=false (unverified). Page also marked translate="no"/notranslate. Consider --lang.
+- Network gone: Chromium's error page has no way back -> an own offline page with Wi-Fi choice (needed for iroh too).
+- Local Network Access prompt: a public https page calling http://127.0.0.1.
+- Touch: ignore taps ~450 ms after buttons change (ghost clicks); no OS keyboard (own on-screen keyboard);
+  pinch/swipe unverified.
+- Sleep/screen off, crash restart (ours: Restart=always), unattended reboot times, persistent browser profile
+  (plang identity may live in it), self-hosted assets only, a kiosk log.
