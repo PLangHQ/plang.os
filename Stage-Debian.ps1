@@ -22,7 +22,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Payload = (Join-Path $PSScriptRoot 'payload'),
+    [string]$Payload = '',            # default: the payload folder beside this script
     [string]$SourceDrive = 'C',
     [int]$KeepFreeGB = 15,          # always leave this much free inside Windows
     [switch]$DryRun,
@@ -33,6 +33,8 @@ param(
     [switch]$Cleanup
 )
 $ErrorActionPreference = 'Stop'
+# not in the param block: Windows PowerShell 5.1 has no $PSScriptRoot there when run with -File
+if (-not $Payload) { $Payload = Join-Path $PSScriptRoot 'payload' }
 $SourceDrive = $SourceDrive.TrimEnd(':')
 $Label = 'LINSTAGE'
 $StateFile = Join-Path $env:ProgramData 'linstage.txt'
