@@ -49,3 +49,7 @@ The desktop goal must be rewritten as a v1 goal and built with the v1 builder (n
   pinch/swipe unverified.
 - Sleep/screen off, crash restart (ours: Restart=always), unattended reboot times, persistent browser profile
   (plang identity may live in it), self-hosted assets only, a kiosk log.
+
+## PlangOS is an OS, not a kiosk machine (Ingi, 2026-12-05)
+Screen sleep and the like stay at their defaults. Chromium still starts in kiosk mode. Heilsumynd's kiosk-machine
+notes (sleep, reboot times, ghost taps, own keyboard) are not requirements here.
