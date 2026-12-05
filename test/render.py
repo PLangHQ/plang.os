@@ -133,7 +133,11 @@ say "vm test: pretend wifi added"
 late = fill(template("TplLate"))
 if "\nexit 0\n" not in late:
     sys.exit("late.sh no longer ends in 'exit 0': the VM additions have no place")
-late = late.replace("\nexit 0\n", vm_only + "exit 0\n")
+# only before the script's own last "exit 0": the same line also ends a script that late.sh writes (a heredoc)
+head, _, tail = late.rpartition("\nexit 0\n")
+if tail.strip() or head.count(vm_only.strip()):
+    sys.exit("late.sh does not end in 'exit 0': the VM additions have no place")
+late = head + "\n" + vm_only + "exit 0\n"
 start = "exec /opt/plang/plang system/plangos/Desktop\n"
 if start not in late:
     sys.exit("late.sh no longer starts plang as expected: its output can't be caught")

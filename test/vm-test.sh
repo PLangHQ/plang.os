@@ -34,6 +34,7 @@ cp "$VARS" vars.fd
 echo "== generated files (test values)"
 python3 "$HERE/render.py" "$HERE/../Stage-Debian.ps1" "$PAYLOAD" gen "$(openssl passwd -6 plangtest)"
 
+for f in gen/early.sh gen/late.sh; do sh -n "$f" || { echo "$f does not parse" >&2; exit 1; }; done
 echo "== disk"
 STAGE_MB=$(( $(du -sm "$PAYLOAD" | cut -f1) * 11 / 10 + 300 ))
 ESP_MB=260 MSR_MB=16 C_MB=2048
