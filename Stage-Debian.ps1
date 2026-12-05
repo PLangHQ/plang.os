@@ -198,9 +198,18 @@ function Get-IanaTimeZone {
 }
 
 function Get-XkbLayout {   # returns @(layout, variant)
-    $klid = ''
+    # the keyboard in use: the default the person set; else the one of the Windows culture's language (the
+    # language list's first entry may be English with a keyboard they never type on); else the first
+    $klid = ''; $tip = ''
+    try { $tip = [string](Get-WinDefaultInputMethodOverride).InputMethodTip } catch {}
     try {
-        $tip = (Get-WinUserLanguageList)[0].InputMethodTips | Select-Object -First 1
+        if (-not $tip) {
+            $all = @(Get-WinUserLanguageList)
+            $mine = (Get-Culture).TwoLetterISOLanguageName
+            $match = @($all | Where-Object { ($_.LanguageTag -split '-')[0] -eq $mine })
+            if ($match.Count -eq 0) { $match = $all }
+            $tip = $match[0].InputMethodTips | Select-Object -First 1
+        }
         if ($tip -match '^[0-9A-Fa-f]{4}:([0-9A-Fa-f]{8})$') { $klid = $Matches[1].ToUpper() }
     } catch {}
     $full = @{ '00020409' = @('us', 'intl'); '0000100C' = @('ch', 'fr'); '0000080C' = @('be', '') }
