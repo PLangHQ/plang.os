@@ -447,7 +447,15 @@ cat > $T/etc/chromium/policies/managed/plangos.json <<'EOF'
   "ExtensionInstallBlocklist": ["*"],
   "IncognitoModeAvailability": 1,
   "BrowserGuestModeEnabled": false,
-  "PasswordManagerEnabled": false
+  "PasswordManagerEnabled": false,
+  "TranslateEnabled": false,
+  "AutofillAddressEnabled": false,
+  "AutofillCreditCardEnabled": false,
+  "DefaultBrowserSettingEnabled": false,
+  "DefaultNotificationsSetting": 2,
+  "DefaultGeolocationSetting": 2,
+  "PromotionalTabsEnabled": false,
+  "MetricsReportingEnabled": false
 }
 EOF
 
