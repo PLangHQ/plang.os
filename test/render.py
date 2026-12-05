@@ -113,7 +113,8 @@ done
 diag() { echo "VMDIAG == $1"; shift; "$@" 2>&1 | tail -n 30 | while read -r line; do echo "VMDIAG $line"; done; }
 {
     diag 'how chromium was started' sh -c "ps -ww -o args= -C chromium | head -n 1 | tr ' ' '\n'"
-    diag 'what plang kept' sh -c "ls -lR /var/lib/plangos/.db | head -n 30"
+    echo "VMDIAG == the browser plang and playwright said"
+    grep -av '^[[:space:]]*$' /tmp/browser.log | head -n 120 | cut -c1-300 | while read -r line; do echo "VMDIAG $line"; done
     diag 'file systems' lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
     diag 'firmware boot entries' efibootmgr
     diag 'links' ip -br link
@@ -146,6 +147,16 @@ WantedBy=multi-user.target
 EOF
 in-target systemctl enable vm-wifi.service
 say "vm test: pretend wifi added"
+
+# diagnosis only: the browser's plang (inside cage) writes what it and Playwright say where the report can read it
+# (as built, the outer plang captures it and nobody sees it)
+mkdir -p $T/etc/systemd/system/plangos.service.d
+cat > $T/etc/systemd/system/plangos.service.d/vm-log.conf <<'EOF'
+[Service]
+Environment=DEBUG=pw:api,pw:browser
+ExecStart=
+ExecStart=/usr/bin/cage -- /bin/sh -c 'exec /opt/plang/runtime/plang Browser >/tmp/browser.log 2>&1'
+EOF
 """
 late = fill(template("TplLate"))
 if "\nexit 0\n" not in late:

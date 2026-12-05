@@ -39,7 +39,7 @@ for where in "$W" /mnt/c; do
   free=$(df -BG --output=avail "$where" | tail -n 1 | tr -dc '0-9')
   [ "$free" -ge "$MIN_FREE_GB" ] || { echo "only $free GB free on $where (need $MIN_FREE_GB): not starting" >&2; exit 1; }
 done
-trap 'kill $(jobs -p) 2>/dev/null; [ -n "${KEEP_DISK:-}" ] || rm -f "$W"/disk.img "$W"/*.part' EXIT
+trap 'kill $(jobs -p) 2>/dev/null || true; [ -n "${KEEP_DISK:-}" ] || rm -f "$W"/disk.img "$W"/*.part' EXIT
 
 echo "== generated files (test values)"
 python3 "$HERE/render.py" "$HERE/../Stage-Debian.ps1" "$PAYLOAD" gen "$(openssl passwd -6 plangtest)"
