@@ -310,6 +310,12 @@ d-i partman-auto/expert_recipe string \
                       method{ efi } \
                       format{ } \
               . \
+              1024 1100 1024 ext4 \
+                      $primary{ } \
+                      method{ format } format{ } \
+                      use_filesystem{ } filesystem{ ext4 } \
+                      mountpoint{ /boot } \
+              . \
               500 10000 1000000000 ext4 \
                       $primary{ } \
                       method{ format } format{ } \
@@ -467,6 +473,12 @@ done
 mkdir -p $T/etc/systemd/logind.conf.d
 printf '[Login]\nNAutoVTs=0\nReserveVT=0\n' > $T/etc/systemd/logind.conf.d/plangos.conf
 echo 'kernel.sysrq = 0' > $T/etc/sysctl.d/90-plangos.conf
+
+# no administrator among the people: with no shell, sudo would only serve someone who broke in
+in-target gpasswd -d "@@USER@@" sudo
+
+# security updates by themselves, once there is a network
+printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > $T/etc/apt/apt.conf.d/20auto-upgrades
 
 # plang, which starts Chromium full screen (system/plangos/Desktop.goal) and owns it, on the first console; when it
 # ends, it is started again

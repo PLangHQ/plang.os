@@ -21,7 +21,7 @@ SECURITY=${SECURITY:-http://security.debian.org/debian-security}
 CDIMG=${CDIMG:-https://cdimage.debian.org/debian-cd/current/amd64/iso-cd}
 
 # What ends up installed on top of the netinst base. GUI = chromium inside cage (kiosk-style Wayland compositor).
-PKGS=${PKGS:-"chromium chromium-sandbox cage network-manager wpasupplicant wireless-regdb iw libpam-systemd dbus-user-session systemd-timesyncd fonts-liberation fonts-dejavu-core libgl1-mesa-dri libegl1 ca-certificates efibootmgr locales libssl3t64"}
+PKGS=${PKGS:-"chromium chromium-sandbox cage network-manager wpasupplicant wireless-regdb iw libpam-systemd dbus-user-session systemd-timesyncd fonts-liberation fonts-dejavu-core libgl1-mesa-dri libegl1 ca-certificates efibootmgr locales libssl3t64 unattended-upgrades"}
 # Firmware (non-free-firmware). Missing names are skipped with a warning.
 FW=${FW:-"firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 firmware-mediatek firmware-misc-nonfree firmware-amd-graphics"}
 
@@ -121,6 +121,15 @@ chroot "$CH" sh -c 'dpkg-query -W -f="\${binary:Package}\n" | xargs apt-get inst
 
 rm -rf "$OUT/repo"; mkdir -p "$OUT/repo"
 cp "$CH"/var/cache/apt/archives/*.deb "$OUT/repo/"
+# one version of each package: the base's older copy of one that was also upgraded is only weight
+declare -A newest
+for f in "$OUT"/repo/*.deb; do
+  name=$(dpkg-deb -f "$f" Package) version=$(dpkg-deb -f "$f" Version)
+  old=${newest[$name]:-}
+  if [ -z "$old" ]; then newest[$name]=$f
+  elif dpkg --compare-versions "$version" gt "$(dpkg-deb -f "$old" Version)"; then rm "$old"; newest[$name]=$f
+  else rm "$f"; fi
+done
 ( cd "$OUT/repo"
   apt-ftparchive packages . > Packages
   gzip -9kf Packages

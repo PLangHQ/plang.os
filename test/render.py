@@ -112,6 +112,7 @@ done
 } > /dev/ttyS0
 diag() { echo "VMDIAG == $1"; shift; "$@" 2>&1 | tail -n 30 | while read -r line; do echo "VMDIAG $line"; done; }
 {
+    diag 'file systems' lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
     diag 'firmware boot entries' efibootmgr
     diag 'links' ip -br link
     diag 'the pretend access point' ls -l /usr/sbin/hostapd /usr/sbin/dnsmasq /etc/vm-ap.conf
@@ -122,7 +123,7 @@ diag() { echo "VMDIAG == $1"; shift; "$@" 2>&1 | tail -n 30 | while read -r line
     diag 'desktop files' ls -l /usr/local/share/plangos
     diag 'processes' ps -eo pid,ppid,user,rss,pcpu,comm
     diag 'plang, cage and chromium said' journalctl -b -u plangos --no-pager
-    diag 'no shell: the account, the consoles, the menu' sh -c "getent passwd test; systemctl is-enabled getty@tty1.service serial-getty@ttyS0.service; grep -c -- --unrestricted /boot/grub/grub.cfg; grep -c password_pbkdf2 /boot/grub/grub.cfg; ls -ld /var/lib/plangos"
+    diag 'no shell: the account, the consoles, the menu' sh -c "getent passwd test; systemctl is-enabled getty@tty1.service serial-getty@ttyS0.service; grep -c -- --unrestricted /boot/grub/grub.cfg; grep -c password_pbkdf2 /boot/grub/grub.cfg; ls -ld /var/lib/plangos; id test; cat /etc/apt/apt.conf.d/20auto-upgrades; systemctl is-enabled apt-daily-upgrade.timer"
     diag 'kernel and services' journalctl -b -p warning --no-pager
 } > /dev/ttyS0
 EOF
