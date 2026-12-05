@@ -52,7 +52,11 @@ def fill(text):
 # For the VM only, added at the end of late.sh: the "Windows" the test disk pretends to have gets its firmware boot
 # entry (kept out of the boot order), and the startup menu waits long enough for the test to press keys.
 vm_only = r"""
+mount -t efivarfs efivarfs $T/sys/firmware/efi/efivars   # in-target does not carry it over from the installer
 in-target efibootmgr -C -L 'Windows Boot Manager' -d /dev/vda -p 1 -l '\EFI\Microsoft\Boot\bootmgfw.efi'
+if in-target sh -c 'efibootmgr | grep -q "Windows Boot Manager"'; then say 'vm test: firmware lists Windows Boot Manager'
+else say 'vm test: NO Windows Boot Manager entry was made'; fi
+umount $T/sys/firmware/efi/efivars
 echo 'GRUB_TIMEOUT=40' >> $T/etc/default/grub
 # the test installs with console=ttyS0, so GRUB was set up for the serial line only: the screen and keyboard too
 echo 'GRUB_TERMINAL="console serial"' >> $T/etc/default/grub

@@ -95,3 +95,8 @@ Not yet: talking to the page (DevTools pipe) — needed for the "Restart into Wi
 Process tree login -> plang -> cage -> chromium, puffin on screen (checked by eye; an earlier "confirmed" was a
 white page counted as a puffin). EGL falls back to software rendering in the VM.
 Open in the test: the Windows choice (now forced once with grub-reboot) and WiFi (hwsim not loaded at boot).
+
+## Runs 12-13
+WiFi passes (NetworkManager joins the pretend "Heima" with the installer's own connection file).
+Windows switch: a failed switch now says why and goes on into Linux. In the VM the firmware had no "Windows Boot
+Manager" entry: the test's efibootmgr ran in-target without efivarfs (fixed in test/render.py).
