@@ -722,6 +722,8 @@ if ($DryRun) {
     return
 }
 
+throw 'INSTALLING IS DISABLED: in the virtual-machine test (2026-12-05) the installer ERASED THE WHOLE DISK, Windows included. Only -AnswersOnly, -DryRun and -Cleanup until that is fixed and proven.'
+
 if ((Read-Host "`nType YES to modify disk $($disk.Number)") -ne 'YES') { Write-Host 'Aborted.'; return }
 
 # ---- do it
