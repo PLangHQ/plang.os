@@ -26,7 +26,8 @@ param(
     [string]$SourceDrive = 'C',
     [int]$KeepFreeGB = 15,          # always leave this much free inside Windows
     [switch]$DryRun,
-    [switch]$NoConfirm,             # fully unattended partitioning (no "write changes?" pause)
+    [switch]$AnswersOnly,           # ask the questions, write the files to .\answers-out; no admin, no disk, no payload needed
+    [switch]$NoConfirm,            # fully unattended partitioning (no "write changes?" pause)
     [switch]$SuspendBitLocker,      # suspend BitLocker on the source drive for 3 Windows boots
     [switch]$Reboot,
     [switch]$Cleanup
@@ -495,7 +496,8 @@ configfile ($root)/boot/grub/grub.cfg
 '@
 
 # ================================================================ main
-if (-not (Test-Admin)) { throw 'Run as Administrator.' }
+if ($AnswersOnly -and ($Cleanup -or $Reboot)) { throw '-AnswersOnly changes nothing: it does not go with -Cleanup or -Reboot.' }
+if (-not $AnswersOnly -and -not (Test-Admin)) { throw 'Run as Administrator.' }
 
 if ($Cleanup) {
     if (Test-Path $StateFile) {
@@ -519,6 +521,9 @@ if ($Cleanup) {
 }
 
 # ---- payload + self-tests (before touching anything)
+if ($AnswersOnly) {
+    $suite = 'trixie'; $pkgs = 'PACKAGES-FROM-PAYLOAD'; $maxLinuxGB = 500   # no payload or disk is read
+} else {
 foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png') {
     if (-not (Test-Path (Join-Path $Payload $f))) { throw "Payload incomplete: missing $f in $Payload (run build-payload.sh)" }
 }
@@ -527,11 +532,13 @@ $mf = @{}
 Get-Content (Join-Path $Payload 'MANIFEST') | ForEach-Object { if ($_ -match '^(\w+)=(.*)$') { $mf[$Matches[1]] = $Matches[2] } }
 $suite = $mf['suite']
 $pkgs = ((Get-Content (Join-Path $Payload 'packages.txt') -Raw) -split '\s+' | Where-Object { $_ }) -join ' '
+}
 
 if ([LinStage.Crypto]::Sha512Crypt('Hello world!', 'saltstring') -ne '$6$saltstring$svn8UoSVapNtMuq1ukKS4tPQd8iKwSMHWjl/O817G3uBnIFNjnQJuesI68u4OTLiBFdcbYEdFCoEOfaS35inz1') { throw 'sha512-crypt self-test FAILED; refusing to continue.' }
 if ([LinStage.Crypto]::WpaPsk('password', 'IEEE') -ne 'f42c6fc52df0ebef9ebb4b90b38a5f902e83fe1b135a70e23aed762e9710a12e') { throw 'WPA PSK self-test FAILED; refusing to continue.' }
 
 # ---- preflight
+if (-not $AnswersOnly) {
 try { $sb = Confirm-SecureBootUEFI } catch { throw 'Not booted in UEFI mode; this script is UEFI-only.' }
 if ($sb) { Write-Warning 'Secure Boot is ON. Debian signed shim/grub/kernel should boot; if the firmware refuses, disable Secure Boot for the test.' }
 if (Get-Volume | Where-Object { $_.FileSystemLabel -eq $Label }) { throw "A volume labelled $Label already exists. Run -Cleanup first." }
@@ -556,6 +563,7 @@ $smin = [int64]$sup.SizeMin
 $maxLinuxGB = [int][math]::Floor(($csize - $smin - ([int64]$KeepFreeGB * 1GB) - $stageBytes) / 1GB)
 Write-Host ("`n{0}: is {1:N1} GB, can shrink to {2:N1} GB. Staging partition needs {3} GB; keeping {4} GB free in Windows." -f $SourceDrive, ($csize / 1GB), ($smin / 1GB), ($stageBytes / 1GB), $KeepFreeGB)
 if ($maxLinuxGB -lt 8) { throw "Only $maxLinuxGB GB could be given to Linux (need >= 8). Free up space in Windows / disable hibernation+pagefile and retry." }
+}
 
 # ---- defaults from Windows
 $c = Get-Culture
@@ -608,7 +616,7 @@ $pw = $null
 
 # ---- plan
 Write-Host "`n=== PLAN ==="
-Write-Host ("Disk {0}: shrink {1}: by {2} GB ({3} GB Linux + {4} GB staging), create FAT32 '{5}', copy {6:N0} MB payload" -f $disk.Number, $SourceDrive, ($linuxGB + $stageBytes / 1GB), $linuxGB, ($stageBytes / 1GB), $Label, ($sum / 1MB))
+if (-not $AnswersOnly) { Write-Host ("Disk {0}: shrink {1}: by {2} GB ({3} GB Linux + {4} GB staging), create FAT32 '{5}', copy {6:N0} MB payload" -f $disk.Number, $SourceDrive, ($linuxGB + $stageBytes / 1GB), $linuxGB, ($stageBytes / 1GB), $Label, ($sum / 1MB)) }
 Write-Host "Locale $locale | keyboard $xkb$(if ($xkbVar) { '/' + $xkbVar }) | tz $tz | host $hostName | user $user | wifi $(if ($ssid) { $ssid } else { '(none)' })"
 Write-Host ("Installer {0} at partitioning: {1}" -f $(if ($NoConfirm) { 'will NOT pause' } else { 'will PAUSE' }), 'Linux goes only into the free region after the staging partition; Windows ESP reused.')
 Write-Host 'Fast Startup/hibernation will be turned off (powercfg /h off).'
@@ -649,6 +657,14 @@ function Write-Generated([string]$root) {
     Write-Lf (Join-Path $root 'EFI\boot\grub.cfg') $TplGrubStub
     Write-Lf (Join-Path $root 'EFI\debian\grub.cfg') $TplGrubStub
     Write-Lf (Join-Path $root 'linstage.id') 'linstage'
+}
+
+if ($AnswersOnly) {   # ends here: nothing below this runs
+    $out = Join-Path $PSScriptRoot 'answers-out'
+    Write-Generated $out
+    Write-Lf (Join-Path $out 'answers.txt') "linuxGB=$linuxGB`nhostname=$hostName`nuser=$user`nlocale=$locale`nkeyboard=$xkb`nvariant=$xkbVar`ntimezone=$tz`ncountry=$country`nwifi=$ssid`n"
+    Write-Host "`nANSWERS ONLY: nothing was changed. The files are in $out"
+    return
 }
 
 if ($DryRun) {
