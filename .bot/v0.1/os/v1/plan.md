@@ -113,3 +113,8 @@ Manager" entry: the test's efibootmgr ran in-target without efivarfs (fixed in t
 Install without questions; every Windows partition and its boot manager unchanged; desktop with puffin started by
 plang; WiFi joins by itself; "Windows" in the menu reaches the firmware's Windows Boot Manager (seen: the UEFI
 shell that stands in for it). Next: run 16, the no-shell build (a01b48d).
+
+## Run 16 (a01b48d, no shell): passes
+All run-15 criteria hold; plang runs as plangos.service (plang -> cage -> chromium, user with nologin), gettys
+masked, startup menu locked for editing, /var/lib/plangos root's. Not tried in the VM: that no key combination or
+failure actually yields a prompt (VT switch, GRUB 'e', a failed boot).
