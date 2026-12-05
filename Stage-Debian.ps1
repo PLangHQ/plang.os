@@ -629,7 +629,7 @@ while ($linuxGB -lt 8 -or $linuxGB -gt $maxLinuxGB -and $maxLinuxGB -ge 8) {
 }
 $pw = ''
 while ($true) {
-    $pw = Read-Secret "New password for the Linux user '$user' (not your Windows or BitLocker password)"
+    $pw = Read-Secret "New password for the Linux user '$user'"
     if ($pw.Length -lt 1) { Write-Host 'Empty password not allowed.'; continue }
     if ($pw -ceq (Read-Secret 'Repeat password')) { break }
     Write-Host 'Passwords differ.'
