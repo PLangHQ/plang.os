@@ -198,3 +198,6 @@ CORRECTION (Ingi worried: people must not meet a disk password at work): PCR 12 
 12 kernel-config 000…0); only a command line from the loader changes it. So a legitimate change of the image's command line (signed, PCR 11) needs NO re-enrolment; the chip refuses
 only a loader-supplied command line. The earlier note "a changed command line needs the chip set up again" was wrong. What can still ask for the recovery key on a healthy machine:
 PCR 7 (Secure Boot state: a firmware/dbx/db update that changes it) — to watch; consider dropping PCR 7 when booted from the signed UKI (the signature already pins the image).
+Decision (Ingi: no disk password for people at work): booted from the signed UKI the chip is enrolled with PCR 12 (zero while the image uses its own command line) + the signed PCR 11 only;
+PCR 7 is dropped (firmware / Secure Boot changes would refuse a healthy machine). Without a signed UKI (fallback) it stays PCR 7. To verify in run 31: unlock at the start after the first start, no question.
+Still to do for this: after a refusal (recovery key typed) the module offers to set the chip up again; consider doing it without asking when the image is signed.

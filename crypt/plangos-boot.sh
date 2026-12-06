@@ -99,8 +99,11 @@ enroll() {
     # (PCR 11), so a changed kernel, initrd or command line gets no unlock. Otherwise only the Secure Boot state (PCR 7).
     # PCR 12 too: the command line really used. A loader (GRUB) can pass arguments that REPLACE the image's own command line
     # (rig test: consoleblank=7 loaderarg=1 got an unlock); with PCR 12 bound that boot is refused.
+    # PCR 7 (the Secure Boot state) is NOT used then: the signature already pins the image, and a firmware update or a changed
+    # Secure Boot setting would make the chip refuse on a healthy machine (a disk password at the start of the working day).
+    # PCR 12 is all zeros while the image uses its own command line, so a legitimate change of it needs no new set-up.
     signed=; pcrs=7
-    [ -s /run/systemd/tpm2-pcr-public-key.pem ] && { signed="--tpm2-public-key=/run/systemd/tpm2-pcr-public-key.pem --tpm2-public-key-pcrs=11"; pcrs=7+12; }
+    [ -s /run/systemd/tpm2-pcr-public-key.pem ] && { signed="--tpm2-public-key=/run/systemd/tpm2-pcr-public-key.pem --tpm2-public-key-pcrs=11"; pcrs=12; }
     if [ -n "$CHOICE_PIN" ]; then
         NEWPIN=$CHOICE_PIN systemd-cryptenroll --unlock-key-file=$KEY --wipe-slot=tpm2 \
             --tpm2-device=auto --tpm2-pcrs=$pcrs $signed --tpm2-with-pin=yes "$dev"
