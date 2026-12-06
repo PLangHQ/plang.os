@@ -539,8 +539,12 @@ cp /hd-media/crypt/module-setup.sh /hd-media/crypt/plangos-boot.sh /hd-media/cry
 cp /hd-media/crypt/plangos-dracut.conf $T/etc/dracut.conf.d/plangos.conf
 chmod 755 $T/usr/lib/dracut/modules.d/90plangos/module-setup.sh $T/usr/lib/dracut/modules.d/90plangos/plangos-boot.sh
 # the root partition, named by its partition id (it stays the same when the partition is encrypted)
-rootuuid=$(in-target grub-probe --target=fs_uuid / | tr -d '\r\n')
-rootpart=$(in-target blkid -s PARTUUID -o value "/dev/disk/by-uuid/$rootuuid" | tr -d '\r\n')
+rootdev=$(in-target grub-probe --target=device / | tr -d '\r\n')
+rootpart=
+for how in 'in-target blkid -s PARTUUID -o value' 'in-target lsblk -no PARTUUID' 'blkid -s PARTUUID -o value'; do
+    [ -z "$rootpart" ] && [ -n "$rootdev" ] && rootpart=$($how "$rootdev" 2>/dev/null | tr -d '\r\n ')
+done
+say "root partition: device '$rootdev', partition id '$rootpart'"
 if [ -z "$rootpart" ]; then say "WARNING: the root partition has no partition id: the disk will not be encrypted"; sleep 20; fi
 in-target dracut --force --regenerate-all || { say "WARNING: dracut failed: see /var/log/linstage.log"; sleep 20; }
 cat > $T/etc/grub.d/11_plangos_windows <<'EOF'
