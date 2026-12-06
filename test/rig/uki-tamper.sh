@@ -62,6 +62,34 @@ case "${1:-}" in
     first PlangOSTampered
     echo "RESULT step4 done"
     ;;
+7)
+    # enrol again, now also bound to PCR 12 (the command line that was really used, measured by the stub whether it is the
+    # image's own or one from the loader)
+    install -m 600 /dev/null /tmp/key; echo secret > /tmp/key
+    systemd-cryptenroll --unlock-key-file=/tmp/key --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7+12 \
+        --tpm2-public-key=$K/pcr.pub --tpm2-public-key-pcrs=11 $V
+    systemd-cryptsetup attach vol7 $V - tpm2-device=auto,headless=1 </dev/null && echo "RESULT pcr12-good-unlock: yes" || echo "RESULT pcr12-good-unlock: NO"
+    systemd-cryptsetup detach vol7 || true
+    first PlangOSOpts
+    echo "RESULT step7 done"
+    ;;
+5)
+    # the GOOD image started with extra arguments from the loader (what GRUB's chainloader line can pass): does the stub
+    # let them replace the command line, and does the chip still unlock?
+    for n in $(ids PlangOSOpts); do efibootmgr -q -B -b $n; done
+    disk=$(lsblk -no PKNAME "$(findmnt -no SOURCE /boot/efi)" | head -n 1)
+    part=$(cat /sys/class/block/$(basename "$(findmnt -no SOURCE /boot/efi)")/partition)
+    efibootmgr -q -c -d /dev/$disk -p $part -L PlangOSOpts -l '\EFI\Linux\plangos.efi' -u "$(cat /proc/cmdline | sed 's/consoleblank=[0-9]/consoleblank=7/') loaderarg=1"
+    first PlangOSOpts
+    echo "RESULT step5 done"
+    ;;
+6)
+    echo "RESULT cmdline now: $(grep -o 'consoleblank=[0-9]' /proc/cmdline) $(grep -o 'loaderarg=1' /proc/cmdline)"
+    systemd-cryptsetup attach vol3 $V - tpm2-device=auto,headless=1 </dev/null && echo "RESULT opts-unlock: YES" || echo "RESULT opts-unlock: refused"
+    systemd-cryptsetup detach vol3 || true
+    first PlangOSGood
+    echo "RESULT step6 done"
+    ;;
 3)
     systemd-cryptsetup attach vol2 $V - tpm2-device=auto,headless=1 </dev/null && echo "RESULT tampered-unlock: YES (BAD)" || echo "RESULT tampered-unlock: refused"
     systemd-cryptsetup detach vol2 || true
