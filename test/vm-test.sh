@@ -189,7 +189,8 @@ if [ -n "$ENCRYPT" ]; then
     key=$(tr -d '\r' < boot.log | grep -aoE '([0-9]{4} ){7}[0-9]{4}' | tail -n 1)
     waitfor 60 '1 or 2: ' "${key##* }" || echo "   no choice screen"     # the last group of the key, as a person would type it
     waitfor 60 'encrypting the disk' 1 || echo "   encryption did not start"     # 1: the chip alone
-    waitfor 1200 'PlangOS - starting' && ENCRYPT_SAW_KEY=yes || ENCRYPT_SAW_KEY="the key screen came, the encryption did not finish"
+    # "PlangOS - starting" can be garbled by the pretend wifi's own text on the same serial line: either is the end
+    waitfor 1200 'PlangOS - starting|VMWIFI state=|is now [0-9]+ \(4k\) blocks' && ENCRYPT_SAW_KEY=yes || ENCRYPT_SAW_KEY="the key screen came, the encryption did not finish"
   fi
 fi
 if [ -n "$QUICK" ]; then sleep 120; shot desktop.ppm

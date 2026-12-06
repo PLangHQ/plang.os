@@ -21,7 +21,7 @@ sleep 8
 $CON 600 'login: *$' | tail -n 1
 $CON 60 'Password:' root >/dev/null
 $CON 120 '# *$' x >/dev/null
-$CON 1500 'done-[0-9]+' "stty cols 200; resolvectl dns enp0s2 10.255.255.254; curl -fsS http://10.0.2.2:8765/uefi-install.sh | sh >/tmp/inst.log 2>&1; echo done-\$?; grep STEP /tmp/inst.log; tail -n 4 /tmp/inst.log" | tail -n 12
+$CON 1500 'done-[0-9]+' "stty cols 200; resolvectl dns enp0s2 10.255.255.254; export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; apt-get install -y -qq --no-install-recommends curl >/dev/null 2>&1; curl -fsS http://10.0.2.2:8765/uefi-install.sh | sh >/tmp/inst.log 2>&1; echo done-\$?; grep STEP /tmp/inst.log; tail -n 4 /tmp/inst.log" | tail -n 12
 $CON 200 'Power down' poweroff >/dev/null || true
 for i in $(seq 1 60); do pgrep -x qemu-system-x86 >/dev/null || break; sleep 2; done
 LD_LIBRARY_PATH=$RIG/root/usr/lib/x86_64-linux-gnu:$RIG/root/lib/x86_64-linux-gnu "$RIG/root/usr/bin/qemu-img" convert -O raw "$RIG/debian.qcow2" "$RIG/ready.raw"

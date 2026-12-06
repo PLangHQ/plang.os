@@ -15,7 +15,7 @@ disk=/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" | head -n 1)
 oldesp=$(findmnt -no SOURCE /boot/efi)
 sgdisk -e "$disk" >/dev/null
 sgdisk -n 16:0:+512M -t 16:EF00 -c 16:ESP "$disk" >/dev/null
-partx -a "$disk" 2>/dev/null || partprobe "$disk"
+partx -a "$disk" 2>/dev/null || true   # (the kernel may have added it already)
 udevadm settle
 newesp=${disk}16
 mkfs.vfat -F 32 -n PLANGESP "$newesp" >/dev/null
