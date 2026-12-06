@@ -127,6 +127,12 @@ diag() { echo "VMDIAG == $1"; shift; "$@" 2>&1 | tail -n 30 | while read -r line
     diag 'NetworkManager' journalctl -b -u NetworkManager --no-pager
     diag 'kernel warning, start' sh -c "dmesg | grep -a -m1 -A8 'cut here'"
     diag 'desktop files' ls -l /usr/local/share/plangos
+    diag 'kernel line' cat /proc/cmdline
+    diag 'GRUB settings' grep -E '^GRUB_' /etc/default/grub
+    diag 'menu kernel lines' sh -c "grep -m4 'vmlinuz' /boot/grub/grub.cfg"
+    diag 'initramfs: what of plangos is in it' sh -c "lsinitrd /boot/initrd.img-\$(uname -r) | grep -E 'plangos|systemd-cryptsetup|tpm' | head -n 12"
+    diag 'which initramfs generator' sh -c "ls -l /boot/initrd.img-*; dpkg -l dracut initramfs-tools 2>&1 | grep -E '^(ii|rc|un)|no packages'"
+    diag 'plangos-boot (the module, in the initramfs)' journalctl -b -u plangos-boot --no-pager
     diag 'processes' ps -eo pid,ppid,user,rss,pcpu,comm
     diag 'plang, cage and chromium said' journalctl -b -u plangos --no-pager
     diag 'no shell: the account, the consoles, the menu' sh -c "getent passwd test; systemctl is-enabled getty@tty1.service serial-getty@ttyS0.service; grep -c -- --unrestricted /boot/grub/grub.cfg; grep -c password_pbkdf2 /boot/grub/grub.cfg; ls -ld /var/lib/plangos; id test; cat /etc/apt/apt.conf.d/20auto-upgrades; systemctl is-enabled apt-daily-upgrade.timer"
