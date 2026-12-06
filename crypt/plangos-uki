@@ -1,0 +1,42 @@
+#!/bin/sh
+# plangos-uki: build the unified kernel image (kernel + initrd + command line in one file), sign what the security chip
+# is to trust, and put it on the boot partition (ESP). Run by the installer, and after every update that changes the
+# kernel or the initrd. The signing key lives in /etc/plangos/keys (root only), on the encrypted disk.
+set -eu
+K=/etc/plangos/keys
+ESP=/boot/efi
+OUT=$ESP/EFI/Linux
+
+mkdir -p $K; chmod 700 /etc/plangos $K
+if [ ! -f $K/pcr.key ]; then
+    openssl genrsa -out $K/pcr.key 2048 2>/dev/null
+    openssl rsa -in $K/pcr.key -pubout -out $K/pcr.pub 2>/dev/null
+    chmod 600 $K/pcr.key
+fi
+
+# the newest installed kernel
+kernel=$(ls /boot/vmlinuz-* | sort -V | tail -n 1)
+ver=${kernel#/boot/vmlinuz-}
+
+# root= is the file system's own id (the same whether the disk is encrypted or not); the rest is what GRUB passed before
+fsdev=$(findmnt -no SOURCE /)
+fsuuid=$(blkid -s UUID -o value "$fsdev")
+GRUB_CMDLINE_LINUX=
+# shellcheck disable=SC1091
+. /etc/default/grub
+cmdline="root=UUID=$fsuuid ro quiet $GRUB_CMDLINE_LINUX"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+dracut --force --kver "$ver" "$tmp/initrd.img"
+ukify build --linux "$kernel" --initrd "$tmp/initrd.img" --cmdline "$cmdline" --uname "$ver" \
+    --pcr-private-key $K/pcr.key --pcr-public-key $K/pcr.pub --phases enter-initrd \
+    --output "$tmp/plangos.efi"
+
+mkdir -p $OUT
+# the old image stays as the way back until the new one has started: moved aside, then the new one put in place
+[ -f $OUT/plangos.efi ] && mv -f $OUT/plangos.efi $OUT/plangos-prev.efi
+cp "$tmp/plangos.efi" $OUT/plangos.efi.new
+sync
+mv -f $OUT/plangos.efi.new $OUT/plangos.efi
+echo "plangos-uki: $OUT/plangos.efi ($ver)"

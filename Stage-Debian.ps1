@@ -606,6 +606,32 @@ rm -f $T/var/tmp/grubpw.sh
 # the Linux entries stay choosable without that password
 sed -i 's/^CLASS="--class gnu-linux --class gnu --class os"$/CLASS="--class gnu-linux --class gnu --class os --unrestricted"/' $T/etc/grub.d/10_linux
 grep -q 'class os --unrestricted' $T/etc/grub.d/10_linux || { say "WARNING: Linux entries would ask a password; leaving the menu unlocked"; rm -f $T/etc/grub.d/01_plangos_lock; sleep 20; }
+
+# One signed image (kernel + initrd + command line) on the boot partition. The security chip unlocks the disk only for
+# an image signed by the key made here (kept on the disk, root only), so a changed kernel, initrd or command line gets
+# no unlock. GRUB only chooses between it and Windows. plangos-uki is run again after every update.
+cp /hd-media/crypt/plangos-uki $T/usr/local/sbin/plangos-uki
+chmod 755 $T/usr/local/sbin/plangos-uki
+if in-target /usr/local/sbin/plangos-uki && [ -f $T/boot/efi/EFI/Linux/plangos.efi ]; then
+    cat > $T/etc/grub.d/10_plangos_uki <<'EOF'
+#!/bin/sh
+set -e
+espuuid=$(grub-probe --target=fs_uuid /boot/efi)
+cat <<ENTRY
+menuentry 'PlangOS' --unrestricted {
+    insmod chain
+    search --no-floppy --fs-uuid --set=root $espuuid
+    chainloader /EFI/Linux/plangos.efi
+}
+ENTRY
+EOF
+    chmod 755 $T/etc/grub.d/10_plangos_uki
+    # the plain Linux entry would start the same kernel without the signed image (and the chip would not unlock)
+    chmod 644 $T/etc/grub.d/10_linux
+    say "signed boot image made"
+else
+    say "WARNING: the signed boot image could not be made: the plain Linux entry stays, the chip protects less"; sleep 20
+fi
 in-target update-grub
 
 say "done"
@@ -683,7 +709,7 @@ if ($AnswersOnly) {
     $maxLinuxGB = [int][math]::Floor(($free - ([int64]$KeepFreeGB * 1GB) - 2GB) / 1GB)
     Write-Host ("`n{0}: has {1:N1} GB free. Keeping {2} GB free in Windows, Linux could get at most {3} GB (an estimate; the real run asks Windows how far it can shrink)." -f $SourceDrive, ($free / 1GB), $KeepFreeGB, [math]::Max(0, $maxLinuxGB))
 } else {
-foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png', 'crypt\plangos-boot.sh', 'crypt\plangos-boot.service', 'crypt\module-setup.sh', 'crypt\plangos-dracut.conf', 'plang.tar.gz') {
+foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png', 'crypt\plangos-boot.sh', 'crypt\plangos-boot.service', 'crypt\module-setup.sh', 'crypt\plangos-dracut.conf', 'crypt\plangos-uki', 'plang.tar.gz') {
     if (-not (Test-Path (Join-Path $Payload $f))) { throw "Payload incomplete: missing $f in $Payload (run build-payload.sh)" }
 }
 if ((Get-Item (Join-Path $Payload 'debian.iso')).Length -ge 4GB) { throw 'ISO >= 4GB: does not fit on FAT32.' }
