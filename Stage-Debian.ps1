@@ -347,8 +347,25 @@ $TplEarly = @'
 # Runs in the installer (busybox) before partitioning. Finds the Windows disk and refuses to continue
 # unless the free region is big enough. Aborting = reboot, nothing written.
 NEED_MIB=@@NEED_MIB@@
-say() { echo "LINSTAGE: $*" >/dev/console 2>&1; logger -t linstage "$*" 2>/dev/null; }
-bail() { say "$*"; say "Aborting before any disk change; rebooting in 30s."; sleep 30; reboot -f; exit 1; }
+# a trace on the staging partition (readable from Windows as D:\early.log when the screen is not): every line, and on a
+# bail the installer's own log. /hd-media is mounted read-only by the installer: asked to be writable, if it will.
+TRACE=/hd-media/early.log
+mount -o remount,rw /hd-media 2>/dev/null
+say() { echo "LINSTAGE: $*" >/dev/console 2>&1; logger -t linstage "$*" 2>/dev/null; echo "$(date +%T) $*" >>$TRACE 2>/dev/null; }
+bail() {
+    say "$*"; say "Aborting before any disk change; rebooting in 30s."
+    { echo "--- /proc/partitions"; cat /proc/partitions; echo "--- /sys/block"; ls /sys/block; echo "--- /proc/mounts"; cat /proc/mounts
+      echo "--- syslog"; tail -n 80 /var/log/syslog; } >>$TRACE 2>&1
+    sync; sleep 30; reboot -f; exit 1
+}
+say "early.sh starts: $(grep -c . /proc/partitions) lines in /proc/partitions, blocks: $(ls /sys/block | tr '\n' ' ')"
+
+# screen shots of the installer for later: the raw frame buffer once a minute (a picture is 4 MB), at most 60, with the
+# geometry to turn it into an image (width x height, bits per pixel, bytes per line)
+if [ -c /dev/fb0 ] && mkdir -p /hd-media/fb 2>/dev/null; then
+    say "frame buffer: $(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null) $(cat /sys/class/graphics/fb0/bits_per_pixel 2>/dev/null) bpp, stride $(cat /sys/class/graphics/fb0/stride 2>/dev/null)"
+    ( i=0; while [ $i -lt 60 ]; do cat /dev/fb0 >/hd-media/fb/$(printf %02d $i).raw 2>/dev/null; i=$((i + 1)); sleep 60; done ) &
+fi
 
 DEV=$(grep ' /hd-media ' /proc/mounts | head -n 1 | cut -d' ' -f1)
 [ -n "$DEV" ] || bail "staging partition not mounted at /hd-media"
@@ -360,7 +377,8 @@ D=${DISK##*/}
 
 # the installer takes the biggest free region of ANY disk: with a second disk it might not be ours
 for other in /sys/block/*; do
-    case ${other##*/} in "$D"|loop*|ram*|sr*|fd*|zram*) continue ;; esac
+    # an eMMC chip shows up as mmcblk0 plus mmcblk0boot0, mmcblk0boot1 and mmcblk0rpmb: its own parts, not other disks
+    case ${other##*/} in "$D"|"$D"boot[0-9]*|"$D"rpmb|loop*|ram*|sr*|fd*|zram*) continue ;; esac
     [ "$(cat "$other/removable" 2>/dev/null)" = 1 ] && continue
     bail "more than one disk (${other##*/} besides $D): not supported yet"
 done
