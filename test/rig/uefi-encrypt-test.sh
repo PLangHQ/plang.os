@@ -51,7 +51,7 @@ first_start() {   # first_start <1|2 (the choice)>: up to the login; sets $key
     waits 900 'Progress: +[1-9][0-9]\.' && check ok "progress is shown during the encryption" || check no "progress is shown during the encryption"
 }
 status() {   # status <label>: root on LUKS, token as enrolled
-    r=$(g 'echo "RES root $(findmnt -no SOURCE /) reenc=$(cryptsetup luksDump /dev/vda1 | grep -c online-reencrypt) key=$(ls /run/plangos-key 2>&1 | grep -c "No such")"; echo "RES token $(cryptsetup token export --token-id 0 /dev/vda1 | tr -d " \n")"; echo "RES cmdline $(cat /proc/cmdline)"; echo "RES pem $(ls /run/systemd/tpm2-pcr-public-key.pem 2>&1)"; echo "RES efi $(efibootmgr | grep "^BootOrder")"')
+    r=$(g 'echo "RES root $(findmnt -no SOURCE /) reenc=$(cryptsetup luksDump /dev/vda1 | grep -c online-reencrypt) key=$(ls /run/plangos-key 2>&1 | grep -c "No such")"; echo "RES token $(cryptsetup token export --token-id 0 /dev/vda1 | tr -d " \n" | grep -oE "\"tpm2[-_a-z]*\":(\[[0-9,]*\]|true|false)" | tr "\n" " ")"; echo "RES cmdline $(cat /proc/cmdline)"; echo "RES pem $(ls /run/systemd/tpm2-pcr-public-key.pem 2>&1)"; echo "RES efi $(efibootmgr | grep "^BootOrder")"')
     echo "$r" | cut -c1-400
 }
 
