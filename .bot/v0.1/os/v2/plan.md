@@ -142,3 +142,9 @@ noticed. Hash-only binding breaks at every kernel/initrd update (unattended-upgr
 - test: rig on UEFI (OVMF) + swtpm: swap the initrd in /boot -> the chip must refuse and the recovery key be asked.
 Open questions: GRUB chainloading a UKI keeps PCR 11 measurements? (systemd-stub measures, yes); how the module's
 chip_unlock passes tpm2-signature; Debian trixie ukify/systemd-ukify + systemd-stub packages in the offline repo.
+Checked (2026-12-06): Debian trixie has systemd 257.13: systemd-ukify (needs python3-pefile, python3-zstandard), systemd-boot-efi
+(the stub linuxx64.efi.stub), sbsigntool. All four go into the payload PKGS. systemd 257 can sign the PCR 11 prediction
+(ukify --pcr-private-key/--pcr-public-key) and systemd-cryptenroll takes --tpm2-public-key=<pem> --tpm2-public-key-pcrs=11.
+Steps: 1 rig on UEFI+OVMF+swtpm (today BIOS GRUB); 2 build UKI + sign in the running system; 3 enroll against the key; 4 module
+unlock passes the signature from the UKI (systemd-cryptsetup does it: tpm2-signature= from /.extra or the stub's .pcrsig);
+5 tamper test: change the initrd in /boot -> chip refuses -> recovery key.
