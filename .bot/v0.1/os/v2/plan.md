@@ -206,3 +206,9 @@ Still to do for this: after a refusal (recovery key typed) the module offers to 
 Windows ESP/MSR/C: same bytes, bootmgfw.efi unchanged, wifi yes; recovery key screen answered, root LUKS after boot 2, boot 3: no question, system up (kernel line from the UKI itself:
 console=ttyS0 panic=10 rd.shell=0 ... plangos.crypt=...). Disk use of the installed system: / 2.1 GB used of 8.4 (/usr 1.7 GB, /opt 376 MB, /var 61 MB), /boot 69 MB, ESP 111 MB of 512.
 (The test's "encryption did not finish" text was the test's own wait on a garbled serial line: fixed bd71420.) Clean payload (no REPO_EXTRA) -> /shared/os/payload for heilsumynd (panel).
+
+## Panel (heilsumynd test machine) — install findings 2026-12-06
+- early.sh bugs found on real hardware: eMMC boot0/boot1/rpmb counted as disks; background loop held log-output's pipe (partitioner waited 15 min; fixed by redirecting the loop's stdin/stdout/stderr); fb/syslog copy loops wrote to LINSTAGE (removed).
+- eMMC write errors ("mmc0: running CQE recovery", I/O errors in mkfs) were caused by the BIOS setting "eMMC 5.1 HS400 Mode = Enabled" (Chipset > PCH-IO > SCS Configuration, GOLE2_JSL_D80R2_800P_C3). With HS400 Disabled: mkfs.ext4 passes. No kernel change needed.
+- quirks.json entry (to build): PCI 8086:4dc4 + eMMC MID 0x13 OID 0x004E PID S0J39D + that BIOS => needs HS400 off in BIOS.
+- early.sh has a 256 MB write test before any disk change (6ab7624); -HardwareReport prints the machine as JSON (dc0f94c).
