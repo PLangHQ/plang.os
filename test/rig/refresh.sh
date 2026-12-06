@@ -11,11 +11,14 @@ trap 'kill $web 2>/dev/null || true' EXIT
 cp --sparse=always "$RIG/ready.raw" "$RIG/work.raw"
 : > "$RIG/serial.log"
 (NOTPM=1 bash "$HERE/q.sh" "$RIG/work.raw" >/dev/null 2>&1 &)
-sleep 8
+for i in $(seq 1 60); do [ -S "$RIG/serial.sock" ] && break; sleep 1; done
+[ -S "$RIG/serial.sock" ] || { echo "refresh: the guest did not start" >&2; exit 1; }
 $CON 600 'login: *$' | tail -n 1
 $CON 60 'Password:' root >/dev/null
 $CON 120 '# *$' x >/dev/null
-$CON 600 'done-[0-9]+' "stty cols 200; resolvectl dns enp0s2 10.255.255.254; curl -fsS http://10.0.2.2:8765/install-module.sh | sh >/tmp/mod.log 2>&1; echo done-\$?" | tail -n 3
+out=$($CON 600 'done-[0-9]+' "stty cols 200; resolvectl dns enp0s2 10.255.255.254; curl -fsS http://10.0.2.2:8765/install-module.sh | sh >/tmp/mod.log 2>&1; echo done-\$?; grep -c 'rd.luks' /usr/lib/dracut/modules.d/90plangos/plangos-boot.sh; grep -c 'repair first' /usr/lib/dracut/modules.d/90plangos/plangos-boot.sh")
+echo "$out" | tail -n 4
+case "$out" in *"timed out"*) echo "refresh: the module was not installed" >&2; exit 1 ;; esac
 $CON 200 'Power down' poweroff >/dev/null || true
 for i in $(seq 1 60); do pgrep -x qemu-system-x86 >/dev/null || break; sleep 2; done
 mv "$RIG/work.raw" "$RIG/ready.raw"
