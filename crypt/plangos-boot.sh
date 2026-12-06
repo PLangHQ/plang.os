@@ -45,7 +45,7 @@ to_windows() {
 
 # the recovery key: 32 digits in 8 groups; digits are in the same place on every keyboard
 new_recovery_key() {
-    key=$(tr -cd 0-9 </dev/urandom | head -c 32)
+    key=$(tr -cd 0-9 </dev/urandom 2>/dev/null | head -c 32)
     [ "${#key}" = 32 ] || die 'Could not make a recovery key.'
     printf '%s' "$key" >$KEY
     shown=$(printf '%s' "$key" | sed 's/..../& /g; s/ $//')

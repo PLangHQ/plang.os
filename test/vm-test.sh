@@ -58,9 +58,10 @@ sectors() { sgdisk -i "$1" disk.img | grep '^Partition size' | grep -oE '[0-9]+'
 bytes_at() { dd if=disk.img bs=512 skip="$1" count="$2" status=none | sha256sum | cut -d' ' -f1; }
 verdict() { if "$@"; then echo yes; else echo NO; fi; }
 vm() {   # always run with &: exec makes that child QEMU itself, so killing it stops QEMU (and frees the disk)
-  exec qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 3072 -smp 2 -nic none \
+  # 4 cores; the disk is thrown away anyway, so nothing needs to be flushed out to Windows' disk byte by byte
+  exec qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 3072 -smp 4 -nic none \
     -drive if=pflash,format=raw,readonly=on,file="$CODE" -drive if=pflash,format=raw,file=vars.fd \
-    -drive if=virtio,format=raw,file=disk.img -vga virtio -display none "$@"
+    -drive if=virtio,format=raw,file=disk.img,cache=unsafe,aio=threads -vga virtio -display none "$@"
 }
 declare -A AT LEN SUM
 same_place() { [ "$(start "$1" 2>/dev/null)" = "${AT[$1]}" ] && [ "$(sectors "$1" 2>/dev/null)" = "${LEN[$1]}" ]; }
@@ -110,12 +111,6 @@ bytes_at() { dd if=disk.img bs=512 skip="$1" count="$2" status=none | sha256sum 
 for n in 2 3; do SUM[$n]=$(bytes_at "${AT[$n]}" "${LEN[$n]}"); done
 same_place() { [ "$(start "$1" 2>/dev/null)" = "${AT[$1]}" ] && [ "$(sectors "$1" 2>/dev/null)" = "${LEN[$1]}" ]; }
 verdict() { if "$@"; then echo yes; else echo NO; fi; }
-
-vm() {   # always run with &: exec makes that child QEMU itself, so killing it stops QEMU (and frees the disk)
-  exec qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 3072 -smp 2 -nic none \
-    -drive if=pflash,format=raw,readonly=on,file="$CODE" -drive if=pflash,format=raw,file=vars.fd \
-    -drive if=virtio,format=raw,file=disk.img -vga virtio -display none "$@"
-}
 
 echo "== install (no questions expected; up to 40 min; watch with: tail -f $W/install.log)"
 # the very arguments LINSTAGE's grub.cfg gives the kernel, plus the serial console

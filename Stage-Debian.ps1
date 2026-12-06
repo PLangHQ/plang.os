@@ -543,12 +543,18 @@ chmod 644 $T/usr/lib/dracut/modules.d/90plangos/plangos-boot.service
 in-target getent group tss >/dev/null || in-target addgroup --system tss
 in-target getent passwd tss >/dev/null || in-target adduser --system --ingroup tss --no-create-home --home /var/lib/tpm --shell /usr/sbin/nologin tss
 # the root partition, named by its partition id (it stays the same when the partition is encrypted)
-rootdev=$(in-target grub-probe --target=device / | tr -d '\r\n')
+# asked in the installer itself, where /target is a mount point (in-target's output did not come back)
+rootdev=$(grep ' /target ' /proc/mounts | head -n 1 | cut -d' ' -f1)
+case "$rootdev" in /dev/*) ;; *) rootdev=$(df /target | tail -n 1 | cut -d' ' -f1) ;; esac
 rootpart=
-for how in 'in-target blkid -s PARTUUID -o value' 'in-target lsblk -no PARTUUID' 'blkid -s PARTUUID -o value'; do
-    [ -z "$rootpart" ] && [ -n "$rootdev" ] && rootpart=$($how "$rootdev" 2>/dev/null | tr -d '\r\n ')
-done
-say "root partition: device '$rootdev', partition id '$rootpart'"
+[ -n "$rootdev" ] && rootpart=$(blkid -s PARTUUID -o value "$rootdev" 2>/dev/null | tr -d '\r\n ')
+if [ -z "$rootpart" ] && [ -n "$rootdev" ]; then
+    real=$(readlink -f "$rootdev")
+    for link in /dev/disk/by-partuuid/*; do
+        [ "$(readlink -f "$link")" = "$real" ] && rootpart=$(basename "$link")
+    done
+fi
+say "root partition: device '$rootdev', partition id '$rootpart'; mounts: $(grep -c . /proc/mounts), target line: $(grep ' /target ' /proc/mounts | head -n 1)"
 if [ -z "$rootpart" ]; then say "WARNING: the root partition has no partition id: the disk will not be encrypted"; sleep 20; fi
 in-target dracut --force --regenerate-all || { say "WARNING: dracut failed: see /var/log/linstage.log"; sleep 20; }
 cat > $T/etc/grub.d/11_plangos_windows <<'EOF'
