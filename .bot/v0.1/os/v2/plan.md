@@ -148,3 +148,13 @@ Checked (2026-12-06): Debian trixie has systemd 257.13: systemd-ukify (needs pyt
 Steps: 1 rig on UEFI+OVMF+swtpm (today BIOS GRUB); 2 build UKI + sign in the running system; 3 enroll against the key; 4 module
 unlock passes the signature from the UKI (systemd-cryptsetup does it: tpm2-signature= from /.extra or the stub's .pcrsig);
 5 tamper test: change the initrd in /boot -> chip refuses -> recovery key.
+
+## Updates and the root program (Ingi 2026-12-06; builder/coder answers)
+- Updates: no unattended-upgrades/apt timers. `plangos.service` becomes a ROOT plang app: `- every day at 3am, call goal Update`
+  + `- start scheduler` (ScheduleModule, cron in UTC = Reykjavik time). Goal Update: apt update/upgrade, rebuild + sign the UKI
+  (key on the encrypted root, root-only), check, keep the old UKI until the new one has booted, tell Desktop "restart waiting".
+- Desktop (plang Desktop, Chromium, cage) runs as the user, started by the root app: `start terminal "setpriv" --reuid .. plang Desktop`
+  (or runuser; no `as user` in TerminalModule; coder will build it only if setpriv proves brittle).
+- Root <-> Desktop: named pipe (NamedPipe.md): Desktop listens, root `tell named pipe` (pipe is mode 600, owner only; root can always
+  write); Desktop's requests are fetched by root through a goal that returns a queue. UNTESTED across users: builder tests and writes a pattern.
+- No "idle" trigger in the scheduler: only intervals, cron, nextRun.
