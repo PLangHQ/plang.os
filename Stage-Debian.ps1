@@ -371,8 +371,12 @@ say "early.sh starts: $(grep -c . /proc/partitions) lines in /proc/partitions, b
 # without trouble). The picture and the log are written once, when the script stops (see bail), not on a timer.
 # a sign of life while the installer scans the disks and partitions (its bar can stand at 0% for minutes on a slow flash chip):
 # a line on the console every 15 s until the new system is mounted, at most half an hour
+# THE LOOP MUST LET GO OF THE PIPE: the installer runs this script through log-output, which waits until every process
+# that inherited its stdout/stderr has closed them, and the partitioner does not start before that (on the test machine
+# the bar stood at 0% for 15 minutes for exactly this reason). So: stdin, stdout and stderr of the loop are all redirected,
+# and it writes to the console itself.
 ( n=0; while ! grep -q ' /target ' /proc/mounts && [ $n -lt 120 ]; do n=$((n + 1)); sleep 15
-  echo "LINSTAGE: working ($((n * 15)) s). The disk scan can take 15 minutes; do not switch off." >/dev/console 2>&1; done ) &
+  echo "LINSTAGE: working ($((n * 15)) s). The disk scan can take 15 minutes; do not switch off." >/dev/console 2>&1; done ) </dev/null >/dev/null 2>&1 &
 
 DEV=$(grep ' /hd-media ' /proc/mounts | head -n 1 | cut -d' ' -f1)
 [ -n "$DEV" ] || bail "staging partition not mounted at /hd-media"
@@ -701,16 +705,12 @@ EOF
 chmod 600 $T/etc/NetworkManager/system-connections/linstage-wifi.nmconnection
 '@
 
-# The three options before "---" are for the INSTALLER only (what follows "---" is copied to the installed system):
-# on the first test machine (Jasper Lake, eMMC) the installer kernel stood still for 75 s at a time (a loop that sleeps
-# 15 s printed nothing, the keyboard dropped out and came back): the limit on the processor's idle states and no mode
-# setting for the integrated graphics (the installer is text only) are what is tried first. Unconfirmed as the cure.
 $TplGrub = @'
 set timeout=3
 set default=0
 search --no-floppy --file --set=root /linstage.id
 menuentry 'Debian unattended install' {
-    linux /vmlinuz auto=true locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=@@XKB@@ hostname=@@HOST@@ domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso intel_idle.max_cstate=1 processor.max_cstate=1 nomodeset --- quiet
+    linux /vmlinuz auto=true locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=@@XKB@@ hostname=@@HOST@@ domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso --- quiet
     initrd /initrd.gz
 }
 '@
