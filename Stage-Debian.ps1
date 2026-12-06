@@ -538,6 +538,10 @@ mkdir -p $T/usr/lib/dracut/modules.d/90plangos $T/etc/dracut.conf.d
 cp /hd-media/crypt/module-setup.sh /hd-media/crypt/plangos-boot.sh /hd-media/crypt/plangos-boot.service $T/usr/lib/dracut/modules.d/90plangos/
 cp /hd-media/crypt/plangos-dracut.conf $T/etc/dracut.conf.d/plangos.conf
 chmod 755 $T/usr/lib/dracut/modules.d/90plangos/module-setup.sh $T/usr/lib/dracut/modules.d/90plangos/plangos-boot.sh
+chmod 644 $T/usr/lib/dracut/modules.d/90plangos/plangos-boot.service
+# the TPM's rules and tmpfiles name a user and group "tss"; the packages do not make them here
+in-target getent group tss >/dev/null || in-target addgroup --system tss
+in-target getent passwd tss >/dev/null || in-target adduser --system --ingroup tss --no-create-home --home /var/lib/tpm --shell /usr/sbin/nologin tss
 # the root partition, named by its partition id (it stays the same when the partition is encrypted)
 rootdev=$(in-target grub-probe --target=device / | tr -d '\r\n')
 rootpart=
