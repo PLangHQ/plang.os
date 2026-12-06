@@ -365,6 +365,14 @@ bail() {
 }
 say "early.sh starts: $(grep -c . /proc/partitions) lines in /proc/partitions, blocks: $(ls /sys/block | tr '\n' ' ')"
 
+# a file system on a flash chip: no discard of the whole partition first and no zeroing of the inode tables and the journal
+# (mke2fs.conf of the installer; its own default is to discard and, on this kernel, to write them all). The first test machine
+# (eMMC) failed to make a 41 GB ext4 ("Failed to create a file system", partition #8). Fewer writes are what is tried.
+if [ -f /etc/mke2fs.conf ] && ! grep -q 'discard' /etc/mke2fs.conf; then
+    sed -i 's/^\[defaults\]/[defaults]\n\tdiscard = false\n\tlazy_itable_init = true\n\tlazy_journal_init = true/' /etc/mke2fs.conf
+    say "mke2fs.conf: $(grep -c -E 'discard|lazy_' /etc/mke2fs.conf) lines for discard/lazy init"
+fi
+
 # NO writes to the eMMC here beyond a few trace lines: the first run on the test machine (Debian 6.12 installer kernel, a
 # controller with the command queue engine) logged "mmc0: running CQE recovery" and write errors in the staging partition
 # while this script wrote 4 MB frame buffer pictures and a copy of the log in the background (Windows wrote 3 GB there
