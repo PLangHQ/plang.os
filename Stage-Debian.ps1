@@ -701,12 +701,16 @@ EOF
 chmod 600 $T/etc/NetworkManager/system-connections/linstage-wifi.nmconnection
 '@
 
+# The three options before "---" are for the INSTALLER only (what follows "---" is copied to the installed system):
+# on the first test machine (Jasper Lake, eMMC) the installer kernel stood still for 75 s at a time (a loop that sleeps
+# 15 s printed nothing, the keyboard dropped out and came back): the limit on the processor's idle states and no mode
+# setting for the integrated graphics (the installer is text only) are what is tried first. Unconfirmed as the cure.
 $TplGrub = @'
 set timeout=3
 set default=0
 search --no-floppy --file --set=root /linstage.id
 menuentry 'Debian unattended install' {
-    linux /vmlinuz auto=true locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=@@XKB@@ hostname=@@HOST@@ domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso --- quiet
+    linux /vmlinuz auto=true locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=@@XKB@@ hostname=@@HOST@@ domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso intel_idle.max_cstate=1 processor.max_cstate=1 nomodeset --- quiet
     initrd /initrd.gz
 }
 '@
