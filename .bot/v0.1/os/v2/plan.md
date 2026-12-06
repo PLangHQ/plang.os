@@ -178,3 +178,9 @@ Coder 0.1.19.198-7c3f304: the stdio call is now SIGNED with the caller's identit
 unsigned/wrong signature -> 401. Update parent and child together. `call goal X in %!app.x%` now builds as the terminal module.
 Services plan (Ingi asked): plang takes over updates (apt-daily*, unattended-upgrades) + fstrim; switch off man-db, dpkg-db-backup, apt-listchanges, e2scrub; keep timesyncd,
 dbus, journald, logind, udevd, resolved, NetworkManager, wpa_supplicant.
+
+## Windows + iroh firewall (coder, asked by Ingi to be written down)
+On a network Windows calls Public the firewall drops unsolicited UDP to plang.exe, so iroh goes through the relay (152 MB in 16+ min, ~145 KB/s). With an inbound rule
+(Inbound, UDP, Program=plang.exe, RemoteAddress=LocalSubnet, Profile Any incl. Public) it went direct: 14 s, ~10 MB/s.
+Admin PowerShell: New-NetFirewallRule -DisplayName "plang iroh" -Direction Inbound -Protocol UDP -Program "C:\path\to\plang.exe" -RemoteAddress LocalSubnet -Profile Any -Action Allow
+(Documentation/Iroh.md, Limits). Applies to every Windows device that receives plang/iroh, e.g. the staging step of PlangOS installs: Stage-Debian.ps1 should add the rule when it runs plang.exe.
