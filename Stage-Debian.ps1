@@ -395,7 +395,7 @@ done
 # anything unreadable stops here
 TOTAL=$(cat "/sys/block/$D/size") || bail "cannot read the size of $D"
 end=2048 max=0 count=0
-for p in $(for d in /sys/block/"$D"/"$D"*; do echo "$(cat "$d/start"):$(cat "$d/size")"; done | sort -n); do
+for p in $(for d in /sys/block/"$D"/"$D"*; do [ -f "$d/start" ] && [ -f "$d/size" ] || continue; echo "$(cat "$d/start"):$(cat "$d/size")"; done | sort -n); do
     s=${p%:*} n=${p#*:}
     [ -n "$s" ] && [ -n "$n" ] || bail "cannot read a partition of $D"
     [ $((s - end)) -gt $max ] && max=$((s - end))
