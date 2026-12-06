@@ -111,3 +111,13 @@ root on LUKS2, token systemd-tpm2 with PIN, key file gone. Not yet tested after 
 PIN, chip changed -> recovery key), power cut in the middle, chip alone. Lost once to a restart: commit as you go.
 Known: PCR 7 alone with an unencrypted /boot: a changed initrd is not detected (signed UKI is the next step);
 reencrypt prints no progress with --batch-mode (removed).
+
+## Run 29 (2026-12-06): disk encryption works on the real install path
+ENCRYPT=1 QUICK=1 (swtpm, serial typed into): first start shows the recovery key, the test answers, root partition
+(vda7, 8.6 GB) becomes crypto_LUKS with ext4 inside, desktop comes up; boot 3: the chip unlocks without a question.
+Windows partitions and bootmgfw.efi unchanged. Fixes on the way: root device found in the installer (in-target gave no
+output), no 60 s wait for a TPM that is not there (ACPI table TPM2), console=ttyS0 on the kernel line in the VM test.
+Own rig (test/rig, QEMU without KVM + swtpm, in the box) for PIN / wrong PIN / new chip / power cut: the rig image kept
+/boot in the root and qcow2 lost data when QEMU was killed: both were test faults (separate /boot, raw disk now).
+Open: unencrypted /boot + PCR 7 only: a changed initrd is not detected (signed UKI / measured initrd is the next step);
+TPM-less machines stay unencrypted with a notice; the recovery key is not offered again later; BitLocker key.
