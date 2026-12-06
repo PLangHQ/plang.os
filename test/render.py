@@ -121,6 +121,7 @@ diag() { echo "VMDIAG == $1"; shift; "$@" 2>&1 | tail -n 30 | while read -r line
     diag 'sandbox: --no-sandbox should be in 0 of more than 0' sh -c 'all=$(ps -ww -o args= -C chromium); echo "chromium processes: $(echo "$all" | grep -c .), with --no-sandbox: $(echo "$all" | grep -c -- --no-sandbox)"'
     diag 'how chromium was started' sh -c "ps -ww -o args= -C chromium | head -n 1 | tr ' ' '\n'"
     diag 'file systems' lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+    diag 'disk use: what the installed system takes' sh -c "df -h / /boot /boot/efi; du -xsh /usr /var /opt /boot /boot/efi /lib/firmware 2>/dev/null"
     diag 'firmware boot entries' efibootmgr
     diag 'links' ip -br link
     diag 'the pretend access point' ls -l /usr/sbin/hostapd /usr/sbin/dnsmasq /etc/vm-ap.conf
