@@ -184,3 +184,10 @@ On a network Windows calls Public the firewall drops unsolicited UDP to plang.ex
 (Inbound, UDP, Program=plang.exe, RemoteAddress=LocalSubnet, Profile Any incl. Public) it went direct: 14 s, ~10 MB/s.
 Admin PowerShell: New-NetFirewallRule -DisplayName "plang iroh" -Direction Inbound -Protocol UDP -Program "C:\path\to\plang.exe" -RemoteAddress LocalSubnet -Profile Any -Action Allow
 (Documentation/Iroh.md, Limits). Applies to every Windows device that receives plang/iroh, e.g. the staging step of PlangOS installs: Stage-Debian.ps1 should add the rule when it runs plang.exe.
+
+## Run (rig, UEFI + swtpm, 2026-12-06): the chip trusts only the image we signed
+Test volume enrolled with --tpm2-pcrs=7 --tpm2-public-key=<our key> --tpm2-public-key-pcrs=11 (test/rig/uki-tamper.sh).
+- good UKI booted: unlock by the chip: YES. - the same UKI with one harmless command-line change (consoleblank=0 -> 1, confirmed in /proc/cmdline of the booted
+  image): unlock REFUSED ("No TPM2 metadata matching the current system state"), falls back to the recovery key. (A changed initrd byte only gave a kernel panic: no test.)
+Open: (a) GRUB chainloading with extra arguments (PCR 12, not covered) — to test; (b) the tamper of the initrd content that still boots; (c) the full module path
+(encrypt in the initrd, enrol against the UKI key, unlock at the next start, PIN) on UEFI in the rig; (d) ESP size (124 MB in the rig: two 55 MB images do not fit; PlangOS ESP is 513 MB).

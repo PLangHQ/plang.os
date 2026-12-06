@@ -24,7 +24,8 @@ case "${1:-}" in
 1)
     export DEBIAN_FRONTEND=noninteractive; apt-get install -y -qq --no-install-recommends binutils >/dev/null 2>&1
     ver=$(uname -r)
-    dracut --force --no-hostonly /tmp/initrd.img "$ver"
+    rm -f $ESPL/tampered.efi $ESPL/plangos-prev.efi $ESPL/plangos.efi.new /boot/efi/EFI/Linux/st*   # the ESP is 124 MB
+    dracut --force --hostonly /tmp/initrd.img "$ver"
     ukify build --linux /boot/vmlinuz-$ver --initrd /tmp/initrd.img --cmdline "$(cat /proc/cmdline)" \
         --pcr-private-key $K/pcr.key --pcr-public-key $K/pcr.pub \
         --phases enter-initrd:leave-initrd:sysinit:ready --output $ESPL/plangos.efi
@@ -47,6 +48,19 @@ case "${1:-}" in
     systemd-cryptsetup detach vol1 || true
     first PlangOSTampered
     echo "RESULT step2 done"
+    ;;
+4)
+    # the tampered copy by the command line (a harmless change of the same length, so the machine still starts): another
+    # image that the signature does not cover. (A changed byte in the initrd only made the kernel panic: nothing was asked.)
+    export DEBIAN_FRONTEND=noninteractive; command -v objcopy >/dev/null || apt-get install -y -qq --no-install-recommends binutils >/dev/null 2>&1
+    rm -f $ESPL/tampered.efi; cp $ESPL/plangos.efi $ESPL/tampered.efi
+    objcopy --dump-section .cmdline=/tmp/cmd.sec $ESPL/tampered.efi
+    sed -i 's/consoleblank=0/consoleblank=1/' /tmp/cmd.sec
+    objcopy --update-section .cmdline=/tmp/cmd.sec $ESPL/tampered.efi
+    cmp -s $ESPL/plangos.efi $ESPL/tampered.efi && echo "RESULT tampered copy is identical (BAD)"
+    newentry PlangOSGood plangos.efi; newentry PlangOSTampered tampered.efi
+    first PlangOSTampered
+    echo "RESULT step4 done"
     ;;
 3)
     systemd-cryptsetup attach vol2 $V - tpm2-device=auto,headless=1 </dev/null && echo "RESULT tampered-unlock: YES (BAD)" || echo "RESULT tampered-unlock: refused"
