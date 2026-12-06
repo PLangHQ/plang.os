@@ -174,3 +174,7 @@ cmdline from the UKI, /run/systemd/tpm2-pcr-signature.json + tpm2-pcr-public-key
 Next: (3) enrolment against the public key must happen where the policy for the INITRD phase holds: the signature covers phase enter-initrd, so unsealing works only inside
 the initrd (module), not in the running system. Open: PIN case (re-enrol needs the PIN again: ask once in the initrd after the first start, or enrol with the public key
 already at first start by building the UKI + key in the INSTALLER late.sh before the first boot).
+Coder 0.1.19.198-7c3f304: the stdio call is now SIGNED with the caller's identity (Ingi chose b): gate and goal get %Identity% (parent sees the child's, child the parent's);
+unsigned/wrong signature -> 401. Update parent and child together. `call goal X in %!app.x%` now builds as the terminal module.
+Services plan (Ingi asked): plang takes over updates (apt-daily*, unattended-upgrades) + fstrim; switch off man-db, dpkg-db-backup, apt-listchanges, e2scrub; keep timesyncd,
+dbus, journald, logind, udevd, resolved, NetworkManager, wpa_supplicant.
