@@ -33,7 +33,12 @@ cd "$W"
 #   QUICK=1         boot 2 takes one screenshot, sooner
 #   BOOT_ONLY=1     no install: boots the disk of the last run again (keeps it: use KEEP_DISK=1 on that run).
 #                   Does not help the disk encryption: that happens at the first start after an install.
-BOOT_ONLY=${BOOT_ONLY:-} SKIP_WINDOWS=${SKIP_WINDOWS:-} QUICK=${QUICK:-}
+#   ENCRYPT=1       a software TPM in the VM and the serial line typed into: the first start shows the recovery key, the
+#                   test answers (chip alone), the disk is encrypted, and boot 3 checks the chip unlocks it by itself.
+#                   Needs swtpm; implies SKIP_WINDOWS (boot 1 would meet the encryption without anyone to answer).
+BOOT_ONLY=${BOOT_ONLY:-} SKIP_WINDOWS=${SKIP_WINDOWS:-} QUICK=${QUICK:-} ENCRYPT=${ENCRYPT:-}
+if [ -n "$ENCRYPT" ]; then SKIP_WINDOWS=1; command -v swtpm >/dev/null || { echo "ENCRYPT: missing swtpm (apt install swtpm)" >&2; exit 1; }; fi
+export SKIP_WINDOWS
 if [ -n "$BOOT_ONLY" ]; then
   KEEP_DISK=1
   [ -s disk.img ] && [ -s vars.fd ] || { echo "BOOT_ONLY: no disk.img/vars.fd of an earlier run (KEEP_DISK=1) in $W" >&2; exit 1; }
@@ -147,7 +152,19 @@ s.sendall(f"{sys.argv[2]}\n".encode()); time.sleep(2)
 PY
 }
 shot() { monitor "screendump $W/$1"; }
-boot() { rm -f monitor.sock; vm -serial file:"$1" -monitor unix:monitor.sock,server,nowait & pid=$!; }
+boot() {
+  rm -f monitor.sock serial.sock
+  if [ -n "$ENCRYPT" ]; then
+    # a software TPM (its state stays between boots), and the serial line as a socket the test can type into
+    mkdir -p tpm; rm -f tpm/sock
+    swtpm socket --tpm2 --tpmstate dir="$W/tpm" --ctrl type=unixio,path="$W/tpm/sock" --daemon --terminate
+    vm -chardev socket,id=s0,path="$W/serial.sock",server=on,wait=off,logfile="$1" -serial chardev:s0 \
+       -chardev socket,id=chrtpm,path="$W/tpm/sock" -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0 \
+       -monitor unix:monitor.sock,server,nowait & pid=$!
+  else
+    vm -serial file:"$1" -monitor unix:monitor.sock,server,nowait & pid=$!
+  fi
+}
 halt() { kill $pid 2>/dev/null; wait $pid 2>/dev/null; }
 
 if [ -z "$SKIP_WINDOWS" ] && [ -z "$BOOT_ONLY" ]; then
@@ -163,12 +180,31 @@ fi
 
 echo "== boot 2: nothing pressed: the desktop (GRUB waits 40 s here, 3 s without boot 1)"
 boot boot.log
+if [ -n "$ENCRYPT" ]; then
+  echo "   encryption: waiting for the recovery key screen, answering as a person would"
+  # waitfor <seconds> <regex> [text to type first]: true when the console showed the regex in time
+  waitfor() { out=$(RIG="$W" python3 -I "$HERE/rig/con.py" "$@"); case "$out" in *"[con: timed out]"*) return 1 ;; esac; }
+  for _ in $(seq 1 60); do [ -S serial.sock ] && break; sleep 1; done
+  if waitfor 600 'to show you have it: '; then
+    key=$(tr -d '\r' < boot.log | grep -aoE '([0-9]{4} ){7}[0-9]{4}' | tail -n 1)
+    waitfor 60 '1 or 2: ' "${key##* }" || echo "   no choice screen"     # the last group of the key, as a person would type it
+    waitfor 60 'encrypting the disk' 1 || echo "   encryption did not start"     # 1: the chip alone
+    waitfor 1200 'PlangOS - starting' && ENCRYPT_SAW_KEY=yes || ENCRYPT_SAW_KEY="the key screen came, the encryption did not finish"
+  fi
+fi
 if [ -n "$QUICK" ]; then sleep 120; shot desktop.ppm
 else sleep 150; shot desktop.ppm; sleep 60; shot desktop-later.ppm; fi
 # someone at the keyboard tries to open the developer tools: the screen must stay the desktop
 monitor "sendkey f12"; sleep 3; monitor "sendkey ctrl-shift-i"; sleep 3; monitor "sendkey ctrl-shift-j"; sleep 8
 shot desktop-keys.ppm
 halt
+if [ -n "$ENCRYPT" ]; then
+  echo "== boot 3: the encrypted disk, started again: the chip must unlock it without a question"
+  boot boot3.log
+  if [ -n "$QUICK" ]; then sleep 120; else sleep 150; fi
+  shot desktop-encrypted.ppm
+  halt
+fi
 ls -l desktop.ppm || echo "no desktop screenshot: see boot.log"
 set -e
 
@@ -183,6 +219,12 @@ set -e
   rm -f esp.check
   # the pretend access point "Heima" inside the guest; the system says on the serial console what it connected to
   echo "wifi (NetworkManager joined 'Heima' by itself): $(grep -aq 'VMWIFI state=100' boot.log && grep -aq 'VMWIFI.*SSID: Heima' boot.log && echo yes || echo NO)"
+  if [ -n "$ENCRYPT" ]; then
+    echo "encryption: recovery key screen came and was answered: ${ENCRYPT_SAW_KEY:-NO}"
+    echo "encryption: the root is LUKS after boot 2: $(grep -aq 'crypto_LUKS' boot.log && echo yes || echo NO)"
+    echo "encryption: boot 3 had no question to answer: $(grep -aqiE 'recovery key|PIN \(' boot3.log && echo NO || echo yes)"
+    echo "encryption: boot 3 root is LUKS and the system is up: $(grep -aq 'crypto_LUKS' boot3.log && grep -aq 'VMWIFI state=100' boot3.log && echo yes || echo NO)"
+  fi
   grep -a 'VMWIFI' boot.log | tr -d '\r' | head -n 12
   echo "(what happened inside the installed system: the VMDIAG lines in boot.log)"
   echo
