@@ -201,3 +201,8 @@ PCR 7 (Secure Boot state: a firmware/dbx/db update that changes it) — to watch
 Decision (Ingi: no disk password for people at work): booted from the signed UKI the chip is enrolled with PCR 12 (zero while the image uses its own command line) + the signed PCR 11 only;
 PCR 7 is dropped (firmware / Secure Boot changes would refuse a healthy machine). Without a signed UKI (fallback) it stays PCR 7. To verify in run 31: unlock at the start after the first start, no question.
 Still to do for this: after a refusal (recovery key typed) the module offers to set the chip up again; consider doing it without asking when the image is signed.
+
+## Run 33 (host, 2026-12-06 20:46): the whole path with the signed boot image on the real install path — PASS
+Windows ESP/MSR/C: same bytes, bootmgfw.efi unchanged, wifi yes; recovery key screen answered, root LUKS after boot 2, boot 3: no question, system up (kernel line from the UKI itself:
+console=ttyS0 panic=10 rd.shell=0 ... plangos.crypt=...). Disk use of the installed system: / 2.1 GB used of 8.4 (/usr 1.7 GB, /opt 376 MB, /var 61 MB), /boot 69 MB, ESP 111 MB of 512.
+(The test's "encryption did not finish" text was the test's own wait on a garbled serial line: fixed bd71420.) Clean payload (no REPO_EXTRA) -> /shared/os/payload for heilsumynd (panel).
