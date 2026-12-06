@@ -191,3 +191,6 @@ Test volume enrolled with --tpm2-pcrs=7 --tpm2-public-key=<our key> --tpm2-publi
   image): unlock REFUSED ("No TPM2 metadata matching the current system state"), falls back to the recovery key. (A changed initrd byte only gave a kernel panic: no test.)
 Open: (a) GRUB chainloading with extra arguments (PCR 12, not covered) — to test; (b) the tamper of the initrd content that still boots; (c) the full module path
 (encrypt in the initrd, enrol against the UKI key, unlock at the next start, PIN) on UEFI in the rig; (d) ESP size (124 MB in the rig: two 55 MB images do not fit; PlangOS ESP is 513 MB).
+Rig result (sub-agent, UEFI+swtpm): loader-passed arguments REPLACE the UKI's command line and, with PCR 7 + signed PCR 11 only, the chip still unlocked (consoleblank=7 loaderarg=1 -> unlock yes: a hole).
+Enrolled with --tpm2-pcrs=7+12 + the signing key: good image unlock yes (also after a reboot: PCR 12 is stable), loader-argument boot REFUSED ("Operation not permitted").
+The module now enrols with 7+12 when booted from a signed UKI. Note: a changed command line (rare; kernel updates do not change it) needs the chip set up again (recovery key once).

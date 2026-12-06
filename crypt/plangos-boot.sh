@@ -97,13 +97,15 @@ enroll() {
     choose_unlock
     # booted from a UKI the machine signed itself (a public key in /run/systemd): the chip also demands that signature
     # (PCR 11), so a changed kernel, initrd or command line gets no unlock. Otherwise only the Secure Boot state (PCR 7).
-    signed=
-    [ -s /run/systemd/tpm2-pcr-public-key.pem ] && signed="--tpm2-public-key=/run/systemd/tpm2-pcr-public-key.pem --tpm2-public-key-pcrs=11"
+    # PCR 12 too: the command line really used. A loader (GRUB) can pass arguments that REPLACE the image's own command line
+    # (rig test: consoleblank=7 loaderarg=1 got an unlock); with PCR 12 bound that boot is refused.
+    signed=; pcrs=7
+    [ -s /run/systemd/tpm2-pcr-public-key.pem ] && { signed="--tpm2-public-key=/run/systemd/tpm2-pcr-public-key.pem --tpm2-public-key-pcrs=11"; pcrs=7+12; }
     if [ -n "$CHOICE_PIN" ]; then
         NEWPIN=$CHOICE_PIN systemd-cryptenroll --unlock-key-file=$KEY --wipe-slot=tpm2 \
-            --tpm2-device=auto --tpm2-pcrs=7 $signed --tpm2-with-pin=yes "$dev"
+            --tpm2-device=auto --tpm2-pcrs=$pcrs $signed --tpm2-with-pin=yes "$dev"
     else
-        systemd-cryptenroll --unlock-key-file=$KEY --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 $signed "$dev"
+        systemd-cryptenroll --unlock-key-file=$KEY --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=$pcrs $signed "$dev"
     fi || { say; say '  The security chip could not be set up: the recovery key will be asked at each start.'; sleep 20; }
 }
 
