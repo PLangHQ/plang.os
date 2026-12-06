@@ -529,40 +529,20 @@ WantedBy=multi-user.target
 EOF
 in-target systemctl enable plangos.service
 
-# "Windows" restarts the machine so the firmware itself starts Windows: GRUB starting it would change what
-# BitLocker measures, and it would ask for its recovery key. If this fails, Linux just boots on.
-# It runs early in the initramfs, before any disk is unlocked: choosing Windows asks for nothing of Linux's.
-cat > $T/etc/initramfs-tools/hooks/plangos-windows <<'EOF'
-#!/bin/sh
-case "$1" in prereqs) echo; exit 0 ;; esac
-. /usr/share/initramfs-tools/hook-functions
-copy_exec /usr/bin/efibootmgr /bin
-manual_add_modules efivarfs
-EOF
-cat > $T/etc/initramfs-tools/scripts/init-premount/plangos-windows <<'EOF'
-#!/bin/sh
-case "$1" in prereqs) echo; exit 0 ;; esac
-grep -qw plangos.windows /proc/cmdline || exit 0
-modprobe efivarfs 2>/dev/null
-mount -t efivarfs efivarfs /sys/firmware/efi/efivars || echo "PlangOS: cannot reach the firmware's variables"
-list=$(efibootmgr 2>&1)
-n=$(echo "$list" | while read -r entry name; do
-    case "$name" in "Windows Boot Manager"*) entry=${entry#Boot}; echo "${entry%\*}"; break ;; esac
-done)
-if [ -z "$n" ]; then
-    echo 'PlangOS: the firmware lists no Windows Boot Manager:'
-    echo "$list"
-elif efibootmgr -q -n "$n"; then
-    reboot -f
-else
-    echo "PlangOS: the firmware did not take Windows (entry $n) as its next boot"
-fi
-echo 'PlangOS: could not start Windows; starting Linux in 15 s'
-sleep 15
-exit 0
-EOF
-chmod 755 $T/etc/initramfs-tools/hooks/plangos-windows $T/etc/initramfs-tools/scripts/init-premount/plangos-windows
-in-target update-initramfs -u
+# The initramfs is dracut's, not initramfs-tools': only there can systemd unlock a disk with the security chip and a PIN.
+# One module of ours (crypt/) runs in it before the root file system is touched, and does two things:
+#  - "Windows" restarts the machine so the firmware itself starts Windows: GRUB starting it would change what BitLocker
+#    measures, and it would ask for its recovery key. If this fails, Linux just boots on.
+#  - the first start encrypts the root partition (after showing a recovery key) and every start unlocks it.
+mkdir -p $T/usr/lib/dracut/modules.d/90plangos $T/etc/dracut.conf.d
+cp /hd-media/crypt/module-setup.sh /hd-media/crypt/plangos-boot.sh /hd-media/crypt/plangos-boot.service $T/usr/lib/dracut/modules.d/90plangos/
+cp /hd-media/crypt/plangos-dracut.conf $T/etc/dracut.conf.d/plangos.conf
+chmod 755 $T/usr/lib/dracut/modules.d/90plangos/module-setup.sh $T/usr/lib/dracut/modules.d/90plangos/plangos-boot.sh
+# the root partition, named by its partition id (it stays the same when the partition is encrypted)
+rootuuid=$(in-target grub-probe --target=fs_uuid / | tr -d '\r\n')
+rootpart=$(in-target blkid -s PARTUUID -o value "/dev/disk/by-uuid/$rootuuid" | tr -d '\r\n')
+if [ -z "$rootpart" ]; then say "WARNING: the root partition has no partition id: the disk will not be encrypted"; sleep 20; fi
+in-target dracut --force --regenerate-all || { say "WARNING: dracut failed: see /var/log/linstage.log"; sleep 20; }
 cat > $T/etc/grub.d/11_plangos_windows <<'EOF'
 #!/bin/sh
 set -e
@@ -574,7 +554,7 @@ rootfs=$(grub-probe --target=fs_uuid /)
 cat <<ENTRY
 menuentry 'Windows' --unrestricted {
     search --no-floppy --fs-uuid --set=root $uuid
-    linux $(grub-mkrelpath "$kernel") root=UUID=$rootfs ro quiet plangos.windows
+    linux $(grub-mkrelpath "$kernel") root=UUID=$rootfs ro quiet plangos.windows $GRUB_CMDLINE_LINUX
     initrd $(grub-mkrelpath "/boot/initrd.img-$version")
 }
 ENTRY
@@ -588,8 +568,10 @@ GRUB_DISABLE_OS_PROBER=true
 GRUB_TIMEOUT_STYLE=menu
 GRUB_TIMEOUT=5
 GRUB_DISABLE_RECOVERY=true
-GRUB_CMDLINE_LINUX="panic=10"
 EOF
+# rd.shell=0 rd.emergency=reboot: no shell from a failing initramfs either; plangos.crypt: the partition to encrypt and
+# unlock; the device timeout: the start waits for the person typing the recovery key or PIN
+echo "GRUB_CMDLINE_LINUX=\"panic=10 rd.shell=0 rd.emergency=reboot rd.luks=0${rootpart:+ plangos.crypt=$rootpart} rootflags=x-systemd.device-timeout=0\"" >> $T/etc/default/grub
 # no way to a shell from the menu either: choosing an entry needs nothing, changing one (or GRUB's command line)
 # needs a password that is made here and kept by nobody. panic=10: a failed boot restarts instead of opening a shell.
 cat > $T/var/tmp/grubpw.sh <<'EOF'
@@ -687,7 +669,7 @@ if ($AnswersOnly) {
     $maxLinuxGB = [int][math]::Floor(($free - ([int64]$KeepFreeGB * 1GB) - 2GB) / 1GB)
     Write-Host ("`n{0}: has {1:N1} GB free. Keeping {2} GB free in Windows, Linux could get at most {3} GB (an estimate; the real run asks Windows how far it can shrink)." -f $SourceDrive, ($free / 1GB), $KeepFreeGB, [math]::Max(0, $maxLinuxGB))
 } else {
-foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png', 'plang.tar.gz') {
+foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png', 'crypt\plangos-boot.sh', 'crypt\plangos-boot.service', 'crypt\module-setup.sh', 'crypt\plangos-dracut.conf', 'plang.tar.gz') {
     if (-not (Test-Path (Join-Path $Payload $f))) { throw "Payload incomplete: missing $f in $Payload (run build-payload.sh)" }
 }
 if ((Get-Item (Join-Path $Payload 'debian.iso')).Length -ge 4GB) { throw 'ISO >= 4GB: does not fit on FAT32.' }

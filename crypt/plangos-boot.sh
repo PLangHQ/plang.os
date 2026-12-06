@@ -106,8 +106,8 @@ enroll() {
 encrypt() {
     if [ ! -e /dev/tpmrm0 ]; then
         title 'this machine has no security chip (TPM)'
-        say '  The disk is NOT encrypted.'
-        ask '  Press Enter to start PlangOS: '
+        say '  The disk is NOT encrypted. Starting PlangOS.'
+        sleep 8   # not waiting for a key: this is shown at every start of such a machine
         return
     fi
     new_recovery_key

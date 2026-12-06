@@ -21,7 +21,7 @@ SECURITY=${SECURITY:-http://security.debian.org/debian-security}
 CDIMG=${CDIMG:-https://cdimage.debian.org/debian-cd/current/amd64/iso-cd}
 
 # What ends up installed on top of the netinst base. GUI = chromium inside cage (kiosk-style Wayland compositor).
-PKGS=${PKGS:-"chromium chromium-sandbox cage network-manager wpasupplicant wireless-regdb iw libpam-systemd dbus-user-session systemd-timesyncd fonts-liberation fonts-dejavu-core libgl1-mesa-dri libegl1 ca-certificates efibootmgr locales libssl3t64 unattended-upgrades libicu76"}
+PKGS=${PKGS:-"chromium chromium-sandbox cage network-manager wpasupplicant wireless-regdb iw libpam-systemd dbus-user-session systemd-timesyncd fonts-liberation fonts-dejavu-core libgl1-mesa-dri libegl1 ca-certificates efibootmgr locales libssl3t64 unattended-upgrades libicu76 dracut cryptsetup-bin systemd-cryptsetup tpm2-tools libtss2-tcti-device0t64"}
 # Firmware (non-free-firmware). Missing names are skipped with a warning.
 FW=${FW:-"firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 firmware-mediatek firmware-misc-nonfree firmware-amd-graphics"}
 
@@ -136,7 +136,7 @@ done
   apt-ftparchive release . > ../Release.tmp && mv ../Release.tmp Release )
 find "$OUT/repo" -type f -size +4000M | grep . && die "file >4GB in repo (FAT32 limit)" || true
 
-rm -rf "$OUT/desktop"; cp -r "$HERE/desktop" "$OUT/desktop"
+rm -rf "$OUT/desktop" "$OUT/crypt"; cp -r "$HERE/desktop" "$OUT/desktop"; cp -r "$HERE/crypt" "$OUT/crypt"
 cp "$PLANG_TAR" "$OUT/plang.tar.gz"
 cp "$WORK/$ISO" "$OUT/debian.iso"
 cp "$WORK/vmlinuz" "$WORK/initrd.gz" "$OUT/"
