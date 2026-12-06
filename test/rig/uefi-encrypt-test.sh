@@ -55,7 +55,9 @@ status() {   # status <label>: root on LUKS, token as enrolled
     echo "$r" | cut -c1-400
 }
 
-fresh_disk
+want() { [ -z "${ONLY:-}" ] || case " $ONLY " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }   # ONLY="1 4": just those scenarios (4 needs 1 before it)
+want 1 && fresh_disk
+want 1 && {
 echo "== 1 first start from the UKI, chip alone"
 first_start 1
 waits 900 'starting|login: *$' && check ok "the module goes on to start the system after the enrolment"
@@ -69,12 +71,16 @@ echo "$st" | grep 'RES token' | grep -q 'tpm2_pubkey"' && check ok "token holds 
 echo "$st" | grep 'RES token' | grep -q 'tpm2-pin' && echo "note: token mentions tpm2-pin: $(echo "$st" | grep -o '"tpm2_pin":[a-z]*')"
 poweroff_guest
 
+}
+want 2 && {
 echo "== 2 next start: the chip unlocks with no question"
 boot
 login && check ok "chip unlocks, system up" || check no "chip unlocks, system up"
 no_question && check ok "no question was asked" || check no "no question was asked"
 poweroff_guest
 
+}
+want 3 && {
 echo "== 3 image updated: plangos-uki again, then a changed own command line"
 boot; login
 g 'echo "RES uki $(/usr/local/sbin/plangos-uki 2>&1 | tail -n 2 | tr "\n" " ")"; echo "RES esp $(ls /boot/efi/EFI/Linux | tr "\n" " ")"' 1200 | cut -c1-300
@@ -90,6 +96,19 @@ login && no_question && check ok "after a changed own command line: chip unlocks
 g 'echo "RES blank $(grep -o consoleblank=[0-9] /proc/cmdline)"'
 poweroff_guest
 
+}
+want R && {
+echo "== R refresh: put the current crypt/ into the running guest and rebuild the image (ONLY=\"1 R 4\")"
+mkdir -p "$RIG/serve"; cp "$HERE"/../../crypt/* "$RIG/serve/"
+pkill -f 'http.server 876[5]'
+python3 -I -m http.server 8765 --bind 127.0.0.1 --directory "$RIG/serve" >/dev/null 2>&1 &
+web=$!
+boot; login
+g 'resolvectl dns enp0s2 10.255.255.254; M=/usr/lib/dracut/modules.d/90plangos; H=http://10.0.2.2:8765; for f in module-setup.sh plangos-boot.sh plangos-boot.service; do curl -fsS -o $M/$f $H/$f; done; curl -fsS -o /usr/local/sbin/plangos-uki $H/plangos-uki; chmod 755 $M/*.sh /usr/local/sbin/plangos-uki; echo "RES guard $(grep -c pcr-sha256/12 $M/plangos-boot.sh)"; echo "RES uki $(/usr/local/sbin/plangos-uki 2>&1 | tail -n 1)"' 1500 | cut -c1-300
+poweroff_guest
+kill $web 2>/dev/null
+}
+want 4 && {
 echo "== 4 a command line from the loader"
 boot; login
 g 'ids() { efibootmgr | sed -n "s/^Boot\([0-9A-F]\{4\}\)\* $1\b.*/\1/p"; }
@@ -105,6 +124,7 @@ grep -aq 'The security chip did not unlock the disk' "$RIG/serial.log" && echo "
 waits 300 'starting|login: *$|Set up the security chip again' "$(printf '%s' "$key" | tr -d ' ')"
 grep -aq 'Set up the security chip again' "$RIG/serial.log" && check no "the chip is set up again with no question (a question was asked)" || check ok "the chip is set up again with no question"
 login
+grep -aq 'not the system image' "$RIG/serial.log" && check ok "the guard message appears: the chip is left as it was" || check no "the guard message appears: the chip is left as it was"
 g 'echo "RES loaderarg $(grep -o loaderarg=1 /proc/cmdline) token $(cryptsetup token export --token-id 0 /dev/vda1 | tr -d " \n" | cut -c1-200)"' | cut -c1-300
 g 'ids() { efibootmgr | sed -n "s/^Boot\([0-9A-F]\{4\}\)\* $1\b.*/\1/p"; }
    good=$(ids PlangOS | head -n 1); opts=$(ids PlangOSOpts | head -n 1)
@@ -115,6 +135,8 @@ login && no_question && check ok "next start (good entry): chip unlocks, no ques
 g 'echo "RES loaderarg-now [$(grep -o loaderarg=1 /proc/cmdline)]"'
 poweroff_guest
 
+}
+want 5 && {
 echo "== 5 PIN"
 fresh_disk
 first_start 2
@@ -136,5 +158,6 @@ waits 300 'starting|login: *$' 123456
 login && check ok "after an updated image the right PIN unlocks" || check no "after an updated image the right PIN unlocks"
 grep -aq 'Recovery key (the 32' "$RIG/serial.log" && check no "after an updated image: only the PIN (the recovery key was asked)" || check ok "after an updated image: only the PIN (no recovery key asked)"
 poweroff_guest
+}
 [ "$fail" = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"
 exit $fail
