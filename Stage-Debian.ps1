@@ -39,6 +39,8 @@ param(
     [switch]$Cleanup
 )
 $ErrorActionPreference = 'Stop'
+# PowerShell variables are case-insensitive: the later "$linuxGB = 0" would overwrite the parameter -LinuxGB
+$requestedLinuxGB = $LinuxGB
 # not in the param block: Windows PowerShell 5.1 has no $PSScriptRoot there when run with -File
 if (-not $Payload) { $Payload = Join-Path $PSScriptRoot 'payload' }
 $SourceDrive = $SourceDrive.TrimEnd(':')
@@ -781,9 +783,9 @@ if ($maxLinuxGB -lt 8) {   # only -AnswersOnly gets here: the real run has stopp
     $linuxGB = 8
     Write-Warning "Not enough room for Linux (at least 8 GB): free up space on ${SourceDrive}: before a real install. Using 8 GB for this test."
 }
-if ($LinuxGB -gt 0) {
-    if ($LinuxGB -lt 8 -or ($LinuxGB -gt $maxLinuxGB -and $maxLinuxGB -ge 8)) { throw "-LinuxGB ${LinuxGB} must be 8..${maxLinuxGB} on this disk." }
-    $linuxGB = $LinuxGB
+if ($requestedLinuxGB -gt 0) {
+    if ($requestedLinuxGB -lt 8 -or ($requestedLinuxGB -gt $maxLinuxGB -and $maxLinuxGB -ge 8)) { throw "-LinuxGB ${requestedLinuxGB} must be 8..${maxLinuxGB} on this disk." }
+    $linuxGB = $requestedLinuxGB
 }
 $suggest = (@(16, 32, 64, 128) | Where-Object { $_ -lt $maxLinuxGB }) -join ', '
 while ($linuxGB -lt 8 -or $linuxGB -gt $maxLinuxGB -and $maxLinuxGB -ge 8) {
