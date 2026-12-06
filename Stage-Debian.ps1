@@ -369,6 +369,10 @@ fi
 
 # the installer's own log, copied to the staging partition every 20 s (D:\syslog.txt): what it was doing when it stopped
 ( while :; do cp /var/log/syslog /hd-media/syslog.txt 2>/dev/null; sleep 20; done ) &
+# a sign of life while the installer scans the disks and partitions (its bar can stand at 0% for minutes on a slow flash chip):
+# a line on the console every 15 s until the new system is mounted, at most half an hour
+( n=0; while ! grep -q ' /target ' /proc/mounts && [ $n -lt 120 ]; do n=$((n + 1)); sleep 15
+  echo "LINSTAGE: working ($((n * 15)) s). The disk scan can take 15 minutes; do not switch off." >/dev/console 2>&1; done ) &
 
 DEV=$(grep ' /hd-media ' /proc/mounts | head -n 1 | cut -d' ' -f1)
 [ -n "$DEV" ] || bail "staging partition not mounted at /hd-media"
