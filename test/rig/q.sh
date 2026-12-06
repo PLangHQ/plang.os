@@ -12,6 +12,6 @@ tpm=(-chardev socket,id=chrtpm,path="$RIG/tpm/sock" -tpmdev emulator,id=tpm0,cha
 [ -n "$NOTPM" ] && tpm=()
 exec "$RIG/root/usr/bin/qemu-system-x86_64" -L "$RIG/root/usr/share/seabios" -L "$RIG/root/usr/share/qemu" -L "$RIG/root/usr/lib/ipxe/qemu" \
   -machine q35 -accel tcg,thread=multi -cpu max -smp 4 -m 2048 -display none \
-  -drive file="$disk",if=virtio,cache=${CACHE:-unsafe} -nic user,model=virtio-net-pci \
+  -drive file="$disk",if=virtio,cache=${CACHE:-unsafe},format=$([ "${disk##*.}" = raw ] && echo raw || echo qcow2) -nic user,model=virtio-net-pci \
   "${tpm[@]}" \
   -chardev socket,id=s0,path="$RIG/serial.sock",server=on,wait=off,logfile="$RIG/serial.log" -serial chardev:s0 "$@"

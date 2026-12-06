@@ -21,5 +21,8 @@ $CON 900 'done-[0-9]+' "stty cols 200; resolvectl dns enp0s2 10.255.255.254; exp
 $CON 200 'reboot: Power' poweroff >/dev/null || true
 for i in $(seq 1 60); do pgrep -f 'qemu-syste[m]' >/dev/null || break; sleep 2; done
 cp "$RIG/debian.qcow2" "$RIG/ready.qcow2"
+# a raw copy for the scenarios: killing QEMU on a qcow2 loses the metadata it still held, which looks like a
+# power cut that undid the encryption (it is the test, not the disk)
+LD_LIBRARY_PATH=$RIG/root/usr/lib/x86_64-linux-gnu:$RIG/root/lib/x86_64-linux-gnu "$RIG/root/usr/bin/qemu-img" convert -O raw "$RIG/ready.qcow2" "$RIG/ready.raw"
 rm -rf "$RIG/tpm.ready"; cp -r "$RIG/tpm" "$RIG/tpm.ready"
 echo "ready: $RIG/ready.qcow2"

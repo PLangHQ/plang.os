@@ -14,11 +14,12 @@ fail=0
 check() { if [ "$1" = ok ]; then echo "PASS  $2"; else echo "FAIL  $2"; fail=1; fi; }
 waits() { out=$(con "$1" "$2" "${3-}" 2>&1 | tail -n 3); case "$out" in *"[con: timed out]"*) echo "no: $2" >&2; return 1 ;; esac; return 0; }
 stop() { pkill -f 'qemu-syste[m]'; for i in $(seq 1 20); do pgrep -f 'qemu-syste[m]' >/dev/null || break; sleep 1; done; }
-boot() { : > "$RIG/serial.log"; (CACHE=writeback bash "$HERE/q.sh" "$RIG/debian.qcow2" >/dev/null 2>&1 &); sleep 8; }
+step=0
+boot() { step=$((step+1)); [ -s "$RIG/serial.log" ] && cp "$RIG/serial.log" "$RIG/log-$((step-1)).txt"; : > "$RIG/serial.log"; (CACHE=writeback bash "$HERE/q.sh" "$RIG/debian.raw" >/dev/null 2>&1 &); sleep 8; }
 login() { waits 600 'login: *$' || return 1; waits 60 'Password:' root; waits 120 '# *$' x; con 20 'zzz' 'stty cols 200' >/dev/null; }
 poweroff_guest() { con 200 'Power down' poweroff >/dev/null; stop; }
 
-cp "$RIG/ready.qcow2" "$RIG/debian.qcow2"; rm -rf "$RIG/tpm"; cp -r "$RIG/tpm.ready" "$RIG/tpm"
+cp --sparse=always "$RIG/ready.raw" "$RIG/debian.raw"; rm -rf "$RIG/tpm"; cp -r "$RIG/tpm.ready" "$RIG/tpm"
 
 echo "== 1 first start, chip alone, power cut"
 boot
@@ -28,7 +29,7 @@ key=$(tr -d '\r' < "$RIG/serial.log" | grep -aoE '([0-9]{4} ){7}[0-9]{4}' | tail
 last=${key##* }
 waits 60 '1 or 2: ' "$last"
 waits 60 'encrypting the disk' 1
-waits 300 'Progress|[0-9]+(\.[0-9]+)?%' && check ok "progress is shown during the encryption" || check no "progress is shown during the encryption"
+waits 600 'Progress: +[1-9][0-9]\.' && check ok "progress is shown during the encryption" || check no "progress is shown during the encryption"
 sleep 3; stop
 echo "== 2 start after the power cut"
 boot
