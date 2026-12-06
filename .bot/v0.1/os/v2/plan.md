@@ -129,3 +129,16 @@ unlocks; recovery key typed with spaces unlocks. Bugs found by the rig: "Device 
 repair first." (repair when the resume asks), no 60 s wait for an absent TPM. Test-rig faults (not the module): /boot in
 the root of the cloud image, qcow2 losing data when QEMU is killed, two runs at once, refresh that failed silently.
 Next: signed UKI / measured initrd (unencrypted /boot), then the remote admin over iroh.
+
+## Next: the chip trusts what the machine itself signs (Ingi, 2026-12-06: updates stay automatic, the OS signs)
+Problem: /boot is unencrypted and the chip is bound to PCR 7 only: a swapped initrd (which asks for the PIN/key) is not
+noticed. Hash-only binding breaks at every kernel/initrd update (unattended-upgrades is on). Design:
+- first start after the encryption, in the running (unlocked) system: make a signing key pair; the private key lives on the
+  encrypted root (root-only), the public key goes into the chip's policy.
+- kernel + initrd + cmdline = one UKI (dracut --uefi / ukify), its PCR 11 value predicted and signed (.pcrsig/.pcrpkey);
+  the chip is enrolled with `--tpm2-public-key-pcrs=11` (+ PCR 7): it unseals only for a UKI signed by our key.
+- a kernel-postinst hook (and dracut hook) rebuilds + signs the UKI after every update: nothing to re-enroll.
+- boot: firmware/GRUB starts the UKI from the ESP/boot partition; the Windows choice (GRUB entry -> BootNext) must survive.
+- test: rig on UEFI (OVMF) + swtpm: swap the initrd in /boot -> the chip must refuse and the recovery key be asked.
+Open questions: GRUB chainloading a UKI keeps PCR 11 measurements? (systemd-stub measures, yes); how the module's
+chip_unlock passes tpm2-signature; Debian trixie ukify/systemd-ukify + systemd-stub packages in the offline repo.
