@@ -188,7 +188,11 @@ if cryptsetup luksDump "$dev" | grep -q 'online-reencrypt'; then
         ask '  Recovery key (the 32 digits): '
         printf '%s' "$(digits "$answer")" >$KEY
     done
-    cryptsetup reencrypt --resume-only --key-file $KEY --progress-frequency 5 "$dev" </dev/null || die 'Encrypting failed.'
+    # (the test of the key can pass while the recovery is still needed: so the repair is also done when the resume asks)
+    cryptsetup reencrypt --resume-only --key-file $KEY --progress-frequency 5 "$dev" </dev/null || {
+        cryptsetup repair --key-file $KEY "$dev" </dev/null
+        cryptsetup reencrypt --resume-only --key-file $KEY --progress-frequency 5 "$dev" </dev/null
+    } || die 'Encrypting failed.'
     enroll_later=1
 fi
 
