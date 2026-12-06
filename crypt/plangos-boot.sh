@@ -107,7 +107,7 @@ encrypt() {
     if [ ! -e /dev/tpmrm0 ]; then
         title 'this machine has no security chip (TPM)'
         say '  The disk is NOT encrypted. Starting PlangOS.'
-        sleep 8   # not waiting for a key: this is shown at every start of such a machine
+        sleep 5   # not waiting for a key: this is shown at every start of such a machine
         return
     fi
     new_recovery_key
@@ -159,8 +159,13 @@ uuid=$(arg plangos.crypt | tr 'A-F' 'a-f')
 [ -n "$uuid" ] || exit 0
 [ -e /dev/mapper/$NAME ] && exit 0
 dev=/dev/disk/by-partuuid/$uuid
-for i in $(seq 1 120); do [ -e "$dev" ] && [ -e /dev/tpmrm0 ] && break; sleep 0.5; done
+for i in $(seq 1 120); do [ -e "$dev" ] && break; sleep 0.5; done
 [ -e "$dev" ] || die "The system's partition was not found."
+# a machine with a TPM says so in its ACPI tables: its device is waited for (30 s at most). One without is not waited
+# for: this runs at every start of it.
+if [ -e /sys/firmware/acpi/tables/TPM2 ]; then
+    for i in $(seq 1 60); do [ -e /dev/tpmrm0 ] && break; sleep 0.5; done
+fi
 dmesg -n 1
 enroll_later=
 

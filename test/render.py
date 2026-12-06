@@ -69,6 +69,8 @@ umount $T/sys/firmware/efi/efivars
 echo 'GRUB_TIMEOUT=40' >> $T/etc/default/grub
 # the test installs with console=ttyS0, so GRUB was set up for the serial line only: the screen and keyboard too
 echo 'GRUB_TERMINAL="console serial"' >> $T/etc/default/grub
+# the kernel line: the console on the serial line too (late.sh sets GRUB_CMDLINE_LINUX, which replaced the installer's)
+sed -i 's/^GRUB_CMDLINE_LINUX="/GRUB_CMDLINE_LINUX="console=ttyS0 /' $T/etc/default/grub
 in-target update-grub
 # the first boot takes the menu's Windows entry by itself, once; the next boot is the default again
 in-target grub-reboot Windows
