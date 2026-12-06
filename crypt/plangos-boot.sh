@@ -103,7 +103,16 @@ enroll() {
     # Secure Boot setting would make the chip refuse on a healthy machine (a disk password at the start of the working day).
     # PCR 12 is all zeros while the image uses its own command line, so a legitimate change of it needs no new set-up.
     signed=; pcrs=7
-    [ -s /run/systemd/tpm2-pcr-public-key.pem ] && { signed="--tpm2-public-key=/run/systemd/tpm2-pcr-public-key.pem --tpm2-public-key-pcrs=11"; pcrs=12; }
+    if [ -s /run/systemd/tpm2-pcr-public-key.pem ]; then
+        # only when PCR 12 is all zeros, i.e. the image used its own command line. Started with one from the loader (rig
+        # test), PCR 12 is not zero: binding to it would lock out the normal start. Leave the set-up as it is then.
+        pcr12=$(cat /sys/class/tpm/tpm0/pcr-sha256/12 2>/dev/null)
+        if [ -z "$pcr12" ] || [ -n "$(echo "$pcr12" | tr -d 0)" ]; then
+            say; say '  This start used a command line that is not the system image'"'"'s own: the security chip is left as it was.'; sleep 5
+            return 0
+        fi
+        signed="--tpm2-public-key=/run/systemd/tpm2-pcr-public-key.pem --tpm2-public-key-pcrs=11"; pcrs=12
+    fi
     if [ -n "$CHOICE_PIN" ]; then
         NEWPIN=$CHOICE_PIN systemd-cryptenroll --unlock-key-file=$KEY --wipe-slot=tpm2 \
             --tpm2-device=auto --tpm2-pcrs=$pcrs $signed --tpm2-with-pin=yes "$dev"
