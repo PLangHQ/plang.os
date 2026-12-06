@@ -166,3 +166,5 @@ Coder 0.1.19.197-64c4682: stdio plang<->plang (GoalCalls.cs core, TerminalModule
 `start terminal plang ..., on incoming call AllowChild, write to %!app.desk%`, `call goal X in %!app.desk%`; child `start listening on stdio, on incoming
 call Allow`, `call goal Y in parent`. The child must be held in %!app.<name>%. Not tested: runuser child (builder retests). Take in the next runtime package.
 Rig UEFI (OVMF 4M + swtpm) works: q.sh UEFI=1 (SECBOOT=1); fresh image boots with /sys/firmware/efi and /dev/tpmrm0; trixie packages install in it.
+Builder 0.1.19.197 retest (runuser child as user pt): stdio both ways WORKS; named pipe across users works now too. Trap: `call goal X in %!app.desk%` does not build
+(CallGoalModule): `- set %terminal% = %!app.desk%` then `in %terminal%`. Pattern: Documentation/patterns/RootAndUserApp.md, repro /shared/builder-v1/repros/root-user-pipe/. Use stdio for plangos.
