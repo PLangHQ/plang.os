@@ -168,3 +168,9 @@ call Allow`, `call goal Y in parent`. The child must be held in %!app.<name>%. N
 Rig UEFI (OVMF 4M + swtpm) works: q.sh UEFI=1 (SECBOOT=1); fresh image boots with /sys/firmware/efi and /dev/tpmrm0; trixie packages install in it.
 Builder 0.1.19.197 retest (runuser child as user pt): stdio both ways WORKS; named pipe across users works now too. Trap: `call goal X in %!app.desk%` does not build
 (CallGoalModule): `- set %terminal% = %!app.desk%` then `in %terminal%`. Pattern: Documentation/patterns/RootAndUserApp.md, repro /shared/builder-v1/repros/root-user-pipe/. Use stdio for plangos.
+UKI step 2 works in the rig (UEFI+swtpm, test/rig/uki-try.sh): key pair in /etc/plangos/keys (root 600), `ukify build --linux --initrd (dracut --no-hostonly)
+--cmdline --pcr-private-key/--pcr-public-key --phases enter-initrd` -> /boot/efi/EFI/Linux/plangos.efi (55 MB), firmware entry "PlangOS UKI" first in BootOrder; booted:
+cmdline from the UKI, /run/systemd/tpm2-pcr-signature.json + tpm2-pcr-public-key.pem present, PCR 11 set.
+Next: (3) enrolment against the public key must happen where the policy for the INITRD phase holds: the signature covers phase enter-initrd, so unsealing works only inside
+the initrd (module), not in the running system. Open: PIN case (re-enrol needs the PIN again: ask once in the initrd after the first start, or enrol with the public key
+already at first start by building the UKI + key in the INSTALLER late.sh before the first boot).
