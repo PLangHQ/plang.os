@@ -29,6 +29,11 @@ param(
     [switch]$DryRun,
     [switch]$AnswersOnly,           # ask the questions, write the files to .\answers-out; no admin, no disk, no payload needed
     [switch]$NoConfirm,            # fully unattended partitioning (no "write changes?" pause)
+    [int]$LinuxGB = 0,              # GB of disk space for Linux: no question about it (for a remote run without a keyboard)
+    [string]$PasswordFile = '',     # the Linux user's password, first line of this file; the file is deleted after it is read
+    [string]$WifiPassphraseFile = '', # the WiFi passphrase when Windows does not give it; deleted after it is read
+    [switch]$NoWifi,                # no WiFi, and no question about it
+    [switch]$Yes,                   # no "Type YES" question: the disk is changed at once (run -DryRun first)
     [switch]$SuspendBitLocker,      # suspend BitLocker on the source drive for 3 Windows boots
     [switch]$Reboot,
     [switch]$Cleanup
@@ -776,13 +781,24 @@ if ($maxLinuxGB -lt 8) {   # only -AnswersOnly gets here: the real run has stopp
     $linuxGB = 8
     Write-Warning "Not enough room for Linux (at least 8 GB): free up space on ${SourceDrive}: before a real install. Using 8 GB for this test."
 }
+if ($LinuxGB -gt 0) {
+    if ($LinuxGB -lt 8 -or ($LinuxGB -gt $maxLinuxGB -and $maxLinuxGB -ge 8)) { throw "-LinuxGB $LinuxGB: must be 8..$maxLinuxGB on this disk." }
+    $linuxGB = $LinuxGB
+}
 $suggest = (@(16, 32, 64, 128) | Where-Object { $_ -lt $maxLinuxGB }) -join ', '
 while ($linuxGB -lt 8 -or $linuxGB -gt $maxLinuxGB -and $maxLinuxGB -ge 8) {
     $t = Ask ("GB of disk space for Linux (8..$maxLinuxGB" + $(if ($suggest) { "; for example $suggest" }) + ')') ([math]::Min(32, $maxLinuxGB))
     if (-not [int]::TryParse($t, [ref]$linuxGB)) { $linuxGB = 0 }
 }
 $pw = ''
-while ($true) {
+if ($PasswordFile) {
+    # read once, then the file is gone: the password is never on the command line
+    if (-not (Test-Path -LiteralPath $PasswordFile)) { throw "-PasswordFile $PasswordFile does not exist." }
+    $pw = ([IO.File]::ReadAllText($PasswordFile) -split "`r?`n")[0]
+    Remove-Item -LiteralPath $PasswordFile -Force
+    if ($pw.Length -lt 1) { throw '-PasswordFile: the first line is empty.' }
+}
+while (-not $PasswordFile) {
     $pw = Read-Secret "New password for the Linux user '$user'"
     if ($pw.Length -lt 1) { Write-Host 'Empty password not allowed.'; continue }
     if ($pw -ceq (Read-Secret 'Repeat password')) { break }
@@ -791,8 +807,15 @@ while ($true) {
 # WiFi: the network Windows is on, its key from Windows; asked only when Windows won't give it
 $ssid = $wifi.Ssid
 $psk = ''
+if ($NoWifi) { $ssid = '' }
 if ($ssid -and $wifi.Key -ne '') {          # '' = an open network: no key
     $wp = $wifi.Key
+    if ($null -eq $wp -and $WifiPassphraseFile) {
+        if (-not (Test-Path -LiteralPath $WifiPassphraseFile)) { throw "-WifiPassphraseFile $WifiPassphraseFile does not exist." }
+        $wp = ([IO.File]::ReadAllText($WifiPassphraseFile) -split "`r?`n")[0]
+        Remove-Item -LiteralPath $WifiPassphraseFile -Force
+    }
+    if ($null -eq $wp -and ($Yes -or $PasswordFile)) { throw "Windows did not give the WiFi passphrase for '$ssid' and there is no keyboard: use -WifiPassphraseFile <file> or -NoWifi." }
     while ($true) {
         if ($null -eq $wp) { $wp = Read-Secret "WiFi passphrase for '$ssid' (Windows did not give it; - = no WiFi)" }
         if ($wp -eq '-' -or $wp -eq '') { $ssid = ''; break }
@@ -867,7 +890,9 @@ if ($DryRun) {
     return
 }
 
-if ((Read-Host "`nType YES to modify disk $($disk.Number)") -ne 'YES') { Write-Host 'Aborted.'; return }
+if (-not $Yes) {
+    if ((Read-Host "`nType YES to modify disk $($disk.Number)") -ne 'YES') { Write-Host 'Aborted.'; return }
+}
 
 # ---- do it
 $linuxBytes = [int64]$linuxGB * 1GB
