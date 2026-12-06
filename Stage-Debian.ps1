@@ -367,6 +367,9 @@ if [ -c /dev/fb0 ] && mkdir -p /hd-media/fb 2>/dev/null; then
     ( i=0; while [ $i -lt 60 ]; do cat /dev/fb0 >/hd-media/fb/$(printf %02d $i).raw 2>/dev/null; i=$((i + 1)); sleep 60; done ) &
 fi
 
+# the installer's own log, copied to the staging partition every 20 s (D:\syslog.txt): what it was doing when it stopped
+( while :; do cp /var/log/syslog /hd-media/syslog.txt 2>/dev/null; sleep 20; done ) &
+
 DEV=$(grep ' /hd-media ' /proc/mounts | head -n 1 | cut -d' ' -f1)
 [ -n "$DEV" ] || bail "staging partition not mounted at /hd-media"
 # Windows made this staging partition and knows its id (the GPT partition GUID): the disk is the one that holds exactly it
