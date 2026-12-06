@@ -10,7 +10,14 @@ sleep 2
 disk=$1; shift
 tpm=(-chardev socket,id=chrtpm,path="$RIG/tpm/sock" -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0)
 [ -n "$NOTPM" ] && tpm=()
-exec "$RIG/root/usr/bin/qemu-system-x86_64" -L "$RIG/root/usr/share/seabios" -L "$RIG/root/usr/share/qemu" -L "$RIG/root/usr/lib/ipxe/qemu" \
+# UEFI=1: OVMF firmware (variables kept in $RIG/OVMF_VARS.fd between boots; SECBOOT=1: the Secure Boot build, keys unenrolled)
+uefi=()
+if [ -n "${UEFI:-}" ]; then
+    code=$RIG/root/usr/share/OVMF/OVMF_CODE_4M.fd; [ -n "${SECBOOT:-}" ] && code=$RIG/root/usr/share/OVMF/OVMF_CODE_4M.secboot.fd
+    [ -f "$RIG/OVMF_VARS.fd" ] || cp "$RIG/root/usr/share/OVMF/OVMF_VARS_4M.fd" "$RIG/OVMF_VARS.fd" 2>/dev/null || cp "$RIG/root/usr/share/OVMF/OVMF_VARS.fd" "$RIG/OVMF_VARS.fd"
+    uefi=(-drive if=pflash,format=raw,unit=0,readonly=on,file="$code" -drive if=pflash,format=raw,unit=1,file="$RIG/OVMF_VARS.fd")
+fi
+exec "$RIG/root/usr/bin/qemu-system-x86_64" "${uefi[@]}" -L "$RIG/root/usr/share/seabios" -L "$RIG/root/usr/share/qemu" -L "$RIG/root/usr/lib/ipxe/qemu" \
   -machine q35 -accel tcg,thread=multi -cpu max -smp 4 -m 2048 -display none \
   -drive file="$disk",if=virtio,cache=${CACHE:-unsafe},format=$([ "${disk##*.}" = raw ] && echo raw || echo qcow2) -nic user,model=virtio-net-pci \
   "${tpm[@]}" \

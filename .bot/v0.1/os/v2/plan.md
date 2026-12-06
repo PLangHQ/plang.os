@@ -162,3 +162,7 @@ Builder tested (0.1.19.196, pattern /shared/builder-v1/repros/root-user-pipe/ + 
 Desktop via runuser (write to %!app.desk%, NOT %desk%: a plain variable stops the process silently), scheduler works, Desktop listens on a
 named pipe and root reaches it, BUT the reply pipe is created by root (mode 600) so Desktop cannot answer: PipeTimeout 504 across users.
 => the stdio transport (coder: GoalCallHandler core + `start listening on stdio` / `call goal X in %terminal%` / `in parent`) is needed.
+Coder 0.1.19.197-64c4682: stdio plang<->plang (GoalCalls.cs core, TerminalModule/ProcessChannel.cs, 0x1E lines, no signature): parent
+`start terminal plang ..., on incoming call AllowChild, write to %!app.desk%`, `call goal X in %!app.desk%`; child `start listening on stdio, on incoming
+call Allow`, `call goal Y in parent`. The child must be held in %!app.<name>%. Not tested: runuser child (builder retests). Take in the next runtime package.
+Rig UEFI (OVMF 4M + swtpm) works: q.sh UEFI=1 (SECBOOT=1); fresh image boots with /sys/firmware/efi and /dev/tpmrm0; trixie packages install in it.
