@@ -1,0 +1,20 @@
+[Unit]
+Description=PlangOS: switch to Windows, or encrypt/unlock the disk
+DefaultDependencies=no
+Wants=systemd-udevd.service systemd-udev-trigger.service
+After=systemd-udevd.service systemd-udev-trigger.service systemd-modules-load.service
+Before=dracut-initqueue.service initrd-root-device.target sysroot.mount
+ConditionKernelCommandLine=|plangos.crypt
+ConditionKernelCommandLine=|plangos.windows
+ConditionPathExists=/etc/initrd-release
+OnFailure=reboot.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/plangos-boot
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/console
+TimeoutSec=infinity

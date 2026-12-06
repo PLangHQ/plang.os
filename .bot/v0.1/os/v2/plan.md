@@ -98,3 +98,16 @@ Run 23: puffin desktop on PlangOS itself. F12 / Ctrl+Shift+I/J: no developer too
 allowed" box with OK. The --no-sandbox count ran before the browser was up (empty input): measurement fixed, run 24.
 Run 24: 10 chromium processes, 0 with --no-sandbox: the sandbox is on in PlangOS. Open: Chromium's "DevTools not
 allowed" box on F12; take plang .185 (launch timeout, BrowserStartTimeout) at the next packaging.
+
+## Disk encryption: the module (2026-12-06), tested in a throwaway VM here
+crypt/ = a dracut module "plangos" (replaces the initramfs-tools Windows hooks): plangos-boot.sh runs before the root is
+touched. plangos.windows -> BootNext Windows. plangos.crypt=<PARTUUID>: first start: make a 32-digit recovery key,
+show it, make the person type its last group, choose TPM alone or PIN+TPM, then e2fsck, resize2fs -32M,
+`cryptsetup reencrypt --encrypt` (the recovery key IS the disk's first key: no temporary key on disk, a power cut
+resumes with the key on paper), open, systemd-cryptenroll tpm2 (PCR 7). Later starts: systemd-cryptsetup with the chip
+(PIN asked by the script, headless=1), else the recovery key. No TPM: the disk stays unencrypted with a warning.
+Tested in a Debian 13 guest (QEMU without KVM + swtpm, in the box): no chip -> warning and normal start; chip + PIN ->
+root on LUKS2, token systemd-tpm2 with PIN, key file gone. Not yet tested after the fixes: unlock at startup (PIN, wrong
+PIN, chip changed -> recovery key), power cut in the middle, chip alone. Lost once to a restart: commit as you go.
+Known: PCR 7 alone with an unencrypted /boot: a changed initrd is not detected (signed UKI is the next step);
+reencrypt prints no progress with --batch-mode (removed).
