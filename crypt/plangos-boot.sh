@@ -177,7 +177,14 @@ fi
 if cryptsetup luksDump "$dev" | grep -q 'online-reencrypt'; then
     title 'finishing the encryption of the disk'
     [ -s $KEY ] || say '  It was cut off. The recovery key is needed to go on.'
-    until [ -s $KEY ] && cryptsetup open --test-passphrase --key-file $KEY "$dev"; do
+    # after a power cut the last step may be half written: "Device requires reencryption recovery. Run repair first."
+    # (repair needs the key too, so a wrong key is found out here)
+    key_ok() {
+        out=$(cryptsetup open --test-passphrase --key-file $KEY "$dev" 2>&1 </dev/null) && return 0
+        case "$out" in *"repair first"*) cryptsetup repair --key-file $KEY "$dev" </dev/null && return 0 ;; esac
+        return 1
+    }
+    until [ -s $KEY ] && key_ok; do
         ask '  Recovery key (the 32 digits): '
         printf '%s' "$(digits "$answer")" >$KEY
     done
