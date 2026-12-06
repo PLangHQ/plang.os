@@ -402,6 +402,27 @@ DISK=/dev/$(echo "$BASE" | sed 's/p\{0,1\}[0-9]\{1,\}$//')
 
 D=${DISK##*/}
 
+# WRITE TEST BEFORE ANYTHING IS CHANGED: some flash controllers fail under a long run of writes with the installer's kernel
+# (the first test machine: "running CQE recovery" + I/O errors during mkfs, after the partition table was already changed).
+# 256 MB are written to our own staging partition with a flush, and the kernel log is read for new errors. A machine that
+# fails here is stopped with a message while Windows is still untouched.
+FREE_KB=$(df -k /hd-media 2>/dev/null | awk 'NR>1 {print $4}' | tail -n 1)
+if [ "${FREE_KB:-0}" -gt 400000 ]; then
+    BADRE='CQE recovery|I/O error|cqhci: timeout|mmc[0-9]+: .*(error|timeout)|Buffer I/O'
+    BEFORE=$(dmesg | grep -c -E "$BADRE")
+    say "write test: 256 MB to the staging partition"
+    dd if=/dev/zero of=/hd-media/writetest.bin bs=1M count=256 conv=fsync 2>>$TRACE; DDRC=$?
+    sync; rm -f /hd-media/writetest.bin; sync
+    AFTER=$(dmesg | grep -c -E "$BADRE")
+    if [ "$DDRC" -ne 0 ] || [ "$AFTER" -gt "$BEFORE" ]; then
+        { echo "--- kernel log of the write test"; dmesg | grep -E "$BADRE" | tail -n 30; } >>$TRACE 2>&1
+        bail "The disk failed a write test ($((AFTER - BEFORE)) new errors; dd exit $DDRC). Nothing was changed; Windows is as it was."
+    fi
+    say "write test passed"
+else
+    say "write test skipped: only ${FREE_KB:-?} KB free in the staging partition"
+fi
+
 # the installer takes the biggest free region of ANY disk: with a second disk it might not be ours
 for other in /sys/block/*; do
     # an eMMC chip shows up as mmcblk0 plus mmcblk0boot0, mmcblk0boot1 and mmcblk0rpmb: its own parts, not other disks
