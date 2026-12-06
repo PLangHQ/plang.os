@@ -27,6 +27,7 @@ param(
     [string]$SourceDrive = 'C',
     [int]$KeepFreeGB = 15,          # always leave this much free inside Windows
     [switch]$DryRun,
+    [switch]$HardwareReport,        # print what this machine is (disks, controllers, BIOS) as JSON and stop; no admin needed
     [switch]$AnswersOnly,           # ask the questions, write the files to .\answers-out; no admin, no disk, no payload needed
     [switch]$NoConfirm,            # fully unattended partitioning (no "write changes?" pause)
     [int]$LinuxGB = 0,              # GB of disk space for Linux: no question about it (for a remote run without a keyboard)
@@ -750,7 +751,106 @@ set prefix=($root)/boot/grub
 configfile ($root)/boot/grub/grub.cfg
 '@
 
+# ================================================================ hardware report (-HardwareReport; from heilsumynd, tested on PS 5.1 on the first test machine only)
+function Get-HardwareReport {
+    $ErrorActionPreference = 'Continue'
+
+    function Try-Get([scriptblock]$Block) { try { & $Block } catch { $null } }
+
+    $os = Try-Get { Get-CimInstance Win32_OperatingSystem }
+    $cs = Try-Get { Get-CimInstance Win32_ComputerSystem }
+    $bios = Try-Get { Get-CimInstance Win32_BIOS }
+    $board = Try-Get { Get-CimInstance Win32_BaseBoard }
+    $cpu = Try-Get { Get-CimInstance Win32_Processor | Select-Object -First 1 }
+
+    $secureBoot = Try-Get { Confirm-SecureBootUEFI }
+    $firmware = if ($null -ne $secureBoot) { 'uefi' } elseif ($env:firmware_type) { $env:firmware_type.ToLower() } else { 'unknown' }
+    if ($firmware -eq 'unknown') {
+        $fwType = Try-Get { (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control' -Name PEFirmwareType).PEFirmwareType }
+        $firmware = if ($fwType -eq 2) { 'uefi' } elseif ($fwType -eq 1) { 'bios' } else { 'unknown' }
+    }
+
+    $disks = @()
+    foreach ($d in (Try-Get { Get-Disk })) {
+        $phys = Try-Get { Get-PhysicalDisk | Where-Object { $_.DeviceId -eq "$($d.Number)" } | Select-Object -First 1 }
+        $wmi = Try-Get { Get-CimInstance Win32_DiskDrive | Where-Object { $_.Index -eq $d.Number } | Select-Object -First 1 }
+        $pnp = if ($wmi) { $wmi.PNPDeviceID } else { $null }
+
+        $mmc = $null
+        if ($pnp -match 'SD\\DISK') {
+            $ctl = Try-Get { Get-PnpDevice -PresentOnly -Class SCSIAdapter | Where-Object { $_.InstanceId -match '^SD\\VID_' } | Select-Object -First 1 }
+            if ($ctl -and $ctl.InstanceId -match 'VID_([0-9A-Fa-f]+)&OID_([0-9A-Fa-f]+)&PID_([^&]+)&REV_([^\\]+)') {
+                $mmc = [ordered]@{ manufacturerId = $Matches[1]; oemId = $Matches[2]; product = $Matches[3]; revision = $Matches[4] }
+            }
+        }
+
+        $parts = @()
+        foreach ($p in (Try-Get { Get-Partition -DiskNumber $d.Number })) {
+            $vol = Try-Get { $p | Get-Volume }
+            $bl = if ($p.DriveLetter) { Try-Get { (Get-BitLockerVolume -MountPoint "$($p.DriveLetter):").ProtectionStatus.ToString() } } else { $null }
+            $parts += [ordered]@{
+                number = $p.PartitionNumber; driveLetter = "$($p.DriveLetter)"; type = "$($p.Type)"
+                offsetBytes = [int64]$p.Offset; sizeBytes = [int64]$p.Size; guid = "$($p.Guid)"
+                fileSystem = if ($vol) { "$($vol.FileSystem)" } else { $null }
+                label = if ($vol) { "$($vol.FileSystemLabel)" } else { $null }
+                isSystem = [bool]$p.IsSystem; isBoot = [bool]$p.IsBoot
+                bitLocker = $bl
+            }
+        }
+
+        $disks += [ordered]@{
+            number = $d.Number; friendlyName = $d.FriendlyName; busType = "$($d.BusType)"
+            partitionStyle = "$($d.PartitionStyle)"; sizeBytes = [int64]$d.Size
+            logicalSectorSize = [int]$d.LogicalSectorSize; physicalSectorSize = [int]$d.PhysicalSectorSize
+            isBoot = [bool]$d.IsBoot; isSystem = [bool]$d.IsSystem; isOffline = [bool]$d.IsOffline; isReadOnly = [bool]$d.IsReadOnly
+            largestFreeExtentBytes = [int64]$d.LargestFreeExtent
+            health = if ($phys) { "$($phys.HealthStatus)" } else { $null }
+            mediaType = if ($phys) { "$($phys.MediaType)" } else { $null }
+            pnpDeviceId = $pnp
+            emmc = $mmc
+            partitions = $parts
+        }
+    }
+
+    $controllers = @()
+    foreach ($c in (Try-Get { Get-PnpDevice -PresentOnly | Where-Object { $_.Class -in 'SDHost', 'SCSIAdapter', 'HDC', 'SYSTEM' -and $_.InstanceId -match '^PCI\\' -and $_.FriendlyName -match 'SD Host|eMMC|Storage|SATA|AHCI|NVM|Standard' } })) {
+        $pci = $null
+        if ($c.InstanceId -match 'VEN_([0-9A-Fa-f]{4})&DEV_([0-9A-Fa-f]{4})') { $pci = "$($Matches[1].ToLower()):$($Matches[2].ToLower())" }
+        $controllers += [ordered]@{ name = $c.FriendlyName; class = "$($c.Class)"; pciId = $pci; instanceId = $c.InstanceId }
+    }
+
+    $volumes = @()
+    foreach ($v in (Try-Get { Get-Volume | Where-Object { $_.DriveLetter } })) {
+        $volumes += [ordered]@{ driveLetter = "$($v.DriveLetter)"; label = $v.FileSystemLabel; fileSystem = "$($v.FileSystem)"; sizeBytes = [int64]$v.Size; freeBytes = [int64]$v.SizeRemaining }
+    }
+
+    $wifi = Try-Get { (netsh wlan show interfaces 2>$null | Select-String '^\s+SSID\s+:\s+(.+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() } | Select-Object -First 1) }
+    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+
+    [ordered]@{
+        schema = 1
+        createdUtc = (Get-Date).ToUniversalTime().ToString('o')
+        powershell = "$($PSVersionTable.PSVersion)"
+        isAdministrator = $isAdmin
+        os = [ordered]@{ caption = if ($os) { $os.Caption } else { $null }; build = if ($os) { $os.BuildNumber } else { $null }; architecture = if ($os) { $os.OSArchitecture } else { $null } }
+        firmware = [ordered]@{ type = $firmware; secureBoot = $secureBoot }
+        bios = [ordered]@{ vendor = if ($bios) { $bios.Manufacturer } else { $null }; version = if ($bios) { $bios.SMBIOSBIOSVersion } else { $null }; releaseDate = if ($bios) { "$($bios.ReleaseDate)" } else { $null } }
+        system = [ordered]@{
+            manufacturer = if ($cs) { $cs.Manufacturer } else { $null }; model = if ($cs) { $cs.Model } else { $null }
+            boardManufacturer = if ($board) { $board.Manufacturer } else { $null }; boardProduct = if ($board) { $board.Product } else { $null }
+            ramBytes = if ($cs) { [int64]$cs.TotalPhysicalMemory } else { $null }
+        }
+        cpu = [ordered]@{ name = if ($cpu) { $cpu.Name } else { $null }; cores = if ($cpu) { $cpu.NumberOfCores } else { $null }; family = if ($cpu) { $cpu.Description } else { $null } }
+        wifiSsid = $wifi
+        controllers = $controllers
+        disks = $disks
+        volumes = $volumes
+    }
+}
+
+
 # ================================================================ main
+if ($HardwareReport) { Get-HardwareReport | ConvertTo-Json -Depth 8; return }
 if ($AnswersOnly -and ($Cleanup -or $Reboot)) { throw '-AnswersOnly changes nothing: it does not go with -Cleanup or -Reboot.' }
 if (-not $AnswersOnly -and -not (Test-Admin)) { throw 'Run as Administrator.' }
 
