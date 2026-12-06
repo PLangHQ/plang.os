@@ -417,7 +417,7 @@ if [ "${FREE_KB:-0}" -gt 400000 ]; then
     AFTER=$(dmesg | grep -c -E "$BADRE")
     if [ "$DDRC" -ne 0 ] || [ "$AFTER" -gt "$BEFORE" ]; then
         { echo "--- kernel log of the write test"; dmesg | grep -E "$BADRE" | tail -n 30; } >>$TRACE 2>&1
-        bail "The disk failed a write test ($((AFTER - BEFORE)) new errors; dd exit $DDRC). Nothing was changed; Windows is as it was."
+        bail "The disk failed a write test ($((AFTER - BEFORE)) new errors; dd exit $DDRC). Nothing was changed; Windows is as it was. If this is an eMMC: look in the BIOS for the eMMC speed mode (HS400) and turn it off."
     fi
     say "write test passed"
 else
