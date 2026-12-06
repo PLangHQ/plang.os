@@ -28,8 +28,20 @@ done
 
 mkdir -p "$W"
 cd "$W"
-rm -rf gen disk.img ./*.part boot-*.ppm install.log result.txt monitor.sock
-cp "$VARS" vars.fd
+# Switches, to go faster (a whole run is ~16 min):
+#   SKIP_WINDOWS=1  no "boot 1" (the switch to Windows): when nothing about GRUB, dracut or efibootmgr changed
+#   QUICK=1         boot 2 takes one screenshot, sooner
+#   BOOT_ONLY=1     no install: boots the disk of the last run again (keeps it: use KEEP_DISK=1 on that run).
+#                   Does not help the disk encryption: that happens at the first start after an install.
+BOOT_ONLY=${BOOT_ONLY:-} SKIP_WINDOWS=${SKIP_WINDOWS:-} QUICK=${QUICK:-}
+if [ -n "$BOOT_ONLY" ]; then
+  KEEP_DISK=1
+  [ -s disk.img ] && [ -s vars.fd ] || { echo "BOOT_ONLY: no disk.img/vars.fd of an earlier run (KEEP_DISK=1) in $W" >&2; exit 1; }
+  rm -rf result.txt monitor.sock boot*.log ./*.ppm ./*.png
+else
+  rm -rf gen disk.img ./*.part boot-*.ppm install.log result.txt monitor.sock
+  cp "$VARS" vars.fd
+fi
 
 # The test disk grows WSL's own disk, which lives on Windows' C: and does not shrink by itself: a full C: stops WSL
 # and everything in it (it happened). Not enough room: not started. The disk is removed at the end (KEEP_DISK=1 keeps it).
@@ -41,6 +53,19 @@ for where in "$W" /mnt/c; do
 done
 trap 'kill $(jobs -p) 2>/dev/null || true; [ -n "${KEEP_DISK:-}" ] || rm -f "$W"/disk.img "$W"/*.part' EXIT
 
+start() { sgdisk -i "$1" disk.img | grep '^First sector' | grep -oE '[0-9]+' | head -n 1; }
+sectors() { sgdisk -i "$1" disk.img | grep '^Partition size' | grep -oE '[0-9]+' | head -n 1; }
+bytes_at() { dd if=disk.img bs=512 skip="$1" count="$2" status=none | sha256sum | cut -d' ' -f1; }
+verdict() { if "$@"; then echo yes; else echo NO; fi; }
+vm() {   # always run with &: exec makes that child QEMU itself, so killing it stops QEMU (and frees the disk)
+  exec qemu-system-x86_64 -accel kvm -cpu host -machine q35 -m 3072 -smp 2 -nic none \
+    -drive if=pflash,format=raw,readonly=on,file="$CODE" -drive if=pflash,format=raw,file=vars.fd \
+    -drive if=virtio,format=raw,file=disk.img -vga virtio -display none "$@"
+}
+declare -A AT LEN SUM
+same_place() { [ "$(start "$1" 2>/dev/null)" = "${AT[$1]}" ] && [ "$(sectors "$1" 2>/dev/null)" = "${LEN[$1]}" ]; }
+
+if [ -z "$BOOT_ONLY" ]; then
 echo "== generated files (test values)"
 python3 "$HERE/render.py" "$HERE/../Stage-Debian.ps1" "$PAYLOAD" gen "$(openssl passwd -6 plangtest)"
 
@@ -112,6 +137,12 @@ for _ in $(seq 1 240); do
 done
 if kill -0 $pid 2>/dev/null; then kill $pid; INSTALL=${INSTALL:-TIMED OUT after 40 min}
 else wait $pid; INSTALL="qemu ended with $?"; fi
+else
+  set +e
+  INSTALL="not run (BOOT_ONLY): the disk of the last run; the comparison with the disk before the install is skipped"
+  for n in 1 2 3 4; do AT[$n]=$(start $n) LEN[$n]=$(sectors $n); done
+  for n in 2 3; do SUM[$n]=$(bytes_at "${AT[$n]}" "${LEN[$n]}"); done
+fi
 
 monitor() {   # a command to QEMU's monitor
   python3 - "$W/monitor.sock" "$1" <<'PY'
@@ -124,22 +155,26 @@ shot() { monitor "screendump $W/$1"; }
 boot() { rm -f monitor.sock; vm -serial file:"$1" -monitor unix:monitor.sock,server,nowait & pid=$!; }
 halt() { kill $pid 2>/dev/null; wait $pid 2>/dev/null; }
 
+if [ -z "$SKIP_WINDOWS" ] && [ -z "$BOOT_ONLY" ]; then
 echo "== boot 1: the menu's Windows entry (chosen for this one boot): Linux restarts, the firmware starts 'Windows'"
 boot boot-windows.log
 sleep 40   # the menu waits 40 s; after it, what the switch says is on screen only briefly: a picture every 5 s
 for i in $(seq 1 14); do sleep 3; shot "$(printf 'switch-%02d.ppm' "$i")"; done
 sleep 40; shot windows.ppm
 halt
+else
+echo "== boot 1 (the switch to Windows) skipped"
+fi
 
-echo "== boot 2: nothing pressed: the desktop (GRUB waits 40 s here)"
+echo "== boot 2: nothing pressed: the desktop (GRUB waits 40 s here, 3 s without boot 1)"
 boot boot.log
-sleep 150; shot desktop.ppm
-sleep 60; shot desktop-later.ppm
+if [ -n "$QUICK" ]; then sleep 120; shot desktop.ppm
+else sleep 150; shot desktop.ppm; sleep 60; shot desktop-later.ppm; fi
 # someone at the keyboard tries to open the developer tools: the screen must stay the desktop
 monitor "sendkey f12"; sleep 3; monitor "sendkey ctrl-shift-i"; sleep 3; monitor "sendkey ctrl-shift-j"; sleep 8
 shot desktop-keys.ppm
 halt
-ls -l desktop.ppm desktop-later.ppm || echo "no desktop screenshot: see boot.log"
+ls -l desktop.ppm || echo "no desktop screenshot: see boot.log"
 set -e
 
 {

@@ -5,6 +5,7 @@ The files Stage-Debian.ps1 would put on LINSTAGE, from its own templates, with t
 partitioning, no WiFi. For the VM test only.
 """
 import hashlib
+import os
 import pathlib
 import re
 import sys
@@ -150,6 +151,9 @@ EOF
 in-target systemctl enable vm-wifi.service
 say "vm test: pretend wifi added"
 """
+if os.environ.get("SKIP_WINDOWS"):
+    # no boot 1: nothing takes the Windows entry for one boot, and the menu need not wait for the test's keys
+    vm_only = vm_only.replace("in-target grub-reboot Windows\n", "").replace("GRUB_TIMEOUT=40", "GRUB_TIMEOUT=3")
 late = fill(template("TplLate"))
 if "\nexit 0\n" not in late:
     sys.exit("late.sh no longer ends in 'exit 0': the VM additions have no place")
