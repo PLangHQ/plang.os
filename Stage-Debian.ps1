@@ -356,19 +356,19 @@ bail() {
     say "$*"; say "Aborting before any disk change; rebooting in 30s."
     { echo "--- /proc/partitions"; cat /proc/partitions; echo "--- /sys/block"; ls /sys/block; echo "--- /proc/mounts"; cat /proc/mounts
       echo "--- syslog"; tail -n 80 /var/log/syslog; } >>$TRACE 2>&1
+    # one picture of the screen (raw frame buffer: width x height, bits per pixel and bytes per line are in the next line)
+    if [ -c /dev/fb0 ] && mkdir -p /hd-media/fb 2>/dev/null; then
+        echo "frame buffer: $(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null) $(cat /sys/class/graphics/fb0/bits_per_pixel 2>/dev/null) bpp, stride $(cat /sys/class/graphics/fb0/stride 2>/dev/null)" >>$TRACE
+        cat /dev/fb0 >/hd-media/fb/last.raw 2>/dev/null
+    fi
     sync; sleep 30; reboot -f; exit 1
 }
 say "early.sh starts: $(grep -c . /proc/partitions) lines in /proc/partitions, blocks: $(ls /sys/block | tr '\n' ' ')"
 
-# screen shots of the installer for later: the raw frame buffer once a minute (a picture is 4 MB), at most 60, with the
-# geometry to turn it into an image (width x height, bits per pixel, bytes per line)
-if [ -c /dev/fb0 ] && mkdir -p /hd-media/fb 2>/dev/null; then
-    say "frame buffer: $(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null) $(cat /sys/class/graphics/fb0/bits_per_pixel 2>/dev/null) bpp, stride $(cat /sys/class/graphics/fb0/stride 2>/dev/null)"
-    ( i=0; while [ $i -lt 60 ]; do cat /dev/fb0 >/hd-media/fb/$(printf %02d $i).raw 2>/dev/null; i=$((i + 1)); sleep 60; done ) &
-fi
-
-# the installer's own log, copied to the staging partition every 20 s (D:\syslog.txt): what it was doing when it stopped
-( while :; do cp /var/log/syslog /hd-media/syslog.txt 2>/dev/null; sleep 20; done ) &
+# NO writes to the eMMC here beyond a few trace lines: the first run on the test machine (Debian 6.12 installer kernel, a
+# controller with the command queue engine) logged "mmc0: running CQE recovery" and write errors in the staging partition
+# while this script wrote 4 MB frame buffer pictures and a copy of the log in the background (Windows wrote 3 GB there
+# without trouble). The picture and the log are written once, when the script stops (see bail), not on a timer.
 # a sign of life while the installer scans the disks and partitions (its bar can stand at 0% for minutes on a slow flash chip):
 # a line on the console every 15 s until the new system is mounted, at most half an hour
 ( n=0; while ! grep -q ' /target ' /proc/mounts && [ $n -lt 120 ]; do n=$((n + 1)); sleep 15
