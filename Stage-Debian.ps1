@@ -369,6 +369,14 @@ fi
 
 DEV=$(grep ' /hd-media ' /proc/mounts | head -n 1 | cut -d' ' -f1)
 [ -n "$DEV" ] || bail "staging partition not mounted at /hd-media"
+# Windows made this staging partition and knows its id (the GPT partition GUID): the disk is the one that holds exactly it
+WANT_GUID=@@STAGE_GUID@@
+if [ -n "$WANT_GUID" ]; then
+    GOT_GUID=$(blkid -s PARTUUID -o value "$DEV" 2>/dev/null | tr 'A-F' 'a-f')
+    say "staging partition $DEV: id '$GOT_GUID', expected '$WANT_GUID'"
+    # an id that cannot be read here proves nothing either way: go on; an id that differs is a different partition: stop
+    [ -z "$GOT_GUID" ] || [ "$GOT_GUID" = "$WANT_GUID" ] || bail "the staging partition is not the one Windows made (id '$GOT_GUID' instead of '$WANT_GUID')"
+fi
 BASE=${DEV##*/}
 DISK=/dev/$(echo "$BASE" | sed 's/p\{0,1\}[0-9]\{1,\}$//')
 [ -b "$DISK" ] || bail "disk $DISK not found (derived from $DEV)"
@@ -880,7 +888,7 @@ $vars = @{
     USER = $user; HASH = $hash; PARTMAN_CONFIRM = $confirmBlock
 }
 $preseed = Fill $TplPreseed $vars
-$early = Fill $TplEarly @{ NEED_MIB = [int][math]::Floor($linuxGB * 1024 * 0.9) }
+$early = Fill $TplEarly @{ NEED_MIB = [int][math]::Floor($linuxGB * 1024 * 0.9); STAGE_GUID = '' }   # the staging partition's id is put in once it exists
 $late = $TplLate.Replace('@@WIFI@@', $wifiBlock)
 $late = Fill $late @{ PKGS = $pkgs; SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar }
 $grub = Fill $TplGrub @{ HOST = $hostName; XKB = $xkb }   # the installer asks for these before it reads the preseed
@@ -934,6 +942,10 @@ try {
     Write-Host "Copying payload to ${dl}: ..."
     robocopy $Payload "${dl}:\" /E /NFL /NDL /NP /NJH /NJS | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
+    # the id of the staging partition (GPT partition GUID, lower case, no braces) goes into early.sh
+    $stageGuid = ((Get-Partition -DiskNumber $disk.Number -PartitionNumber $np.PartitionNumber).Guid -replace '[{}]', '').ToLower()
+    if ($stageGuid -notmatch '^[0-9a-f-]{36}$') { throw "Could not read the partition id of the staging partition ($stageGuid)." }
+    $early = $early -replace '(?m)^WANT_GUID=.*$', "WANT_GUID=$stageGuid"
     Write-Generated "${dl}:\"
 
     Write-Host 'Adding one-time boot entry...'
