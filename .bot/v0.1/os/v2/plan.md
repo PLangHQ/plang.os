@@ -121,3 +121,11 @@ Own rig (test/rig, QEMU without KVM + swtpm, in the box) for PIN / wrong PIN / n
 /boot in the root and qcow2 lost data when QEMU was killed: both were test faults (separate /boot, raw disk now).
 Open: unencrypted /boot + PCR 7 only: a changed initrd is not detected (signed UKI / measured initrd is the next step);
 TPM-less machines stay unencrypted with a notice; the recovery key is not offered again later; BitLocker key.
+
+## Rig results (2026-12-06, test/rig/encrypt-test.sh): ALL PASSED (13 checks)
+Power cut in the middle of the encryption -> recovery key asked -> repair + resume -> boots, root on LUKS, no key file;
+chip alone unlocks; a different chip -> recovery key -> chip set up again with a PIN; wrong PIN refused, right PIN
+unlocks; recovery key typed with spaces unlocks. Bugs found by the rig: "Device requires reencryption recovery. Run
+repair first." (repair when the resume asks), no 60 s wait for an absent TPM. Test-rig faults (not the module): /boot in
+the root of the cloud image, qcow2 losing data when QEMU is killed, two runs at once, refresh that failed silently.
+Next: signed UKI / measured initrd (unencrypted /boot), then the remote admin over iroh.
