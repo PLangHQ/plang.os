@@ -158,3 +158,7 @@ unlock passes the signature from the UKI (systemd-cryptsetup does it: tpm2-signa
 - Root <-> Desktop: named pipe (NamedPipe.md): Desktop listens, root `tell named pipe` (pipe is mode 600, owner only; root can always
   write); Desktop's requests are fetched by root through a goal that returns a queue. UNTESTED across users: builder tests and writes a pattern.
 - No "idle" trigger in the scheduler: only intervals, cron, nextRun.
+Builder tested (0.1.19.196, pattern /shared/builder-v1/repros/root-user-pipe/ + Documentation/patterns/RootAndUserApp.md): root app starts
+Desktop via runuser (write to %!app.desk%, NOT %desk%: a plain variable stops the process silently), scheduler works, Desktop listens on a
+named pipe and root reaches it, BUT the reply pipe is created by root (mode 600) so Desktop cannot answer: PipeTimeout 504 across users.
+=> the stdio transport (coder: GoalCallHandler core + `start listening on stdio` / `call goal X in %terminal%` / `in parent`) is needed.
