@@ -212,9 +212,17 @@ if [ -n "$enroll_later" ]; then
 elif ! chip_unlock; then
     title 'unlock the disk'
     say '  The security chip did not unlock the disk. (This happens after changes to the machine or its startup.)'
+    previous=$(cryptsetup token export --token-id 0 "$dev" 2>/dev/null)
     recovery_key_unlock
-    ask '  Set up the security chip again, so this is not asked next time? (y/N): '
-    case "$answer" in y|Y) enroll ;; esac
+    if [ -s /run/systemd/tpm2-pcr-public-key.pem ]; then
+        # the signed image started and the key was typed: set the chip up again at once, with no question, so this is not
+        # asked next time. (A chip that was set up with a PIN needs a PIN again: it is kept nowhere.)
+        case "$previous" in *'"tpm2-pin":true'*) ;; *) CHOSEN=1; CHOICE_PIN= ;; esac
+        enroll
+    else
+        ask '  Set up the security chip again, so this is not asked next time? (y/N): '
+        case "$answer" in y|Y) enroll ;; esac
+    fi
 fi
 rm -f $KEY
 title 'starting'
