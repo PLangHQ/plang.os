@@ -782,7 +782,7 @@ if ($maxLinuxGB -lt 8) {   # only -AnswersOnly gets here: the real run has stopp
     Write-Warning "Not enough room for Linux (at least 8 GB): free up space on ${SourceDrive}: before a real install. Using 8 GB for this test."
 }
 if ($LinuxGB -gt 0) {
-    if ($LinuxGB -lt 8 -or ($LinuxGB -gt $maxLinuxGB -and $maxLinuxGB -ge 8)) { throw "-LinuxGB $LinuxGB: must be 8..$maxLinuxGB on this disk." }
+    if ($LinuxGB -lt 8 -or ($LinuxGB -gt $maxLinuxGB -and $maxLinuxGB -ge 8)) { throw "-LinuxGB ${LinuxGB} must be 8..${maxLinuxGB} on this disk." }
     $linuxGB = $LinuxGB
 }
 $suggest = (@(16, 32, 64, 128) | Where-Object { $_ -lt $maxLinuxGB }) -join ', '

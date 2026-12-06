@@ -194,3 +194,7 @@ Open: (a) GRUB chainloading with extra arguments (PCR 12, not covered) — to te
 Rig result (sub-agent, UEFI+swtpm): loader-passed arguments REPLACE the UKI's command line and, with PCR 7 + signed PCR 11 only, the chip still unlocked (consoleblank=7 loaderarg=1 -> unlock yes: a hole).
 Enrolled with --tpm2-pcrs=7+12 + the signing key: good image unlock yes (also after a reboot: PCR 12 is stable), loader-argument boot REFUSED ("Operation not permitted").
 The module now enrols with 7+12 when booted from a signed UKI. Note: a changed command line (rare; kernel updates do not change it) needs the chip set up again (recovery key once).
+CORRECTION (Ingi worried: people must not meet a disk password at work): PCR 12 is ALL ZEROS when the image uses its OWN embedded command line (read in the rig, good boot:
+12 kernel-config 000…0); only a command line from the loader changes it. So a legitimate change of the image's command line (signed, PCR 11) needs NO re-enrolment; the chip refuses
+only a loader-supplied command line. The earlier note "a changed command line needs the chip set up again" was wrong. What can still ask for the recovery key on a healthy machine:
+PCR 7 (Secure Boot state: a firmware/dbx/db update that changes it) — to watch; consider dropping PCR 7 when booted from the signed UKI (the signature already pins the image).
