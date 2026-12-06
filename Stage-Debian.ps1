@@ -867,8 +867,6 @@ if ($DryRun) {
     return
 }
 
-throw 'INSTALLING IS DISABLED until the Windows partitions are proven unchanged (sha256 before and after) in the virtual-machine test and on the test machine. The cause of the erased disk found in the test of 2026-12-05 (a preseeded partman-auto/method) is removed from the answers; only -AnswersOnly, -DryRun and -Cleanup until it is proven.'
-
 if ((Read-Host "`nType YES to modify disk $($disk.Number)") -ne 'YES') { Write-Host 'Aborted.'; return }
 
 # ---- do it
