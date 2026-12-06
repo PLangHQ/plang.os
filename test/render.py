@@ -71,6 +71,8 @@ echo 'GRUB_TIMEOUT=40' >> $T/etc/default/grub
 echo 'GRUB_TERMINAL="console serial"' >> $T/etc/default/grub
 # the kernel line: the console on the serial line too (late.sh sets GRUB_CMDLINE_LINUX, which replaced the installer's)
 sed -i 's/^GRUB_CMDLINE_LINUX="/GRUB_CMDLINE_LINUX="console=ttyS0 /' $T/etc/default/grub
+# the signed boot image carries its own command line (made earlier in late.sh, before the line above): make it again
+in-target /usr/local/sbin/plangos-uki || say "vm test: plangos-uki failed the second time"
 in-target update-grub
 # the first boot takes the menu's Windows entry by itself, once; the next boot is the default again
 in-target grub-reboot Windows
