@@ -10,6 +10,13 @@ Allow
 / only the parent (the service) can call over stdio, and its calls are signed
 - set %caller% = %request.goal%
 
+Wifi
+/ no network: show what is there and wait for the person. Returns {ssid, password}; an empty ssid = look again
+- [crypto] convert "%networks%" to base64, write to %list%
+- [crypto] convert "%problem%" to base64, write to %message%
+- run javascript "wifi('%list%', '%message%')" in the browser, write to %choice%
+- return %choice%
+
 Pair
 / no admin yet: this machine's address, as a QR code with the puffin in it
 - generate svg qr code from %address%, error correction level H, write to %qr%

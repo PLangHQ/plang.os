@@ -14,7 +14,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:19:24.995064+00:00",
       "WaitForExecution": true,
@@ -25,13 +25,13 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 32,
+      "LineNumber": 39,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "ee5e37b11b0fd205fdd6078f4a3d12866076ec5b4eb884713494c4dd77f22f57",
+      "Hash": "7b43982e6c9f36382f4c3f6ef0314ef1d2a3e31f371b9c8af67b358d38feb21a",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
-      "UserIntent": "Execute a JavaScript function named 'waitForRevoke()' within a browser context and capture its result into a variable"
+      "UserIntent": null
     },
     {
       "Text": "[terminal] call goal Revoke in parent",
@@ -45,7 +45,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:19:18.7204249+00:00",
       "WaitForExecution": true,
@@ -56,10 +56,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 1,
-      "LineNumber": 33,
+      "LineNumber": 40,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "35bc6a0410b6ed6eede8106b5b3ad4c088f3f94aac06c8b59bafc8419a73162d",
+      "Hash": "98cb3a4484effc5dd9fe14540e4489318d656ad94836afcfc29dfff749c2ae1f",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -80,7 +80,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "95c5cba075e1d259858ced71e67881186bb4adf38ef1b8fa68dfce91fac905b3",
+  "Hash": "0895a9c8e2b8921f1c69a5ca831ac14a4dddb7136a24ae2aab438b6f5ef73cee",
   "IncomingVariablesRequired": {
     "revoke": "This variable will hold the result of the revoke action captured from the JavaScript function."
   },

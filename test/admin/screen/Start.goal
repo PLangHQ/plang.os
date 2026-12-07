@@ -6,6 +6,11 @@ Start
 Allow
 - write out "screen got %request.goal%"
 
+Wifi
+- write "%networks%|%problem%" to wifi.txt, append
+- read choice.json, write to %choice%
+- return %choice%
+
 Pair
 - write "%address%" to pair.txt, overwrite
 

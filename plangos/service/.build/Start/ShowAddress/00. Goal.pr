@@ -14,7 +14,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:55:46.5551558+00:00",
       "WaitForExecution": true,
@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 22,
+      "LineNumber": 50,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "09b0a2fd2a65964e58bc15e409d64e2fbcb1e351f3bce43d14a02a4f110cd5d7",
+      "Hash": "75982303f822fd89b4416a4ebb3801ea269d9dcce112ed231a2e080c2a329f70",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -56,10 +56,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 1,
-      "LineNumber": 23,
+      "LineNumber": 51,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "fb8809a75bad2cbce6a8e09999b18e8ca55479ae6db1774af60936d5b4dcf273",
+      "Hash": "418105005477adb4e9b3d0e15d8e16a2cc4d44235a98cb9496718c791c847339",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -80,7 +80,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "6dc50ed8ac1386beb5313658aa21f7a23725b867b86fa7ebe22dfd3bdacd7b47",
+  "Hash": "6b578e7b36bb6d7cdaba646a35106bb08dedd948f78705c70e56e5fa60f44fc6",
   "IncomingVariablesRequired": {
     "%key%": "This variable holds the iroh key obtained from the first step."
   },

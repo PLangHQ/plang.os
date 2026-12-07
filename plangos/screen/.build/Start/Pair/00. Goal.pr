@@ -14,7 +14,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:19:20.5364553+00:00",
       "WaitForExecution": true,
@@ -25,13 +25,13 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 15,
+      "LineNumber": 22,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "c39cf7a6e0fab6bc310e1a102cfa837d01f553e0b1ded5afcae194b600d3e2e3",
+      "Hash": "68f98e9d976790ef450b84599b52eb4f8e2e994763e97d1734d3c6a60b62b0bd",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
-      "UserIntent": "Generate a QR code in SVG format from the given address with high error correction level and store the result in a variable"
+      "UserIntent": null
     },
     {
       "Text": "run javascript \"showPair('%qr.DataUri%', '%address%')\" in the browser",
@@ -45,7 +45,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:19:23.2547343+00:00",
       "WaitForExecution": true,
@@ -56,13 +56,13 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 1,
-      "LineNumber": 16,
+      "LineNumber": 23,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "fd25db80cd5a4d35f3b01ff81367ac54cb4698538a2a36f4d9590d4721f81a52",
+      "Hash": "2033e0df9b9eae73e6379f821f19b1a5e3512c3384bb16f92ad6dc9b5c7d0307",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
-      "UserIntent": "Execute a JavaScript function named showPair in the browser, passing the values of the variables %qr.DataUri% and %address% as arguments"
+      "UserIntent": null
     }
   ],
   "SubGoals": [],
@@ -80,7 +80,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "c34d174a9d2113ad0773a2504261adda392578a8ad53a9c23a3d72bb39012912",
+  "Hash": "d88ce443b5282ebbbd79813a962c736974c4810e5eab4ff6061684ffd7800c90",
   "IncomingVariablesRequired": {
     "%address%": "The address of the machine that needs to be converted into a QR code."
   },

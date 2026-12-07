@@ -27,12 +27,35 @@
            border-radius: 18px; color: #fff; background: #3a4252; touch-action: manipulation; }
   button:active { filter: brightness(1.3); }
   button.yes { background: #1f8a4c; }
+  .bad { color: #ff9a8a; }
+  #networks { display: flex; flex-direction: column; gap: 1vh; width: min(640px, 92vw); max-height: 70vh; overflow-y: auto; touch-action: pan-y; }
+  #networks button { display: flex; justify-content: space-between; font-size: 22px; min-width: 0; padding: 18px 24px; border-radius: 12px; }
+  #networks button span { color: #aab3c5; font-weight: 400; font-size: 18px; }
+  #login { display: flex; flex-direction: column; align-items: center; gap: 1.5vh; width: min(900px, 96vw); }
+  #password { font-size: 26px; padding: 14px 18px; width: min(520px, 90vw); border-radius: 12px; border: 0; text-align: center; }
+  .row { display: flex; gap: 8px; justify-content: center; width: 100%; }
+  .row button { font-size: 22px; min-width: 7em; padding: 14px 0; border-radius: 10px; }
+  #keys { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  #keys button { min-width: 0; flex: 1; max-width: 80px; font-size: 24px; font-weight: 500; padding: 2.2vh 0; }
+  #keys button.wide { max-width: 140px; flex: 2; font-size: 18px; }
+  #keys button.space { max-width: 420px; flex: 6; }
   #admin { position: fixed; left: 24px; bottom: 24px; display: flex; align-items: center; gap: 12px; }
   #admin img { width: 56px; height: 56px; background: #fff; border-radius: 10px; padding: 4px; }
   #admin button { font-size: 16px; min-width: 0; padding: 10px 16px; border-radius: 10px; }
 </style>
 
 <img class="corner" src="plang.png" alt="plang">
+
+<div class="view" id="wifi" hidden>
+  <h1 id="wifititle">Choose a Wi-Fi network</h1>
+  <p id="problem" class="bad" hidden></p>
+  <div id="networks"></div>
+  <div id="login" hidden>
+    <input id="password" type="password" readonly placeholder="Password">
+    <div class="row"><button id="back">Back</button><button id="reveal">Show</button><button id="join" class="yes">Connect</button></div>
+    <div id="keys"></div>
+  </div>
+</div>
 
 <div class="view" id="pair" hidden>
   <h1>Connect your admin</h1>
@@ -61,7 +84,7 @@
   addEventListener('contextmenu', e => e.preventDefault());
   const $ = id => document.getElementById(id);
   const svg = base64 => 'data:image/svg+xml;base64,' + base64;
-  function show(view) { for (const id of ['pair', 'ask']) $(id).hidden = id !== view; document.querySelector('.corner').hidden = view !== ''; }
+  function show(view) { for (const id of ['wifi', 'pair', 'ask']) $(id).hidden = id !== view; document.querySelector('.corner').hidden = view !== ''; }
 
   // called by plang (Browser.goal)
   function showPair(qr, address) { $('code').src = qr; $('address').textContent = address; $('admin').hidden = true; show('pair'); }
@@ -75,6 +98,70 @@
     return new Promise(answer => {
       $('yes').onclick = () => { if (Date.now() - shown > 1500) answer('yes'); };
       $('no').onclick = () => answer('no');
+    });
+  }
+
+  // ---- Wi-Fi. The list is what `nmcli -t -f SIGNAL,SECURITY,SSID` prints (":" and "\" inside a name are escaped).
+  const text = base64 => new TextDecoder().decode(Uint8Array.from(atob(base64), c => c.charCodeAt(0)));
+  function networks(listing) {
+    const found = new Map();
+    for (const line of listing.split('\n')) {
+      const [signal, security, ssid] = line.split(/(?<!\\):/).map(f => f.replace(/\\(.)/g, '$1'));
+      if (ssid && !(found.get(ssid)?.signal >= +signal)) found.set(ssid, { ssid, signal: +signal, open: !security || security === '--' });
+    }
+    return [...found.values()].sort((a, b) => b.signal - a.signal);
+  }
+
+  const layers = { abc: ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'], sym: ['!@#$%^&*()', '-_=+[]{}\\|', ';:\'",.<>/?', '`~'] };
+  let layer = 'abc', upper = false;
+  function key(label, press, kind) {
+    const b = document.createElement('button');
+    b.textContent = label; if (kind) b.className = kind; b.onclick = press; return b;
+  }
+  function keyboard() {
+    $('keys').replaceChildren(...layers[layer].map((line, i) => {
+      const row = document.createElement('div'); row.className = 'row';
+      for (const c of line) { const s = upper ? c.toUpperCase() : c; row.append(key(s, () => { $('password').value += s; if (upper) { upper = false; keyboard(); } })); }   // shift: one letter
+      if (i === 3) {
+        row.prepend(key('Shift', () => { upper = !upper; keyboard(); }, 'wide'));
+        row.append(key('Delete', () => $('password').value = $('password').value.slice(0, -1), 'wide'));
+      }
+      return row;
+    }));
+    const last = document.createElement('div'); last.className = 'row';
+    last.append(key(layer === 'abc' ? '#+=' : 'abc', () => { layer = layer === 'abc' ? 'sym' : 'abc'; keyboard(); }, 'wide'),
+                key('space', () => $('password').value += ' ', 'space'));
+    $('keys').append(last);
+  }
+
+  // resolves with {ssid, password}; {ssid: ""} = look again (nothing chosen for a while, e.g. a cable may be in now)
+  function wifi(list, problem) {
+    const found = networks(text(list));
+    $('problem').textContent = text(problem); $('problem').hidden = !$('problem').textContent;
+    $('admin').hidden = true; $('login').hidden = true; $('networks').hidden = false; show('wifi');
+    $('wifititle').textContent = found.length ? 'Choose a Wi-Fi network' : 'No network. Plug in a cable, or wait for Wi-Fi.';
+    return new Promise(done => {
+      const again = setTimeout(() => done({ ssid: '', password: '' }), found.length ? 30000 : 8000);
+      const answer = (ssid, password) => { $('wifititle').textContent = 'Connecting to ' + ssid + ' …'; $('login').hidden = true; $('networks').hidden = true; done({ ssid, password }); };
+      $('networks').replaceChildren(...found.map(n => {
+        const b = key(n.ssid, () => {
+          clearTimeout(again);
+          if (n.open) return answer(n.ssid, '');
+          $('wifititle').textContent = n.ssid; $('networks').hidden = true; $('login').hidden = false;
+          $('password').value = ''; $('password').type = 'password'; $('reveal').textContent = 'Show'; layer = 'abc'; upper = false; keyboard();
+          $('join').onclick = () => { if ($('password').value.length >= 8) answer(n.ssid, $('password').value); };
+          $('back').onclick = () => done({ ssid: '', password: '' });
+        });
+        const s = document.createElement('span'); s.textContent = (n.open ? 'open · ' : '') + n.signal + '%'; b.append(s);
+        return b;
+      }));
+      $('reveal').onclick = () => { const hide = $('password').type === 'text'; $('password').type = hide ? 'password' : 'text'; $('reveal').textContent = hide ? 'Show' : 'Hide'; };
+      // a physical keyboard works too
+      $('password').onkeydown = e => {
+        if (e.key === 'Enter') $('join').click();
+        else if (e.key === 'Backspace') $('password').value = $('password').value.slice(0, -1);
+        else if (e.key.length === 1) $('password').value += e.key;
+      };
     });
   }
 

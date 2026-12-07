@@ -14,7 +14,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:20:11.5601409+00:00",
       "WaitForExecution": true,
@@ -25,13 +25,13 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 17,
+      "LineNumber": 45,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "6cfee51434e2f0c57f479d58095ddefdf41d377c6170d64762d53623a9c641b9",
+      "Hash": "bcc00901cccc6c52937ae1280ace5470dfe71e4f6fa2325162ebfa24a138cb4a",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
-      "UserIntent": "Output a message to the user that includes the value of the variable %exitCode%"
+      "UserIntent": null
     },
     {
       "Text": "[iroh] stop iroh",
@@ -45,7 +45,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:20:08.5808487+00:00",
       "WaitForExecution": true,
@@ -56,10 +56,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 1,
-      "LineNumber": 18,
+      "LineNumber": 46,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "8d9ece020dbd699d0d178bf8e8d222b4196c0817fb0ea9fd38624bcf52aebd72",
+      "Hash": "1f15323597f1cf3c3f919fc5fdadd184f69add6416b401c10ef25f7976a6d8cf",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -80,7 +80,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "55c7409be56feb745dbb579690d75107037df869798fd3a37212c0e5db35344b",
+  "Hash": "1156bcc017a5d03ec45fc38aa730a875a9e28d4df067f3766745f11793612d25",
   "IncomingVariablesRequired": {
     "%exitCode%": "The exit code of the screen session that has ended."
   },

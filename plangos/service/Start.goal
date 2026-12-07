@@ -7,10 +7,38 @@ Start
 - get iroh key, write to %key%
 - read screen.json, write to %screen%
 - start terminal %screen.command%, parameters %screen.parameters%, working dir %screen.folder%, on incoming call AllowScreen, on exit call ScreenEnded, write to %!app.screen%
+- call goal Network
 - call goal LoadAdmin
 - if %admin% is empty then call goal ShowAddress
 - if %admin% is not empty then call goal ShowAdmin
 - [iroh] start listening, on incoming call Allow, write to %listener%
+
+Network
+/ no way out of this machine (no default route: no cable, no known Wi-Fi): the screen asks for a Wi-Fi network, until
+/ there is one. A cable plugged in meanwhile is noticed at the next round.
+- set %wifiError% = ""
+- call goal NetworkRound
+
+NetworkRound
+- [terminal] run 'ip', parameters ["route", "show", "default"], write to %route%
+- if %route.output% is empty then call goal Wifi
+
+Wifi
+- [terminal] run 'nmcli', parameters ["-t", "-f", "SIGNAL,SECURITY,SSID", "device", "wifi", "list", "--rescan", "yes"], write to %networks%, on error call NoNetworks
+- [terminal] call goal Wifi in %!app.screen%, networks: "%networks.output%", problem: "%wifiError%", timeout 900 seconds, write to %choice%
+- set %wifiError% = ""
+- if %choice.ssid% is not empty then call goal Connect
+- call goal NetworkRound
+
+NoNetworks
+- set %networks.output% = ""
+
+Connect
+/ the password goes to nmcli on its standard input: it is not on a command line where it could be read
+- [terminal] run 'nmcli', parameters ["--ask", "--wait", "30", "device", "wifi", "connect", "%choice.ssid%"], input: "%choice.password%", write to %connected%, on error call NotConnected
+
+NotConnected
+- set %wifiError% = "Could not connect to %choice.ssid%. Check the password."
 
 ScreenEnded
 / no screen, nothing to ask on: end, and let systemd start the service (and the screen) again

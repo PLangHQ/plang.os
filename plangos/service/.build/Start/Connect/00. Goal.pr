@@ -1,0 +1,75 @@
+{
+  "GoalName": "Connect",
+  "Comment": null,
+  "GoalSteps": [
+    {
+      "Text": "[terminal] run 'nmcli', parameters [\"--ask\", \"--wait\", \"30\", \"device\", \"wifi\", \"connect\", \"%choice.ssid%\"], input: \"%choice.password%\", write to %connected%, on error call NotConnected",
+      "Comment": "the password goes to nmcli on its standard input: it is not on a command line where it could be read",
+      "ModuleType": "PLang.Modules.TerminalModule",
+      "Name": "terminal_run_nmcli_parameters_ask_wait",
+      "Description": "[terminal] run 'nmcli', parameters [\"--ask\", \"--wait\", \"30\", \"device\", \"wifi\", \"connect\", \"%choice.ssid%\"], input: \"%choice.password%\", write to %connected%, on error call NotConnected",
+      "PrFileName": "01. terminal_run_nmcli_parameters_ask_wait.pr",
+      "RelativePrPath": ".build/Start/Connect/01. terminal_run_nmcli_parameters_ask_wait.pr",
+      "InstructionHash": null,
+      "Indent": 0,
+      "Execute": true,
+      "RunOnce": false,
+      "Confidence": 1.0,
+      "Inconsistency": null,
+      "Generated": "2026-12-07T12:59:21.8727328+00:00",
+      "WaitForExecution": true,
+      "LoggerLevel": null,
+      "ErrorHandlers": [
+        {
+          "IgnoreError": false,
+          "Message": null,
+          "StatusCode": null,
+          "Key": "*",
+          "GoalToCall": {
+            "Path": ".build/Start/NotConnected/00. Goal.pr",
+            "Name": "NotConnected",
+            "Parameters": {}
+          },
+          "RetryHandler": null,
+          "RunRetryBeforeCallingGoalToCall": false
+        }
+      ],
+      "Retry": false,
+      "RetryCount": 1,
+      "CacheHandler": null,
+      "CancellationHandler": null,
+      "Number": 0,
+      "LineNumber": 38,
+      "EventBinding": null,
+      "IsEvent": false,
+      "Hash": "6b44a5ea40af4266d8a188b88019dfe11a00840fb68ecd53c7eb4a36a8bc1dca",
+      "BuilderVersion": null,
+      "RelativeGoalPath": "/Start.goal",
+      "UserIntent": null
+    }
+  ],
+  "SubGoals": [],
+  "Description": "Connects to a specified Wi-Fi network using the nmcli command line tool.",
+  "Visibility": 0,
+  "GoalFileName": "Start.goal",
+  "PrFileName": "00. Goal.pr",
+  "RelativeGoalPath": "/Start.goal",
+  "CurrentPath": null,
+  "RelativeGoalFolderPath": "/",
+  "RelativePrPath": ".build/Start/Connect/00. Goal.pr",
+  "RelativePrFolderPath": ".build/Start/Connect",
+  "RelativeAppStartupFolderPath": null,
+  "BuilderVersion": "0.1.19.200",
+  "GoalInfo": null,
+  "Injections": [],
+  "Signature": null,
+  "Hash": "25e62e7c9eff48e8d891cb11fd8f7c703e705d03bf355a7cb5d5ac8bb73c93d0",
+  "IncomingVariablesRequired": {
+    "%choice.ssid%": "The SSID of the Wi-Fi network to connect to.",
+    "%choice.password%": "The password for the Wi-Fi network."
+  },
+  "DataSourceName": null,
+  "IsSetup": false,
+  "IsEvent": false,
+  "Event": null
+}
