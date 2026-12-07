@@ -715,6 +715,8 @@ ENTRY
 EOF
 fi
 [ -n "$fbturn" ] && sed -i "s/^GRUB_CMDLINE_LINUX=\"/GRUB_CMDLINE_LINUX=\"fbcon=rotate:$fbturn /" $T/etc/default/grub
+kargs='@@KARGS@@'   # what this hardware needs (see Stage-Debian.ps1)
+[ -n "$kargs" ] && sed -i "s/^GRUB_CMDLINE_LINUX=\"/GRUB_CMDLINE_LINUX=\"$kargs /" $T/etc/default/grub
 # no way to a shell from the menu either: choosing an entry needs nothing, changing one (or GRUB's command line)
 # needs a password that is made here and kept by nobody. panic=10: a failed boot restarts instead of opening a shell.
 cat > $T/var/tmp/grubpw.sh <<'EOF'
@@ -799,7 +801,7 @@ set timeout=3
 set default=0
 search --no-floppy --file --set=root /linstage.id
 menuentry 'Debian unattended install' {
-    linux /vmlinuz auto=true locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=@@XKB@@ hostname=@@HOST@@ domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso --- quiet
+    linux /vmlinuz auto=true locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=@@XKB@@ hostname=@@HOST@@ domain= preseed/file=/hd-media/preseed.cfg iso-scan/filename=/debian.iso @@KARGS@@ --- quiet
     initrd /initrd.gz
 }
 '@
@@ -1117,8 +1119,18 @@ $winRotate = $Rotate
 if ($winRotate -lt 0) { $winRotate = 0; try { $d = (Get-HardwareReport).display; if ($d -and $d.rotationDegrees) { $winRotate = [int]$d.rotationDegrees } } catch { } }
 $turn = (360 - $winRotate) % 360
 if ($turn) { Write-Host "Screen: Windows turns it $winRotate degrees; the new system will do the same." }
-$late = Fill $late @{ SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar; ROTATE = "$turn" }
-$grub = Fill $TplGrub @{ HOST = $hostName; XKB = $xkb }   # the installer asks for these before it reads the preseed
+# Hardware that needs a kernel option, by PCI id: for the installer and for the installed system.
+#  8086:4dc4 (Intel Jasper Lake eMMC): in HS400 the first test machine's writes failed ("running CQE recovery", I/O errors)
+#  until HS400 was off. This is the driver's own switch for its quirks, and it REPLACES them: 0x108 is what the driver
+#  sets for this controller (Linux 6.12: preset values broken 0x8, stop with TC 0x100) without "has HS400" (0x800), so the
+#  chip runs HS200 and no BIOS setting needs changing.
+$kernelFixes = @{ '8086:4dc4' = 'sdhci.debug_quirks2=0x108' }
+$kargs = @()
+try { foreach ($c in (Get-HardwareReport).controllers) { if ($c.pciId -and $kernelFixes.ContainsKey($c.pciId.ToLower())) { $kargs += $kernelFixes[$c.pciId.ToLower()] } } } catch { }
+$kargs = ($kargs | Sort-Object -Unique) -join ' '
+if ($kargs) { Write-Host "This hardware needs: $kargs" }
+$late = Fill $late @{ SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar; ROTATE = "$turn"; KARGS = $kargs }
+$grub = Fill $TplGrub @{ HOST = $hostName; XKB = $xkb; KARGS = $kargs }   # the installer asks for these before it reads the preseed
 
 function Write-Generated([string]$root) {
     Write-Lf (Join-Path $root 'preseed.cfg') $preseed
