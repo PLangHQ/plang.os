@@ -603,9 +603,9 @@ echo 'PLANGOS_ROTATE=@@ROTATE@@' >> $T/etc/plangos.env
 # touch does not follow the picture by itself: the same turn for the touch screen (fbcon, for the text before the
 # screen comes, is set with the kernel line below)
 case @@ROTATE@@ in
-    90)  matrix='0 -1 1 1 0 0'; fbturn=1 ;;   # fbturn seen on the test machine: with 3 the text was upside down
+    90)  matrix='0 1 0 -1 0 1'; fbturn=1 ;;   # both as seen on the test machine: the other values were 180 degrees off
     180) matrix='-1 0 1 0 -1 1'; fbturn=2 ;;
-    270) matrix='0 1 0 -1 0 1'; fbturn=3 ;;
+    270) matrix='0 -1 1 1 0 0'; fbturn=3 ;;
     *)   matrix=; fbturn= ;;
 esac
 if [ -n "$matrix" ]; then
