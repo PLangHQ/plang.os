@@ -703,6 +703,10 @@ rm -f $T/var/tmp/grubpw.sh
 sed -i 's/^CLASS="--class gnu-linux --class gnu --class os"$/CLASS="--class gnu-linux --class gnu --class os --unrestricted"/' $T/etc/grub.d/10_linux
 grep -q 'class os --unrestricted' $T/etc/grub.d/10_linux || { say "WARNING: Linux entries would ask a password; leaving the menu unlocked"; rm -f $T/etc/grub.d/01_plangos_lock; sleep 20; }
 
+# "UEFI Firmware Settings" stays choosable too: the BIOS is open with its own key anyway, and it is the way past a menu
+# whose entries fail (on the test machine it asked for a user name)
+[ -f $T/etc/grub.d/30_uefi-firmware ] && sed -i "s/'uefi-firmware' {/'uefi-firmware' --unrestricted {/" $T/etc/grub.d/30_uefi-firmware
+
 # One signed image (kernel + initrd + command line) on the boot partition. The security chip unlocks the disk only for
 # an image signed by the key made here (kept on the disk, root only), so a changed kernel, initrd or command line gets
 # no unlock. GRUB only chooses between it and Windows. plangos-uki is run again after every update.
