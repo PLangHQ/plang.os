@@ -1,0 +1,9 @@
+[Unit]
+Description=plangOS: rebuild and sign the boot image after /boot changed
+
+[Service]
+Type=oneshot
+# plangos-uki directly, not the hook: the hook always exits 0 (it must never break a kernel package's postinst/postrm),
+# which would also hide a failed rebuild from systemd. Called here, a failure marks this unit failed (systemctl
+# --failed, journalctl -u plangos-uki.service) while still leaving the old, good image in place and bootable.
+ExecStart=/usr/local/sbin/plangos-uki

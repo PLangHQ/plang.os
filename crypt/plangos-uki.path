@@ -1,0 +1,8 @@
+[Unit]
+Description=plangOS: watch /boot for an initrd rebuilt by something other than a kernel package (dracut, systemd, cryptsetup)
+
+[Path]
+PathChanged=/boot
+
+[Install]
+WantedBy=multi-user.target

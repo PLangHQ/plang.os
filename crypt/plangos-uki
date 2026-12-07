@@ -1,11 +1,24 @@
 #!/bin/sh
 # plangos-uki: build the unified kernel image (kernel + initrd + command line in one file), sign what the security chip
 # is to trust, and put it on the boot partition (ESP). Run by the installer, and after every update that changes the
-# kernel or the initrd. The signing key lives in /etc/plangos/keys (root only), on the encrypted disk.
+# kernel or the initrd (see plangos-uki-hook, plangos-uki.path: late.sh installs both so this is not forgotten).
+# The signing key lives in /etc/plangos/keys (root only), on the encrypted disk.
+#
+# Deliberately does NOT try to skip a rebuild when it looks like nothing changed: a changed GRUB_CMDLINE_LINUX or
+# dracut module does not touch /boot at all (a manual rerun after editing one must still rebuild), and a "nothing to
+# do" guard reliable enough not to miss a real change is harder to get right than it looks - a wrong one would risk
+# the one thing this script exists to prevent: an update that quietly keeps the old image. Being called more often
+# than strictly needed (two triggers landing for the same underlying change) only costs a cheap extra dracut+ukify
+# run; it is not wrong, just not free.
 set -eu
 K=/etc/plangos/keys
 ESP=/boot/efi
 OUT=$ESP/EFI/Linux
+
+# two triggers (a kernel update and the /boot watcher) can land within the same second; only one build at a time, and a
+# second caller just waits its turn instead of racing it on the same tmp dir / ESP files
+exec 9>/run/plangos-uki.lock
+flock 9
 
 mkdir -p $K; chmod 700 /etc/plangos $K
 if [ ! -f $K/pcr.key ]; then
@@ -14,8 +27,10 @@ if [ ! -f $K/pcr.key ]; then
     chmod 600 $K/pcr.key
 fi
 
-# the newest installed kernel
-kernel=$(ls /boot/vmlinuz-* | sort -V | tail -n 1)
+# the newest installed kernel; dpkg leaves .dpkg-tmp/.dpkg-new files under /boot while it is still unpacking one (seen
+# mid-reinstall: a $kernel ending .dpkg-tmp, matching no module directory) - never build against one of those
+kernel=$(ls /boot/vmlinuz-* 2>/dev/null | grep -v '\.dpkg-' | sort -V | tail -n 1)
+[ -n "$kernel" ] || { echo "plangos-uki: no kernel under /boot (yet?); nothing to build" >&2; exit 0; }
 ver=${kernel#/boot/vmlinuz-}
 
 # root= is the file system's own id (the same whether the disk is encrypted or not); the rest is what GRUB passed before
@@ -27,16 +42,28 @@ GRUB_CMDLINE_LINUX=
 cmdline="root=UUID=$fsuuid ro quiet $GRUB_CMDLINE_LINUX"
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+# also cleans up a half-written plangos.efi.new if anything below fails partway (seen: a failed cp left one behind,
+# holding the ESP's last free bytes until the next run)
+trap 'rm -rf "$tmp"; rm -f "$OUT/plangos.efi.new"' EXIT
 dracut --force --kver "$ver" "$tmp/initrd.img"
 ukify build --linux "$kernel" --initrd "$tmp/initrd.img" --cmdline "$cmdline" --uname "$ver" \
     --pcr-private-key $K/pcr.key --pcr-public-key $K/pcr.pub --phases enter-initrd \
     --output "$tmp/plangos.efi"
 
 mkdir -p $OUT
-# the old image stays as the way back until the new one has started: moved aside, then the new one put in place
-[ -f $OUT/plangos.efi ] && mv -f $OUT/plangos.efi $OUT/plangos-prev.efi
+# built in full, in $tmp, before anything already on the ESP is touched - a failed dracut/ukify above never gets here.
+# From here, at most two images (about 55 MB each, ~110 MB together) ever sit on the ESP at once, the same as the
+# steady state before and after this runs (one current, one spare) - this is the least any scheme that keeps a spare
+# while swapping safely can need; an ESP smaller than that (a small, reused Windows ESP can be) cannot support it:
+#   1. the spare from the LAST run is dropped first (it is only ever a spare - nothing boots it; no menu entry reads
+#      it today), so there is room for the new one before it is even built into place
+#   2. the new image is copied in under its own name; if this fails, the current image is exactly as it was and still
+#      has its spare's slot free for next time, just no spare copy held over - a cheap loss, not a missing boot image
+#   3. only then does the current image become the spare, and the new one take the current name - both renames, the
+#      cheapest and least likely steps here to fail, and plangos.efi is in one or the other at every instant
+rm -f $OUT/plangos-prev.efi $OUT/plangos.efi.new
 cp "$tmp/plangos.efi" $OUT/plangos.efi.new
 sync
+[ -f $OUT/plangos.efi ] && mv -f $OUT/plangos.efi $OUT/plangos-prev.efi
 mv -f $OUT/plangos.efi.new $OUT/plangos.efi
 echo "plangos-uki: $OUT/plangos.efi ($ver)"

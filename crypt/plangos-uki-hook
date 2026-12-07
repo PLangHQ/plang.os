@@ -1,0 +1,11 @@
+#!/bin/sh
+# plangos-uki-hook: installed as BOTH /etc/kernel/postinst.d/zz-plangos-uki and postrm.d/zz-plangos-uki (a kernel
+# package installed, reinstalled or removed; "zz" so this runs after dracut's own kernel hook has written its
+# initrd). plangos-uki.path's service calls /usr/local/sbin/plangos-uki directly instead of this wrapper, so a
+# failed rebuild shows up as a failed systemd unit there - this wrapper exists only for the kernel hooks, which must
+# never fail: a rebuild that cannot run just leaves the signed image that is already there, which still boots and
+# still unlocks the disk.
+[ -x /usr/local/sbin/plangos-uki ] || exit 0
+ls /boot/vmlinuz-* >/dev/null 2>&1 || exit 0   # nothing to build from (e.g. mid-removal of the last kernel)
+/usr/local/sbin/plangos-uki || echo "plangos-uki-hook: the signed boot image could not be rebuilt; the old one stays in place" >&2
+exit 0

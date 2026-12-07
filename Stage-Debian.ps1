@@ -485,7 +485,7 @@ ff02::1	ip6-allnodes
 ff02::2	ip6-allrouters
 EOF
 
-echo 'options cfg80211 ieee80211_regdom=@@COUNTRY@@' > $T/etc/modprobe.d/linstage-regdom.conf
+echo 'options cfg80211 ieee80211_regdom=@@WIFICOUNTRY@@' > $T/etc/modprobe.d/linstage-regdom.conf
 @@WIFI@@
 
 # PlangOS desktop: one local page; Chromium may open nothing else
@@ -493,6 +493,9 @@ echo 'options cfg80211 ieee80211_regdom=@@COUNTRY@@' > $T/etc/modprobe.d/linstag
 # it Chromium starts and then nothing happens (a white screen, no error). Developer tools are blocked by address.
 mkdir -p $T/usr/local/share/plangos $T/etc/chromium/policies/managed
 cp /hd-media/desktop/desktop.html /hd-media/desktop/plang.png $T/usr/local/share/plangos/
+# for every Chromium on the machine (an installed app's too): no pinch zoom, and a sideways swipe is not back/forward
+mkdir -p $T/etc/chromium.d
+echo 'export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --disable-pinch --overscroll-history-navigation=0"' > $T/etc/chromium.d/plangos-kiosk
 cat > $T/etc/chromium/policies/managed/plangos.json <<'EOF'
 {
   "URLBlocklist": ["*", "devtools://*", "chrome://*"],
@@ -722,6 +725,19 @@ grep -q 'class os --unrestricted' $T/etc/grub.d/10_linux || { say "WARNING: Linu
 # no unlock. GRUB only chooses between it and Windows. plangos-uki is run again after every update.
 cp /hd-media/crypt/plangos-uki $T/usr/local/sbin/plangos-uki
 chmod 755 $T/usr/local/sbin/plangos-uki
+# nothing rebuilt plangos.efi after a kernel/initrd update before this: GRUB kept booting the old image. Two hooks:
+# the kernel's own postinst/postrm (a kernel package installed, reinstalled or removed), and a /boot watcher for
+# everything else that can rewrite the initrd with no kernel package involved (a dracut, systemd or cryptsetup
+# update). Both just call plangos-uki, which never touches the image already in place until the new one is built.
+cp /hd-media/crypt/plangos-uki-hook $T/usr/local/sbin/plangos-uki-hook
+chmod 755 $T/usr/local/sbin/plangos-uki-hook
+mkdir -p $T/etc/kernel/postinst.d $T/etc/kernel/postrm.d
+cp /hd-media/crypt/plangos-uki-hook $T/etc/kernel/postinst.d/zz-plangos-uki
+cp /hd-media/crypt/plangos-uki-hook $T/etc/kernel/postrm.d/zz-plangos-uki
+chmod 755 $T/etc/kernel/postinst.d/zz-plangos-uki $T/etc/kernel/postrm.d/zz-plangos-uki
+cp /hd-media/crypt/plangos-uki.path /hd-media/crypt/plangos-uki.service $T/etc/systemd/system/
+chmod 644 $T/etc/systemd/system/plangos-uki.path $T/etc/systemd/system/plangos-uki.service
+in-target systemctl enable plangos-uki.path || say "WARNING: plangos-uki.path could not be enabled: an initrd-only update would not get a new signed image"
 if in-target /usr/local/sbin/plangos-uki && [ -f $T/boot/efi/EFI/Linux/plangos.efi ]; then
     cat > $T/etc/grub.d/10_plangos_uki <<'EOF'
 #!/bin/sh
@@ -943,7 +959,8 @@ if ($AnswersOnly) {
     $maxLinuxGB = [int][math]::Floor(($free - ([int64]$KeepFreeGB * 1GB) - 2GB) / 1GB)
     Write-Host ("`n{0}: has {1:N1} GB free. Keeping {2} GB free in Windows, Linux could get at most {3} GB (an estimate; the real run asks Windows how far it can shrink)." -f $SourceDrive, ($free / 1GB), $KeepFreeGB, [math]::Max(0, $maxLinuxGB))
 } else {
-foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png', 'crypt\plangos-boot.sh', 'crypt\plangos-boot.service', 'crypt\module-setup.sh', 'crypt\plangos-dracut.conf', 'crypt\plangos-uki', 'plang.tar.gz') {
+foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png', 'crypt\plangos-boot.sh', 'crypt\plangos-boot.service', 'crypt\module-setup.sh', 'crypt\plangos-dracut.conf', 'crypt\plangos-uki', 'crypt\plangos-uki-hook',
+    'crypt\plangos-uki.path', 'crypt\plangos-uki.service', 'plang.tar.gz') {
     if (-not (Test-Path (Join-Path $Payload $f))) { throw "Payload incomplete: missing $f in $Payload (run build-payload.sh)" }
 }
 if ((Get-Item (Join-Path $Payload 'debian.iso')).Length -ge 4GB) { throw 'ISO >= 4GB: does not fit on FAT32.' }
@@ -1106,7 +1123,11 @@ $kargs = @()
 try { foreach ($c in (Get-HardwareReport).controllers) { if ($c.pciId -and $kernelFixes.ContainsKey($c.pciId.ToLower())) { $kargs += $kernelFixes[$c.pciId.ToLower()] } } } catch { }
 $kargs = ($kargs | Sort-Object -Unique) -join ' '
 if ($kargs) { Write-Host "This hardware needs: $kargs" }
-$late = Fill $late @{ SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar; ROTATE = "$turn"; KARGS = $kargs }
+# the radio rules of the country the machine is in: Windows' "Country or region" (not the display language's country)
+$wifiCountry = try { (Get-ItemProperty 'HKCU:\Control Panel\International\Geo' -ErrorAction Stop).Name } catch { $null }
+if ("$wifiCountry" -notmatch '^[A-Za-z]{2}$') { $wifiCountry = $country }
+$wifiCountry = $wifiCountry.ToUpper()
+$late = Fill $late @{ SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar; ROTATE = "$turn"; KARGS = $kargs; WIFICOUNTRY = $wifiCountry }
 $grub = Fill $TplGrub @{ HOST = $hostName; XKB = $xkb; KARGS = $kargs }   # the installer asks for these before it reads the preseed
 
 function Write-Generated([string]$root) {
