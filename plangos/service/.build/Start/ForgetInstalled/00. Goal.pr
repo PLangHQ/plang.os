@@ -1,0 +1,70 @@
+{
+  "GoalName": "ForgetInstalled",
+  "Comment": null,
+  "GoalSteps": [
+    {
+      "Text": "[terminal] run 'nmcli', parameters [\"connection\", \"delete\", \"id\", \"wifi\"], on error ignore",
+      "Comment": null,
+      "ModuleType": "PLang.Modules.TerminalModule",
+      "Name": "terminal_run_nmcli_parameters_connection",
+      "Description": "[terminal] run 'nmcli', parameters [\"connection\", \"delete\", \"id\", \"wifi\"], on error ignore",
+      "PrFileName": "01. terminal_run_nmcli_parameters_connection.pr",
+      "RelativePrPath": ".build/Start/ForgetInstalled/01. terminal_run_nmcli_parameters_connection.pr",
+      "InstructionHash": null,
+      "Indent": 0,
+      "Execute": true,
+      "RunOnce": false,
+      "Confidence": null,
+      "Inconsistency": null,
+      "Generated": "2026-12-07T17:38:43.3954279+00:00",
+      "WaitForExecution": true,
+      "LoggerLevel": null,
+      "ErrorHandlers": [
+        {
+          "IgnoreError": true,
+          "Message": null,
+          "StatusCode": null,
+          "Key": "*",
+          "GoalToCall": null,
+          "RetryHandler": null,
+          "RunRetryBeforeCallingGoalToCall": false
+        }
+      ],
+      "Retry": false,
+      "RetryCount": 1,
+      "CacheHandler": null,
+      "CancellationHandler": null,
+      "Number": 0,
+      "LineNumber": 46,
+      "EventBinding": null,
+      "IsEvent": false,
+      "Hash": "3f59fadc730af3707b5279d6b09bf8438dfb0a63f1199e25e276382a1345582d",
+      "BuilderVersion": null,
+      "RelativeGoalPath": "/Start.goal",
+      "UserIntent": null
+    }
+  ],
+  "SubGoals": [],
+  "Description": "Removes the specified Wi-Fi connection from the system's network manager.",
+  "Visibility": 0,
+  "GoalFileName": "Start.goal",
+  "PrFileName": "00. Goal.pr",
+  "RelativeGoalPath": "/Start.goal",
+  "CurrentPath": null,
+  "RelativeGoalFolderPath": "/",
+  "RelativePrPath": ".build/Start/ForgetInstalled/00. Goal.pr",
+  "RelativePrFolderPath": ".build/Start/ForgetInstalled",
+  "RelativeAppStartupFolderPath": null,
+  "BuilderVersion": "0.1.19.201",
+  "GoalInfo": null,
+  "Injections": [],
+  "Signature": null,
+  "Hash": "50b3964bf82bdbdc164e9e8a58cfde7fdb8fb7bc973fda6c18bf5460a0bba811",
+  "IncomingVariablesRequired": {
+    "wifi": "The identifier of the Wi-Fi connection to be deleted."
+  },
+  "DataSourceName": null,
+  "IsSetup": false,
+  "IsEvent": false,
+  "Event": null
+}

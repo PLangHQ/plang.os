@@ -34,11 +34,20 @@ NoNetworks
 - set %networks.output% = ""
 
 Connect
-/ the password goes to nmcli on its standard input: it is not on a command line where it could be read
+/ a saved connection for this network would be used instead of the password just typed: remove it first. It is the one
+/ named after the network, or the installer's "wifi" when that is for the same network. There is no network now, so
+/ nothing that works is lost. The password goes to nmcli on its standard input, not on a command line.
+- [terminal] run 'nmcli', parameters ["-g", "802-11-wireless.ssid", "connection", "show", "id", "wifi"], write to %saved%, on error ignore
+- if %saved.output% == %choice.ssid% then call goal ForgetInstalled
+- [terminal] run 'nmcli', parameters ["connection", "delete", "id", "%choice.ssid%"], on error ignore
 - [terminal] run 'nmcli', parameters ["--ask", "--wait", "30", "device", "wifi", "connect", "%choice.ssid%"], input: "%choice.password%", write to %connected%, on error call NotConnected
 
+ForgetInstalled
+- [terminal] run 'nmcli', parameters ["connection", "delete", "id", "wifi"], on error ignore
+
 NotConnected
-- set %wifiError% = "Could not connect to %choice.ssid%. Check the password."
+/ what nmcli said, not a guess
+- set %wifiError% = "Could not connect to %choice.ssid%. %!error.Message%"
 
 ScreenEnded
 / no screen, nothing to ask on: end, and let systemd start the service (and the screen) again

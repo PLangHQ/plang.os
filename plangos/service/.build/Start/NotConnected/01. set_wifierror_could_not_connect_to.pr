@@ -1,0 +1,114 @@
+{
+  "Text": "set %wifiError% = \"Could not connect to %choice.ssid%. %!error.Message%\"",
+  "ModuleType": "PLang.Modules.VariableModule",
+  "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
+  "Function": {
+    "Reasoning": "The user wants to set the variable %wifiError% to a specific text string that includes other variables (%choice.ssid% and %!error.Message%) embedded within it. This matches the SetStringVariable function which sets a variable to a text value with embedded variables.",
+    "Name": "SetStringVariable",
+    "Parameters": [
+      {
+        "Type": "System.String",
+        "Name": "key",
+        "Value": "%wifiError%"
+      },
+      {
+        "Type": "System.String",
+        "Name": "value",
+        "Value": "Could not connect to %choice.ssid%. %!error.Message%"
+      },
+      {
+        "Type": "System.Boolean",
+        "Name": "urlDecode",
+        "Value": false
+      },
+      {
+        "Type": "System.Boolean",
+        "Name": "htmlDecode",
+        "Value": false
+      },
+      {
+        "Type": "System.Boolean",
+        "Name": "doNotLoadVariablesInValue",
+        "Value": false
+      }
+    ],
+    "ReturnValues": null
+  },
+  "Properties": {
+    "Parameters": {
+      "key": {
+        "Name": "key",
+        "FullTypeName": "System.String"
+      },
+      "value": {
+        "Name": "value",
+        "FullTypeName": "System.String"
+      },
+      "urlDecode": {
+        "Name": "urlDecode",
+        "FullTypeName": "System.Boolean"
+      },
+      "htmlDecode": {
+        "Name": "htmlDecode",
+        "FullTypeName": "System.Boolean"
+      },
+      "doNotLoadVariablesInValue": {
+        "Name": "doNotLoadVariablesInValue",
+        "FullTypeName": "System.Boolean"
+      }
+    },
+    "ReturnValues": {}
+  },
+  "BuilderVersion": "0.1.19.201",
+  "Hash": null,
+  "SignedMessage": null,
+  "LlmRequest": [
+    {
+      "temperature": 0.0,
+      "top_p": 0.0,
+      "frequencyPenalty": 0.0,
+      "presencePenalty": 0.0,
+      "maxLength": 4000,
+      "llmResponseType": "json",
+      "scheme": "{\"Reasoning\" : System.String, \"Name\" : System.String, \"Parameters\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+Parameter] = null, \"ReturnValues\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+ReturnValue] = null}\n\nAdditional information about objects:\nPLang.Modules.BaseBuilder+Parameter : {\"Type\" : System.String, \"Name\" : System.String, \"Value\" : System.Object}\nPLang.Modules.BaseBuilder+ReturnValue : {\"Type\" : System.String, \"VariableName\" : System.String}",
+      "model": "gpt-4.1-mini",
+      "promptMessage": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "User is writing code in plang programming language.\n\nYour job is: \n1. Parse and understand user intent\n2. Map the intent to one of C# function provided to you\n3. Return a valid JSON\n\n## Rules\n%variable% in plang is defined with starting and ending percentage sign (%)\n%variable% MUST be wrapped in quotes(\") in json response, e.g. { \"name\":\"%name%\" }\nleave %variable% as is and do not change text to a variable\nnull is used to represent no value, e.g. { \"name\": null }\nVariables MUST not be changed, they can include dot(.) and parentheses()\nKeep \\n, \\r, \\t that are submitted to you for string variables\nParameters that is type System.String MUST be without escaping quotes. See <Example>\nThe quotes around a value in the step are delimiters, they say where the value starts and ends, and they are NEVER part of the value. A System.String parameter's Value is what is between them, so `add route \"/admin/crm/vendor/%id%(number)\"` has Value \"/admin/crm/vendor/%id%(number)\" and never \"\\\"/admin/crm/vendor/%id%(number)\\\"\". A Value that begins and ends with a quote character is wrong unless the step itself wrote two sets of quotes\nA quoted text is COPIED out of the step, character for character, only the wrapping quotes are dropped. Do not retype it from memory and do not write your own version of it: read the characters in the step and reproduce them exactly. Never reword, never translate, never change a capital letter to a small one, never drop a prefix such as \"Error: \", and never drop or alter a letter. This matters most for text that is not English, e.g. Icelandic `raunveruleg` is not `raunverleg` and `Prófið` is not `prófið`: a single changed letter is a wrong answer. It is the text the app shows, not a description of it\nError handling is process by another step, if you see 'on error...' you can ignore it\nIf there is some api key, settings, config replace it with %Settings.NameOfApiKey% \n- NameOfApiKey should named in relation to what is happening if change is needed\nDictionary<T1, T2> is written as {\"name of the entry\": its value, ... }. A dictionary parameter given a %variable% and no name takes the variable's own name, without the percent signs, as the name of the entry, e.g. %userId% => {\"userId\": \"%userId%\"}, and NOT {\"key\": \"userId\", \"value\": \"%userId%\"}, which is a dictionary of two entries called key and value\nVariable with ToString with date/time formatting, assume it is System.DateTime, e.g. %updated.ToString(\"yyyy-MM-dd\")% then type of %updated% is System.DateTime \nList, ReadOnlyList are array of the object => e.g. user defines single property for List, return it as array\nWhen you see t%variable% or t\"this is text\", set the Type to Plang.TString. This is for translation\n<Example>\nget url \"http://example.org\" => Value: \"http://example.org\"\nwrite out 'Hello world' => Value: \"Hello world\"\n<Example>\n\n## JSON scheme information\nReasoning: A brief description of the reasoning behind the selection of the function and parameters based on the user's intent. This property provides context for why a particular function was chosen and how it aligns with the user intent.\nName: Name of the function to use from list of functions, if no function matches set as \"N/A\"\nParameters: List of parameters that are needed according to the user intent.\n- Type: the object type in c#\n- Name: name of the variable\n- Value: \"%variable%\", hardcode string that should be used, null, or json array/object\nReturnValue rules\n- Only if the function returns a value AND if user defines %variable% to write into, e.g. ' write into %data%' or 'into %result%', or simliar intent to write return value into variable\n- If no %variable% is defined then set as null.\n- The variable the step writes its result into goes here and nowhere else. It is never also the value of a parameter, not even one whose name mentions a variable or an output. A step that names a variable to write into and leaves ReturnValues null has thrown the result away."
+            },
+            {
+              "type": "text",
+              "text": "You MUST respond in JSON, scheme:\r\n {\"Reasoning\" : System.String, \"Name\" : System.String, \"Parameters\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+Parameter] = null, \"ReturnValues\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+ReturnValue] = null}  Additional information about objects: PLang.Modules.BaseBuilder+Parameter : {\"Type\" : System.String, \"Name\" : System.String, \"Value\" : System.Object} PLang.Modules.BaseBuilder+ReturnValue : {\"Type\" : System.String, \"VariableName\" : System.String}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "## functions available starts ##\n{\"Description\":\"Set, Get & Return variable(s). Load and store %variable%s so their value is kept between runs: a step that starts with `load %x%` or `store %x%` (save, persist) names a %variable%, never a table, and belongs here even when it names a datasource, e.g. `store %round%, ds: \\\"data\\\"`. Set(NOT if statement) on variable includes condition such as empty or null, and a fallback written as `, default is X`, `, or X if empty` or `?? X`. A step that starts with `set %variable% =` belongs here, never to the database module, even when the word default appears. Saving a %Settings.X% belongs here too, also for the whole machine: `set machine setting %Settings.ApiKey% = %key%` is never the environment module.A step that sets something that is not written as a %variable% is not a variable step: `set debug mode = false`, `set debug mode on` and `remove debug mode` switch the app's debug mode and belong to the environment module, `set culture to is-IS` too. Bind onCreate, onChange, onRemove events to variable. Trim variable for llm. Use this module on `- return %variable`. Modify datetime (%now%, etc.)\",\"ExampleInformation\":\"Examples with methods first define an example plang code and then(=>) how it is mapped to parameters\",\"Methods\":[{\"Description\":\"Set one variable to a text value written in single/double quotes in the step, e.g. set %name% = \\\"John\\\". The wrapping quotes are not part of the value. A quoted text with %variables% written inside it is still a quoted text and belongs here, e.g. set %target% = \\\"/%path%\\\" or set %msg% = \\\"Halló %name%\\\": the variables are replaced with their values inside the text, and the wrapping quotes are still dropped. Only a value that is not wrapped in quotes at all, a bare %variable%, an object or json, belongs to SetVariable or SetJsonObjectVariable\",\"MethodName\":\"SetStringVariable\",\"Parameters\":[{\"Type\":\"System.String\",\"Name\":\"key\",\"Description\":\"The variable being set: the name on the LEFT of the =, e.g. target in `set %target% = \\\"/%path%\\\"`. Never the value on the right\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"value\",\"Description\":\"What the variable is set to: everything on the RIGHT of the =, with the wrapping quotes dropped, e.g. /%path% in `set %target% = \\\"/%path%\\\"`\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"urlDecode\",\"DefaultValue\":false,\"Description\":\"true only when the step says the value is url encoded and should be decoded. false is the normal case\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"htmlDecode\",\"DefaultValue\":false,\"Description\":\"true only when the step says the value is html encoded and should be decoded. false is the normal case\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"doNotLoadVariablesInValue\",\"DefaultValue\":false,\"Description\":\"true only when the step asks for a %variable% written in the value to be kept as literal text instead of being replaced with its value. false is the normal case\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"defaultValue\",\"Description\":\"A fallback, used only when the step itself states one, e.g. `set %x% = %y%, default is 10` or `%y% ?? 10`. When the step just assigns a value, this stays unset: the value belongs to the value parameter, not here\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"sensitive\",\"DefaultValue\":false,\"Description\":\"true only when the step says `as sensitive`, e.g. `set %token% = \\\"Bearer %t%\\\" as sensitive`: the value is never shown in an error, the log or an llm request. false is the normal case\",\"IsRequired\":false}],\"ReturnRequired\":false}],\"SupportingObjects\":[{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"goalName\",\"Description\":\"Name of goal and parameters that is called, e.g. in condition, loops, run goal. Keep Name as user defines it with path\",\"TypeProperties\":[{\"Type\":\"System.String\",\"Name\":\"Name\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"Parameters\",\"Description\":\"The named values handed to the goal being called, and only those: they are what the step writes for that call, e.g. `call goal Chat id=%chatId%` passes id. Each entry's name is written to the LEFT of the = and its value to the RIGHT, so `call goal SignIn next=\\\"/admin/Overview\\\"` is {\\\"next\\\": \\\"/admin/Overview\\\"}: the wrapping quotes are dropped, and the value is never the name written back as %next%. Empty whenever the step names the goal and nothing else, e.g. `on tool call, call ToolUsed`. A variable the step uses for its own work is not passed on just by being in the step\",\"IsRequired\":true}],\"IsRequired\":false},{\"Type\":\"PLang.Modules.ConditionalModule.ConditionEvaluator+SimpleCondition\",\"Name\":\"simpleCondition\",\"Description\":\"One test. Shape:\\n{\\\"Kind\\\":\\\"Simple\\\",\\\"LeftValue\\\":\\\"%age%\\\",\\\"Operator\\\":\\\">=\\\",\\\"RightValue\\\":18,\\\"IsNot\\\":false}\\nOperator: ==|!=|<|>|<=|>=|in|notIn|isEmpty|isNotEmpty|contains|notContains|startswith|notStartswith|endswith|notEndswith|indexOf|matches|notMatches.\\nmatches tests LeftValue against the regular expression in RightValue, written exactly as the step gives it:\\n  `%code% matches regex \\\"^[0-9]{4}$\\\"`          => Operator matches, RightValue \\\"^[0-9]{4}$\\\"\\n  `%code% does not match regex \\\"^[0-9]{4}$\\\"`   => Operator notMatches\\ncontains looks for the text itself and never reads it as a regular expression.\\nEquality is `==` (never a single `=`), not-equal is `!=`: `%count% is 0` => Operator ==.\\nA test written in the negative takes the negative operator, and IsNot stays false:\\n  `%city% is empty`               => Operator isEmpty\\n  `%city% is not empty`           => Operator isNotEmpty\\n  `%city% contains \\\"x\\\"`           => Operator contains\\n  `%city% does not contain \\\"x\\\"`   => Operator notContains\\n  `%city% does not start with \\\"x\\\"`=> Operator notStartswith\\nIsNot exists for a negation the operators cannot express and is false otherwise. Never write a positive operator for a test the step writes in the negative: that is the opposite step, and it runs without anything noticing.\\nA Simple NEVER has Logic or Conditions: a step joining two tests is a Compound.\",\"TypeProperties\":[{\"Type\":\"PLang.Modules.ConditionalModule.ConditionEvaluator+ConditionKind\",\"Name\":\"Kind\",\"AvailableValues\":\"Simple|Compound\",\"IsRequired\":true},{\"Type\":\"System.Object\",\"Name\":\"LeftValue\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"Operator\",\"IsRequired\":false},{\"Type\":\"System.Object\",\"Name\":\"RightValue\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"Logic\",\"IsRequired\":false},{\"Type\":\"System.Collections.Generic.IReadOnlyList`1[PLang.Modules.ConditionalModule.ConditionEvaluator+Condition]\",\"Name\":\"Conditions\",\"Description\":\"One test. Shape:\\n{\\\"Kind\\\":\\\"Simple\\\",\\\"LeftValue\\\":\\\"%age%\\\",\\\"Operator\\\":\\\">=\\\",\\\"RightValue\\\":18,\\\"IsNot\\\":false}\\nOperator: ==|!=|<|>|<=|>=|in|notIn|isEmpty|isNotEmpty|contains|notContains|startswith|notStartswith|endswith|notEndswith|indexOf|matches|notMatches.\\nmatches tests LeftValue against the regular expression in RightValue, written exactly as the step gives it:\\n  `%code% matches regex \\\"^[0-9]{4}$\\\"`          => Operator matches, RightValue \\\"^[0-9]{4}$\\\"\\n  `%code% does not match regex \\\"^[0-9]{4}$\\\"`   => Operator notMatches\\ncontains looks for the text itself and never reads it as a regular expression.\\nEquality is `==` (never a single `=`), not-equal is `!=`: `%count% is 0` => Operator ==.\\nA test written in the negative takes the negative operator, and IsNot stays false:\\n  `%city% is empty`               => Operator isEmpty\\n  `%city% is not empty`           => Operator isNotEmpty\\n  `%city% contains \\\"x\\\"`           => Operator contains\\n  `%city% does not contain \\\"x\\\"`   => Operator notContains\\n  `%city% does not start with \\\"x\\\"`=> Operator notStartswith\\nIsNot exists for a negation the operators cannot express and is false otherwise. Never write a positive operator for a test the step writes in the negative: that is the opposite step, and it runs without anything noticing.\\nA Simple NEVER has Logic or Conditions: a step joining two tests is a Compound.\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"IsNot\",\"IsRequired\":true}],\"IsRequired\":false},{\"Type\":\"System.Collections.Generic.List`1[PLang.Modules.VariableModule.Program+VariableIfEmpty]\",\"Name\":\"variables\",\"Description\":\"Type should be c# object type, e.g. System.String, System.DateTime, etc. When undefined, set to System.Object\",\"TypeProperties\":[{\"Type\":\"System.String\",\"Name\":\"Name\",\"IsRequired\":true},{\"Type\":\"System.Object\",\"Name\":\"FirstValue\",\"IsRequired\":true},{\"Type\":\"System.Object\",\"Name\":\"ValueIfFirstIsEmpty\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"Type\",\"IsRequired\":true}],\"IsRequired\":false},{\"Type\":\"PLang.Modules.VariableModule.Program+ModifyDateTimeParameters\",\"Name\":\"p\",\"Description\":\"Applies one or more modifications to a DateTime.\",\"TypeProperties\":[{\"Type\":\"System.DateTime\",\"Name\":\"DateTime\",\"IsRequired\":true},{\"Type\":\"PLang.Modules.VariableModule.Program+ModifyDateTimeOperation[]\",\"Name\":\"Operations\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"Format\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"CultureInfo\",\"IsRequired\":false}],\"IsRequired\":false}]}\n## functions available ends ##\n## defined variables ##\nwifiError (type:System.Object), choice.ssid (type:System.Object), !error.Message (type:System.Object), \n## defined variables ##"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "set %wifiError% = \"Could not connect to %choice.ssid%. %!error.Message%\""
+            }
+          ]
+        }
+      ],
+      "type": "PLang.Modules.VariableModule.Builder",
+      "caching": true,
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to set the variable %wifiError% to a specific text string that includes other variables (%choice.ssid% and %!error.Message%) embedded within it. This matches the SetStringVariable function which sets a variable to a text value with embedded variables.\",\n  \"Name\": \"SetStringVariable\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"key\",\n      \"Value\": \"%wifiError%\"\n    },\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"value\",\n      \"Value\": \"Could not connect to %choice.ssid%. %!error.Message%\"\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"urlDecode\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"htmlDecode\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"doNotLoadVariablesInValue\",\n      \"Value\": false\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "Tools": null
+    }
+  ]
+}

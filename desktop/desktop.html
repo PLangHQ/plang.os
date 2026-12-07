@@ -144,7 +144,8 @@
   // resolves with {ssid, password}; {ssid: ""} = look again (nothing chosen for a while, e.g. a cable may be in now)
   function wifi(list, problem) {
     const found = networks(text(list));
-    $('problem').textContent = text(problem); $('problem').hidden = !$('problem').textContent;
+    // of a failed command only what the program itself said ("Error: …"), not the command line and exit code
+    $('problem').textContent = text(problem).replace(/Command: [\s\S]*?(?=Error:)/, ''); $('problem').hidden = !$('problem').textContent;
     $('admin').hidden = true; $('login').hidden = true; $('networks').hidden = false; show('wifi');
     $('wifititle').textContent = found.length ? 'Choose a Wi-Fi network' : 'No network. Plug in a cable, or wait for Wi-Fi.';
     return new Promise(done => {
