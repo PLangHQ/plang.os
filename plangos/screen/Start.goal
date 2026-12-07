@@ -1,0 +1,33 @@
+Start
+/ plangOS's screen (inside cage): plang runs the system's Chromium itself: full screen, one local page, drawn by the
+/ CPU. Nothing is downloaded. The service that started the screen calls the goals below over standard input and output.
+/ (The entry goal is Start on purpose: on 0.1.19.200 a stdio call into an app started with another goal is declined
+/ with "Calling goal is null".)
+- navigate to url "file:///usr/local/share/plangos/desktop.html" (method NavigateToUrl, url is required), headless: false, kioskMode: true, profileName: "/.db/kiosk", use browser "//usr/bin/chromium", argumentOptions: {"--ozone-platform": "wayland", "--disable-gpu": "", "--no-first-run": "", "--noerrdialogs": ""}, close after idle minutes: 70000
+- [terminal] start listening on stdio, on incoming call Allow
+
+Allow
+/ only the parent (the service) can call over stdio, and its calls are signed
+- set %caller% = %request.goal%
+
+Pair
+/ no admin yet: this machine's address, as a QR code with the puffin in it
+- generate svg qr code from %address%, error correction level H, write to %qr%
+- run javascript "showPair('%qr.DataUri%', '%address%')" in the browser
+
+Ask
+/ someone connected: show their picture and wait for Yes or No
+- [image] create identicon from %identity%, size 400, write to %picture%
+- [crypto] convert %picture% to base64, write to %face%
+- run javascript "ask('%face%', '%identity%')" in the browser, write to %answer%
+- return %answer%
+
+Paired
+- [image] create identicon from %identity%, size 200, write to %picture%
+- [crypto] convert %picture% to base64, write to %face%
+- run javascript "showPaired('%face%')" in the browser
+- call goal WaitForRevoke, don't wait
+
+WaitForRevoke
+- run javascript "waitForRevoke()" in the browser, write to %revoke%
+- [terminal] call goal Revoke in parent

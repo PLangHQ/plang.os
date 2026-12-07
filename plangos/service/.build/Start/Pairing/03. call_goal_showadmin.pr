@@ -1,0 +1,145 @@
+{
+  "Text": "call goal ShowAdmin",
+  "ModuleType": "PLang.Modules.CallGoalModule",
+  "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
+  "Function": {
+    "Reasoning": "The user wants to call a goal named ShowAdmin without any parameters. The RunGoal function is appropriate for calling goals by name.",
+    "Name": "RunGoal",
+    "Parameters": [
+      {
+        "Type": "PLang.Models.GoalToCallInfo",
+        "Name": "goalInfo",
+        "Value": {
+          "Path": ".build/Start/ShowAdmin/00. Goal.pr",
+          "Name": "ShowAdmin",
+          "Parameters": {}
+        }
+      },
+      {
+        "Type": "System.Boolean",
+        "Name": "waitForExecution",
+        "Value": true
+      },
+      {
+        "Type": "System.Int32",
+        "Name": "delayWhenNotWaitingInMilliseconds",
+        "Value": 50
+      },
+      {
+        "Type": "System.UInt32",
+        "Name": "waitForXMillisecondsBeforeRunningGoal",
+        "Value": 0
+      },
+      {
+        "Type": "System.Boolean",
+        "Name": "keepMemoryStackOnAsync",
+        "Value": false
+      },
+      {
+        "Type": "System.Boolean",
+        "Name": "isolated",
+        "Value": false
+      },
+      {
+        "Type": "System.Boolean",
+        "Name": "disableSystemGoals",
+        "Value": false
+      },
+      {
+        "Type": "System.Boolean",
+        "Name": "onlyExplicitReturn",
+        "Value": false
+      }
+    ],
+    "ReturnValues": null
+  },
+  "Properties": {
+    "Parameters": {
+      "goalInfo": {
+        "Name": "goalInfo",
+        "FullTypeName": "PLang.Models.GoalToCallInfo"
+      },
+      "waitForExecution": {
+        "Name": "waitForExecution",
+        "FullTypeName": "System.Boolean"
+      },
+      "delayWhenNotWaitingInMilliseconds": {
+        "Name": "delayWhenNotWaitingInMilliseconds",
+        "FullTypeName": "System.Int32"
+      },
+      "waitForXMillisecondsBeforeRunningGoal": {
+        "Name": "waitForXMillisecondsBeforeRunningGoal",
+        "FullTypeName": "System.UInt32"
+      },
+      "keepMemoryStackOnAsync": {
+        "Name": "keepMemoryStackOnAsync",
+        "FullTypeName": "System.Boolean"
+      },
+      "isolated": {
+        "Name": "isolated",
+        "FullTypeName": "System.Boolean"
+      },
+      "disableSystemGoals": {
+        "Name": "disableSystemGoals",
+        "FullTypeName": "System.Boolean"
+      },
+      "onlyExplicitReturn": {
+        "Name": "onlyExplicitReturn",
+        "FullTypeName": "System.Boolean"
+      }
+    },
+    "ReturnValues": {}
+  },
+  "BuilderVersion": "0.1.19.200",
+  "Hash": null,
+  "SignedMessage": null,
+  "LlmRequest": [
+    {
+      "temperature": 0.0,
+      "top_p": 0.0,
+      "frequencyPenalty": 0.0,
+      "presencePenalty": 0.0,
+      "maxLength": 4000,
+      "llmResponseType": "json",
+      "scheme": "{\"Reasoning\" : System.String, \"Name\" : System.String, \"Parameters\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+Parameter] = null, \"ReturnValues\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+ReturnValue] = null}\n\nAdditional information about objects:\nPLang.Modules.BaseBuilder+Parameter : {\"Type\" : System.String, \"Name\" : System.String, \"Value\" : System.Object}\nPLang.Modules.BaseBuilder+ReturnValue : {\"Type\" : System.String, \"VariableName\" : System.String}",
+      "model": "gpt-4.1-mini",
+      "promptMessage": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "User is writing code in plang programming language.\n\nYour job is: \n1. Parse and understand user intent\n2. Map the intent to one of C# function provided to you\n3. Return a valid JSON\n\n## Rules\n%variable% in plang is defined with starting and ending percentage sign (%)\n%variable% MUST be wrapped in quotes(\") in json response, e.g. { \"name\":\"%name%\" }\nleave %variable% as is and do not change text to a variable\nnull is used to represent no value, e.g. { \"name\": null }\nVariables MUST not be changed, they can include dot(.) and parentheses()\nKeep \\n, \\r, \\t that are submitted to you for string variables\nParameters that is type System.String MUST be without escaping quotes. See <Example>\nThe quotes around a value in the step are delimiters, they say where the value starts and ends, and they are NEVER part of the value. A System.String parameter's Value is what is between them, so `add route \"/admin/crm/vendor/%id%(number)\"` has Value \"/admin/crm/vendor/%id%(number)\" and never \"\\\"/admin/crm/vendor/%id%(number)\\\"\". A Value that begins and ends with a quote character is wrong unless the step itself wrote two sets of quotes\nA quoted text is COPIED out of the step, character for character, only the wrapping quotes are dropped. Do not retype it from memory and do not write your own version of it: read the characters in the step and reproduce them exactly. Never reword, never translate, never change a capital letter to a small one, never drop a prefix such as \"Error: \", and never drop or alter a letter. This matters most for text that is not English, e.g. Icelandic `raunveruleg` is not `raunverleg` and `Prófið` is not `prófið`: a single changed letter is a wrong answer. It is the text the app shows, not a description of it\nError handling is process by another step, if you see 'on error...' you can ignore it\nIf there is some api key, settings, config replace it with %Settings.NameOfApiKey% \n- NameOfApiKey should named in relation to what is happening if change is needed\nDictionary<T1, T2> is written as {\"name of the entry\": its value, ... }. A dictionary parameter given a %variable% and no name takes the variable's own name, without the percent signs, as the name of the entry, e.g. %userId% => {\"userId\": \"%userId%\"}, and NOT {\"key\": \"userId\", \"value\": \"%userId%\"}, which is a dictionary of two entries called key and value\nVariable with ToString with date/time formatting, assume it is System.DateTime, e.g. %updated.ToString(\"yyyy-MM-dd\")% then type of %updated% is System.DateTime \nList, ReadOnlyList are array of the object => e.g. user defines single property for List, return it as array\nWhen you see t%variable% or t\"this is text\", set the Type to Plang.TString. This is for translation\n<Example>\nget url \"http://example.org\" => Value: \"http://example.org\"\nwrite out 'Hello world' => Value: \"Hello world\"\n<Example>\n\n## JSON scheme information\nReasoning: A brief description of the reasoning behind the selection of the function and parameters based on the user's intent. This property provides context for why a particular function was chosen and how it aligns with the user intent.\nName: Name of the function to use from list of functions, if no function matches set as \"N/A\"\nParameters: List of parameters that are needed according to the user intent.\n- Type: the object type in c#\n- Name: name of the variable\n- Value: \"%variable%\", hardcode string that should be used, null, or json array/object\nReturnValue rules\n- Only if the function returns a value AND if user defines %variable% to write into, e.g. ' write into %data%' or 'into %result%', or simliar intent to write return value into variable\n- If no %variable% is defined then set as null.\n- The variable the step writes its result into goes here and nowhere else. It is never also the value of a parameter, not even one whose name mentions a variable or an output. A step that names a variable to write into and leaves ReturnValues null has thrown the result away.\n\nOnly choose RunApp if user specifically defines it as app\nRespect user intent on path to goal\nGoals/Apps can be dynamically called, e.g. call goal HandleType%type.Name%\n\nUse <examples> to understand user intent\n\n<examples>\ncall goal /Start => function name:RunGoal  goalName:/Start, that is rooted, no parameter.\ncall ../ParseText => function name:RunGoal, goalName: ../ParseText, no parameters\ncall goal HandleType%type.Name% doStuff=1 => function: RunGoal, goalName: \"HandleType%type.Name%\", parameters is doStuff=1\nrun Folder/Search q=%fileName% => function: RunGoal, goalName:Folder/Search,, parameter key is q, and value is %fileName%\nexecute goal EvaluteScore %user%, write to %score% => function: RunGoal, goalName:EvaluteScore, parameter is user=%user%, return value is %score%\nset %data% = ParseDocument(%document%) => function: RunGoal, goalName:ParseDocument, parameter is %document%, %data% is the return value\n%user% = GetUser %id% => function: RunGoal, goalName:GetUser, parameter is %id%, return value is %user%\ncall goal Action%Type% => function: RunGoal, goalName: \"Action%Type%\", parameters is null\n\ncall app Gmail/Search %query% => function name:RunApp, appName:Gmail, goalName:/Search , %query% is key and value in parameters\ncall app /Builder/DbModule %content%, write to %result% => function name:RunApp, appName:Builder, goalName:/DbModule , %query% is key and value in parameters, return value %result%\n<examples>\n\""
+            },
+            {
+              "type": "text",
+              "text": "You MUST respond in JSON, scheme:\r\n {\"Reasoning\" : System.String, \"Name\" : System.String, \"Parameters\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+Parameter] = null, \"ReturnValues\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+ReturnValue] = null}  Additional information about objects: PLang.Modules.BaseBuilder+Parameter : {\"Type\" : System.String, \"Name\" : System.String, \"Value\" : System.Object} PLang.Modules.BaseBuilder+ReturnValue : {\"Type\" : System.String, \"VariableName\" : System.String}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "## functions available starts ##\n{\"Description\":\"Call a Goal, e.g. `call goal Process`, `call Visits`. A step that starts with `call goal X` or `call X` belongs here whatever the goal X is named: `call goal ShowError message=\\\"...\\\"` runs the goal ShowError with the parameter message, it does not throw or show an error itself. Not when the goal is followed by `in %variable%` (also `in %!app.name%`) or `in parent`, as in `call goal Status in %!app.desk%, timeout 20 seconds`: that calls a goal in another app, which is the terminal module (CallGoalInProcess)\",\"ExampleInformation\":\"Examples with methods first define an example plang code and then(=>) how it is mapped to parameters\",\"Methods\":[{\"Description\":\"Call/Runs a goal. If backward slash(\\\\) is used by user, change to forward slash(/)\",\"MethodName\":\"RunGoal\",\"Parameters\":[{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"goalInfo\",\"Description\":\"(see Type information in SupportingObjects)\",\"IsRequired\":true},{\"Type\":\"System.Boolean\",\"Name\":\"waitForExecution\",\"DefaultValue\":true,\"IsRequired\":false},{\"Type\":\"System.Int32\",\"Name\":\"delayWhenNotWaitingInMilliseconds\",\"DefaultValue\":50,\"IsRequired\":false},{\"Type\":\"System.UInt32\",\"Name\":\"waitForXMillisecondsBeforeRunningGoal\",\"DefaultValue\":0,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"keepMemoryStackOnAsync\",\"DefaultValue\":false,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"isolated\",\"DefaultValue\":false,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"disableSystemGoals\",\"DefaultValue\":false,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"onlyExplicitReturn\",\"DefaultValue\":false,\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"System.Object\"},\"ReturnRequired\":false,\"Examples\":[\"call goal Process %name% => GoalToCallInfo.Name=Process, GoalToCallInfo.Parameters={\\\"name\\\":\\\"%name%\\\"}\",\"call goal ShowError message=\\\"Code not found\\\" => GoalToCallInfo.Name=ShowError, GoalToCallInfo.Parameters={\\\"message\\\":\\\"Code not found\\\"}\"]}],\"SupportingObjects\":[{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"goalInfo\",\"Description\":\"Name of goal and parameters that is called, e.g. in condition, loops, run goal. Keep Name as user defines it with path\",\"TypeProperties\":[{\"Type\":\"System.String\",\"Name\":\"Name\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"Parameters\",\"Description\":\"The named values handed to the goal being called, and only those: they are what the step writes for that call, e.g. `call goal Chat id=%chatId%` passes id. Each entry's name is written to the LEFT of the = and its value to the RIGHT, so `call goal SignIn next=\\\"/admin/Overview\\\"` is {\\\"next\\\": \\\"/admin/Overview\\\"}: the wrapping quotes are dropped, and the value is never the name written back as %next%. Empty whenever the step names the goal and nothing else, e.g. `on tool call, call ToolUsed`. A variable the step uses for its own work is not passed on just by being in the step\",\"IsRequired\":true}],\"IsRequired\":false}]}\n## functions available ends ##"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "call goal ShowAdmin"
+            }
+          ]
+        }
+      ],
+      "type": "PLang.Modules.CallGoalModule.Builder",
+      "caching": true,
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to call a goal named ShowAdmin without any parameters. The RunGoal function is appropriate for calling goals by name.\",\n  \"Name\": \"RunGoal\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Models.GoalToCallInfo\",\n      \"Name\": \"goalInfo\",\n      \"Value\": {\n        \"Name\": \"ShowAdmin\",\n        \"Parameters\": {}\n      }\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"waitForExecution\",\n      \"Value\": true\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"delayWhenNotWaitingInMilliseconds\",\n      \"Value\": 50\n    },\n    {\n      \"Type\": \"System.UInt32\",\n      \"Name\": \"waitForXMillisecondsBeforeRunningGoal\",\n      \"Value\": 0\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"keepMemoryStackOnAsync\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"isolated\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"disableSystemGoals\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"onlyExplicitReturn\",\n      \"Value\": false\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "Tools": null
+    }
+  ]
+}

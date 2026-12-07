@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 30,
+      "LineNumber": 31,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "f20308770d398ceafb6ea6c44156ef361bb7b439e6e881fbdf9991cebb4e031a",
+      "Hash": "273e133d38002cc9a99354b24604c1a36f08b2afa0d15872f7420587bd9d35bc",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -45,7 +45,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:04:09.938933+00:00",
       "WaitForExecution": true,
@@ -56,10 +56,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 1,
-      "LineNumber": 31,
+      "LineNumber": 32,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "c3806da49688f00f51e46fb94362267602145badb2784d9ec7e96a907f182c20",
+      "Hash": "fdfed8ff1c4bc62b9559fdf82de1bb63cf70d0b60b6175a2038842061aa0e167",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -80,7 +80,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "686cb77e31afaff7bcd32abe03358ba97179d86b93537427d833ee97c185fde2",
+  "Hash": "936720e6da625cf4c87c3f6695e52a64056235b1cb598b9da7cc538c20ffc992",
   "IncomingVariablesRequired": {
     "Identity": "The identity of the administrator that needs to be saved and signed."
   },

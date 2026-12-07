@@ -6,10 +6,86 @@
 <title>plangOS</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1f27; user-select: none;
-               overscroll-behavior: none; touch-action: manipulation; }
-  img { position: fixed; right: 24px; bottom: 24px; width: 96px; height: 96px; -webkit-user-drag: none; }
+               overscroll-behavior: none; touch-action: manipulation; color: #e8ecf4;
+               font: 18px/1.4 system-ui, "DejaVu Sans", sans-serif; }
+  .corner { position: fixed; right: 24px; bottom: 24px; width: 96px; height: 96px; -webkit-user-drag: none; }
+  .view { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          gap: 2.5vh; text-align: center; padding: 0 24px; }
+  [hidden] { display: none !important; }
+  h1 { margin: 0; font-size: clamp(24px, 5vh, 40px); font-weight: 600; }
+  p { margin: 0; color: #aab3c5; }
+  code { font: 15px/1.5 "DejaVu Sans Mono", monospace; color: #aab3c5; word-break: break-all; max-width: 34em; }
+  .qr { position: relative; width: min(52vh, 70vw); aspect-ratio: 1; background: #fff; border-radius: 16px; padding: 2.5vh; box-sizing: border-box; }
+  .qr > img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  /* the puffin covers under a fifth of the code each way; the code is made with the strongest error correction */
+  .qr > span { position: absolute; left: 50%; top: 50%; width: 19%; aspect-ratio: 1; transform: translate(-50%, -50%);
+               background: #fff; border-radius: 12%; display: flex; align-items: center; justify-content: center; }
+  .qr > span img { width: 88%; height: 88%; }
+  .who { width: min(30vh, 50vw); aspect-ratio: 1; background: #fff; border-radius: 24px; padding: 2vh; box-sizing: border-box; }
+  .answers { display: flex; gap: 6vw; margin-top: 2vh; }
+  button { font: 600 clamp(26px, 5vh, 40px) system-ui, sans-serif; min-width: 7em; padding: 3.5vh 0; border: 0;
+           border-radius: 18px; color: #fff; background: #3a4252; touch-action: manipulation; }
+  button:active { filter: brightness(1.3); }
+  button.yes { background: #1f8a4c; }
+  #admin { position: fixed; left: 24px; bottom: 24px; display: flex; align-items: center; gap: 12px; }
+  #admin img { width: 56px; height: 56px; background: #fff; border-radius: 10px; padding: 4px; }
+  #admin button { font-size: 16px; min-width: 0; padding: 10px 16px; border-radius: 10px; }
 </style>
-<img src="plang.png" alt="plang">
+
+<img class="corner" src="plang.png" alt="plang">
+
+<div class="view" id="pair" hidden>
+  <h1>Connect your admin</h1>
+  <div class="qr"><img id="code" alt="iroh address"><span><img src="plang.png" alt=""></span></div>
+  <p>Scan the code, or connect to this iroh address:</p>
+  <code id="address"></code>
+</div>
+
+<div class="view" id="ask" hidden>
+  <h1>Accept as admin?</h1>
+  <img class="who" id="face" alt="picture of the one connecting">
+  <p>Check that the picture is the one on your own device.<br>The admin has full control of this machine.</p>
+  <code id="identity"></code>
+  <div class="answers">
+    <button id="no">No</button>
+    <button id="yes" class="yes">Yes</button>
+  </div>
+</div>
+
+<div id="admin" hidden>
+  <img id="adminface" alt="admin">
+  <button id="revoke">Remove admin</button>
+</div>
+
 <script>
   addEventListener('contextmenu', e => e.preventDefault());
+  const $ = id => document.getElementById(id);
+  const svg = base64 => 'data:image/svg+xml;base64,' + base64;
+  function show(view) { for (const id of ['pair', 'ask']) $(id).hidden = id !== view; document.querySelector('.corner').hidden = view !== ''; }
+
+  // called by plang (Browser.goal)
+  function showPair(qr, address) { $('code').src = qr; $('address').textContent = address; $('admin').hidden = true; show('pair'); }
+  function showPaired(face) { $('adminface').src = svg(face); $('admin').hidden = false; $('revoke').textContent = 'Remove admin'; show(''); }
+
+  // resolves with "yes" or "no" when a button is pressed; Yes works only after the picture has been on screen a moment,
+  // so a finger already on its way down cannot approve what it has not seen
+  function ask(face, identity) {
+    $('face').src = svg(face); $('identity').textContent = identity; $('admin').hidden = true; show('ask');
+    const shown = Date.now();
+    return new Promise(answer => {
+      $('yes').onclick = () => { if (Date.now() - shown > 1500) answer('yes'); };
+      $('no').onclick = () => answer('no');
+    });
+  }
+
+  // resolves when "Remove admin" has been pressed twice
+  function waitForRevoke() {
+    return new Promise(done => {
+      $('revoke').onclick = () => {
+        if ($('revoke').textContent === 'Press again to remove') done('revoke');
+        else { $('revoke').textContent = 'Press again to remove'; setTimeout(() => $('revoke').textContent = 'Remove admin', 4000); }
+      };
+    });
+  }
 </script>
+</html>

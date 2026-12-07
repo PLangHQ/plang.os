@@ -9,6 +9,7 @@ Start
 - start terminal %screen.command%, parameters %screen.parameters%, working dir %screen.folder%, on incoming call AllowScreen, write to %!app.screen%
 - call goal LoadAdmin
 - if %admin% is empty then call goal ShowAddress
+- if %admin% is not empty then call goal ShowAdmin
 - [iroh] start listening, on incoming call Allow, write to %listener%
 
 ShowAddress
@@ -52,7 +53,11 @@ AskOnScreen
 Pairing
 - call goal SaveAdmin
 - set %admin% = %Identity%
-- [terminal] call goal Paired in %!app.screen%, timeout 60 seconds
+- call goal ShowAdmin
+
+ShowAdmin
+/ the screen shows who the admin is, and a way to remove them
+- [terminal] call goal Paired in %!app.screen%, identity: "%admin%", timeout 60 seconds
 
 NoAnswer
 - set %answer% = "no"

@@ -14,7 +14,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T11:53:23.864058+00:00",
       "WaitForExecution": true,
@@ -25,13 +25,13 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 20,
+      "LineNumber": 21,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "e9a40f624ca56520d389db96df84917385aa97b776090c85c23c1a037eabe684",
+      "Hash": "af2c163c08eeaecbdb495e349389308ea7662a27272908d158997590f53a1f2a",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
-      "UserIntent": "Clear or reset the value of the variable %admin% to an empty string"
+      "UserIntent": null
     },
     {
       "Text": "if file admin.txt exists then call goal ReadAdmin",
@@ -45,7 +45,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T11:53:24.7980614+00:00",
       "WaitForExecution": true,
@@ -56,13 +56,13 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 1,
-      "LineNumber": 21,
+      "LineNumber": 22,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "a8b5ce411299e104f77de4d05442cb11b6a2fef41efe4f29020fb8dd95f85f56",
+      "Hash": "a11ec2e48681fb23cd8fe6e1f954256f9c5f93096de1b9370912ac01bbc8844e",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
-      "UserIntent": "Check if a specific file named admin.txt exists and if so, trigger the execution of a goal called ReadAdmin"
+      "UserIntent": null
     }
   ],
   "SubGoals": [],
@@ -80,7 +80,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "4c395a0840843d3b329468e8b2963a7f2761b53dc7da1c9ca8330e48b451da4d",
+  "Hash": "243f3f1193a171ce86ea4cef8b1d46fdd5399ed27217865d556f3b6fd5648bb4",
   "IncomingVariablesRequired": {
     "%admin%": "This variable is used to store the admin user's information, which is initially set to an empty string."
   },
