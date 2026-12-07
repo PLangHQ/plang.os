@@ -129,31 +129,6 @@ namespace LinStage {
             for (int i = 0; i < n; i++) sb.Append(Itoa64[r[i] & 0x3f]);
             return sb.ToString();
         }
-
-        // WPA/WPA2-PSK: PBKDF2-HMAC-SHA1(passphrase, ssid, 4096, 32) as 64 hex chars.
-        // Hand-rolled because Rfc2898DeriveBytes rejects salts (SSIDs) shorter than 8 bytes.
-        public static string WpaPsk(string pass, string ssid) {
-            byte[] p = Encoding.UTF8.GetBytes(pass);
-            byte[] s = Encoding.UTF8.GetBytes(ssid);
-            byte[] outb = new byte[40];
-            using (HMACSHA1 h = new HMACSHA1(p)) {
-                for (int block = 1; block <= 2; block++) {
-                    byte[] sb = new byte[s.Length + 4];
-                    Buffer.BlockCopy(s, 0, sb, 0, s.Length);
-                    sb[s.Length + 3] = (byte)block;
-                    byte[] u = h.ComputeHash(sb);
-                    byte[] t = (byte[])u.Clone();
-                    for (int i = 1; i < 4096; i++) {
-                        u = h.ComputeHash(u);
-                        for (int j = 0; j < t.Length; j++) t[j] ^= u[j];
-                    }
-                    Buffer.BlockCopy(t, 0, outb, (block - 1) * 20, 20);
-                }
-            }
-            StringBuilder hex = new StringBuilder();
-            for (int i = 0; i < 32; i++) hex.Append(outb[i].ToString("x2"));
-            return hex.ToString();
-        }
     }
 }
 '@
@@ -770,6 +745,7 @@ fi
 in-target update-grub
 
 say "done"
+rm -f /hd-media/late.sh   # it holds the Wi-Fi passphrase and the staging partition is not encrypted
 exit 0
 '@
 
@@ -976,7 +952,6 @@ Get-Content (Join-Path $Payload 'MANIFEST') | ForEach-Object { if ($_ -match '^(
 $suite = $mf['suite']}
 
 if ([LinStage.Crypto]::Sha512Crypt('Hello world!', 'saltstring') -ne '$6$saltstring$svn8UoSVapNtMuq1ukKS4tPQd8iKwSMHWjl/O817G3uBnIFNjnQJuesI68u4OTLiBFdcbYEdFCoEOfaS35inz1') { throw 'sha512-crypt self-test FAILED; refusing to continue.' }
-if ([LinStage.Crypto]::WpaPsk('password', 'IEEE') -ne 'f42c6fc52df0ebef9ebb4b90b38a5f902e83fe1b135a70e23aed762e9710a12e') { throw 'WPA PSK self-test FAILED; refusing to continue.' }
 
 # ---- preflight
 if (-not $AnswersOnly) {
@@ -1071,7 +1046,9 @@ if ($ssid -and $wifi.Key -ne '') {          # '' = an open network: no key
         if ($null -eq $wp) { $wp = Read-Secret "WiFi passphrase for '$ssid' (Windows did not give it; - = no WiFi)" }
         if ($wp -eq '-' -or $wp -eq '') { $ssid = ''; break }
         if ($wp -match '^[0-9a-fA-F]{64}$') { $psk = $wp.ToLower(); break }
-        if ($wp.Length -ge 8 -and $wp.Length -le 63) { $psk = [LinStage.Crypto]::WpaPsk($wp, $ssid); break }
+        # the passphrase itself, not the 64-hex key made from it: WPA3 (also mixed WPA2/WPA3 networks) cannot use that.
+        # Escaped for NetworkManager's key file: a backslash, and a leading space (it would be dropped).
+        if ($wp.Length -ge 8 -and $wp.Length -le 63) { $psk = $wp.Replace('\', '\\'); if ($psk.StartsWith(' ')) { $psk = '\s' + $psk.Substring(1) }; break }
         Write-Host 'WPA passphrase must be 8-63 characters (or 64 hex).'
         $wp = $null
     }
