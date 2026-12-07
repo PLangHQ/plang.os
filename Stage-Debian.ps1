@@ -455,9 +455,11 @@ $TplLate = @'
 # Runs in the installer after the base system is installed, before reboot.
 T=/target
 LOG=$T/var/log/linstage.log
-say() { echo "LINSTAGE: $*" >/dev/console 2>&1; }
+say() { echo "LINSTAGE: $*" >/dev/console 2>&1; echo "LINSTAGE: $*"; }
 exec >>"$LOG" 2>&1
 set -x
+# the log also goes to the staging partition (readable from Windows) when this script ends, however it ends
+trap 'cp "$LOG" /hd-media/late.log 2>/dev/null; sync' EXIT
 
 say "installing Chromium + cage from the offline repo"
 mkdir -p $T/var/local-repo
@@ -465,7 +467,9 @@ cp -a /hd-media/repo/. $T/var/local-repo/
 echo 'deb [trusted=yes] file:/var/local-repo ./' > $T/etc/apt/linstage.list
 APT="-o Dir::Etc::sourcelist=/etc/apt/linstage.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0"
 in-target apt-get $APT update
-in-target env DEBIAN_FRONTEND=noninteractive apt-get $APT install -y --no-install-recommends @@PKGS@@
+# the list is the payload's own file, read here (not written into this script by Windows, which once left a placeholder)
+PKGS=$(tr -s ' \r\n\t' ' ' </hd-media/packages.txt)
+in-target env DEBIAN_FRONTEND=noninteractive apt-get $APT install -y --no-install-recommends $PKGS || say "WARNING: installing the packages failed"
 rm -rf $T/var/local-repo $T/etc/apt/linstage.list
 in-target apt-get clean
 rm -rf $T/var/lib/apt/lists/*
@@ -659,7 +663,25 @@ GRUB_DISABLE_RECOVERY=true
 EOF
 # rd.shell=0 rd.emergency=reboot: no shell from a failing initramfs either; plangos.crypt: the partition to encrypt and
 # unlock; the device timeout: the start waits for the person typing the recovery key or PIN
-echo "GRUB_CMDLINE_LINUX=\"panic=10 rd.shell=0 rd.emergency=reboot rd.luks=0${rootpart:+ plangos.crypt=$rootpart} rootflags=x-systemd.device-timeout=0\"" >> $T/etc/default/grub
+# x-systemd.* only means something to dracut's systemd: initramfs-tools hands it to ext4, which then refuses to mount the
+# root (the test machine restarted for ever, "Windows" entry included). Without dracut: a plain command line, and Windows
+# started by GRUB itself (BitLocker may then ask for its key, but there is a way into Windows).
+if [ -x $T/usr/bin/dracut ]; then
+    echo "GRUB_CMDLINE_LINUX=\"panic=10 rd.shell=0 rd.emergency=reboot rd.luks=0${rootpart:+ plangos.crypt=$rootpart} rootflags=x-systemd.device-timeout=0\"" >> $T/etc/default/grub
+else
+    say "WARNING: dracut is missing: the disk will not be encrypted"; sleep 20
+    echo 'GRUB_CMDLINE_LINUX="panic=10"' >> $T/etc/default/grub
+    cat > $T/etc/grub.d/11_plangos_windows <<'EOF'
+#!/bin/sh
+cat <<'ENTRY'
+menuentry 'Windows' --unrestricted {
+    insmod chain
+    search --no-floppy --file --set=root /EFI/Microsoft/Boot/bootmgfw.efi
+    chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+}
+ENTRY
+EOF
+fi
 # no way to a shell from the menu either: choosing an entry needs nothing, changing one (or GRUB's command line)
 # needs a password that is made here and kept by nobody. panic=10: a failed boot restarts instead of opening a shell.
 cat > $T/var/tmp/grubpw.sh <<'EOF'
@@ -877,7 +899,7 @@ if ($Cleanup) {
 
 # ---- payload + self-tests (before touching anything)
 if ($AnswersOnly) {
-    $suite = 'trixie'; $pkgs = 'PACKAGES-FROM-PAYLOAD'   # no payload is read, and of the disk only its free space
+    $suite = 'trixie'   # no payload is read, and of the disk only its free space
     $free = (New-Object IO.DriveInfo $SourceDrive).AvailableFreeSpace
     $maxLinuxGB = [int][math]::Floor(($free - ([int64]$KeepFreeGB * 1GB) - 2GB) / 1GB)
     Write-Host ("`n{0}: has {1:N1} GB free. Keeping {2} GB free in Windows, Linux could get at most {3} GB (an estimate; the real run asks Windows how far it can shrink)." -f $SourceDrive, ($free / 1GB), $KeepFreeGB, [math]::Max(0, $maxLinuxGB))
@@ -888,9 +910,7 @@ foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST',
 if ((Get-Item (Join-Path $Payload 'debian.iso')).Length -ge 4GB) { throw 'ISO >= 4GB: does not fit on FAT32.' }
 $mf = @{}
 Get-Content (Join-Path $Payload 'MANIFEST') | ForEach-Object { if ($_ -match '^(\w+)=(.*)$') { $mf[$Matches[1]] = $Matches[2] } }
-$suite = $mf['suite']
-$pkgs = ((Get-Content (Join-Path $Payload 'packages.txt') -Raw) -split '\s+' | Where-Object { $_ }) -join ' '
-}
+$suite = $mf['suite']}
 
 if ([LinStage.Crypto]::Sha512Crypt('Hello world!', 'saltstring') -ne '$6$saltstring$svn8UoSVapNtMuq1ukKS4tPQd8iKwSMHWjl/O817G3uBnIFNjnQJuesI68u4OTLiBFdcbYEdFCoEOfaS35inz1') { throw 'sha512-crypt self-test FAILED; refusing to continue.' }
 if ([LinStage.Crypto]::WpaPsk('password', 'IEEE') -ne 'f42c6fc52df0ebef9ebb4b90b38a5f902e83fe1b135a70e23aed762e9710a12e') { throw 'WPA PSK self-test FAILED; refusing to continue.' }
@@ -1030,7 +1050,7 @@ $vars = @{
 $preseed = Fill $TplPreseed $vars
 $early = Fill $TplEarly @{ NEED_MIB = [int][math]::Floor($linuxGB * 1024 * 0.9); STAGE_GUID = '' }   # the staging partition's id is put in once it exists
 $late = $TplLate.Replace('@@WIFI@@', $wifiBlock)
-$late = Fill $late @{ PKGS = $pkgs; SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar }
+$late = Fill $late @{ SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar }
 $grub = Fill $TplGrub @{ HOST = $hostName; XKB = $xkb }   # the installer asks for these before it reads the preseed
 
 function Write-Generated([string]$root) {
