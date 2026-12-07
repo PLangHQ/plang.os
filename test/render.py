@@ -31,6 +31,7 @@ values = {
     "STAGE_GUID": "",
     "ROTATE": "0",
     "KARGS": "",
+    "WIFICOUNTRY": "IS",
 }
 
 
