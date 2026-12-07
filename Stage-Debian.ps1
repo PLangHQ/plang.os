@@ -545,11 +545,27 @@ in-target tar -xzf /var/tmp/plang.tar.gz -C /opt/plang --no-same-owner
 rm -f $T/var/tmp/plang.tar.gz
 in-target chmod 755 /opt/plang /opt/plang/runtime/plang
 [ -x $T/opt/plang/runtime/plang ] || { say "WARNING: plang missing, see /var/log/linstage.log on the new system"; sleep 20; }
-# PlangOS's app, where it runs: root's, so nobody else can add or change a goal; the person may write only .db
+# plangOS's two apps, where they run. Both root's, so nobody else can add or change a goal. service/ is root's alone (its
+# keys and who the admin is); of screen/ the person may write only .db
 mkdir -p $T/var/lib/plangos
 cp -r $T/opt/plang/app/. $T/var/lib/plangos/
-mkdir -p $T/var/lib/plangos/.db
-in-target chown "@@USER@@:" /var/lib/plangos/.db
+mkdir -p $T/var/lib/plangos/screen/.db
+in-target chown "@@USER@@:" /var/lib/plangos/screen/.db
+in-target chmod 700 /var/lib/plangos/service
+# what the service starts as its screen: cage as the person, in a session of its own on the first console, its standard
+# input and output left to the service (that is how the two talk). Another screen = another command here.
+cat > $T/var/lib/plangos/service/screen.json <<'EOF'
+{
+  "command": "/usr/bin/systemd-run",
+  "parameters": ["--quiet", "--pipe", "--wait", "--collect", "--unit=plangos-screen", "--uid=@@USER@@",
+    "--property=PAMName=plangos", "--property=TTYPath=/dev/tty1", "--property=TTYReset=yes", "--property=TTYVHangup=yes",
+    "--property=EnvironmentFile=/etc/plangos.env", "--property=WorkingDirectory=/var/lib/plangos/screen",
+    "--property=StandardError=journal", "--setenv=XDG_SEAT=seat0", "--setenv=XDG_VTNR=1",
+    "--setenv=DOTNET_ROOT=/opt/plang/dotnet", "--setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1",
+    "/usr/bin/cage", "--", "/opt/plang/runtime/plang"],
+  "folder": "//var/lib/plangos/service"
+}
+EOF
 
 # NO SHELL: nobody gets a prompt on this machine. The person's account has no login shell, there are no login
 # terminals on any console, and plang is started by the system itself. A terminal, if ever, comes through plang.
@@ -568,8 +584,8 @@ in-target gpasswd -d "@@USER@@" sudo
 # security updates by themselves, once there is a network
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > $T/etc/apt/apt.conf.d/20auto-upgrades
 
-# plang, which starts Chromium full screen (its Desktop goal) and owns it, on the first console; when it ends,
-# it is started again
+# plang as root: the service the admin connects to. It starts the screen (cage, plang, Chromium) as the person; when it
+# ends, it is started again
 printf 'XKB_DEFAULT_LAYOUT=%s\nXKB_DEFAULT_VARIANT=%s\nWLR_RENDERER=pixman\nWLR_NO_HARDWARE_CURSORS=1\n' '@@XKB@@' '@@VARIANT@@' > $T/etc/plangos.env
 cat > $T/etc/pam.d/plangos <<'EOF'
 auth     required pam_permit.so
@@ -579,28 +595,20 @@ session  required pam_systemd.so
 EOF
 cat > $T/etc/systemd/system/plangos.service <<'EOF'
 [Unit]
-Description=plangOS: plang and its screen
+Description=plangOS: the service and its screen
 After=systemd-user-sessions.service plymouth-quit-wait.service
 StartLimitIntervalSec=0
 
 [Service]
-User=@@USER@@
-PAMName=plangos
-EnvironmentFile=/etc/plangos.env
-WorkingDirectory=/var/lib/plangos
-Environment=DOTNET_ROOT=/opt/plang/dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1
-ExecStart=/opt/plang/runtime/plang Desktop
+WorkingDirectory=/var/lib/plangos/service
+Environment=HOME=/root DOTNET_ROOT=/opt/plang/dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1
+ExecStartPre=-/usr/bin/systemctl reset-failed plangos-screen.service
+ExecStart=/opt/plang/runtime/plang
+ExecStopPost=-/usr/bin/systemctl stop plangos-screen.service
 Restart=always
 RestartSec=2
-TTYPath=/dev/tty1
-TTYReset=yes
-TTYVHangup=yes
-TTYVTDisallocate=yes
-StandardInput=tty-fail
 StandardOutput=journal
 StandardError=journal
-UtmpIdentifier=tty1
-UtmpMode=user
 
 [Install]
 WantedBy=multi-user.target

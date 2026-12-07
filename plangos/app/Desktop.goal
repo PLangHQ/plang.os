@@ -1,4 +1,0 @@
-Desktop
-/ PlangOS's screen: plang starts cage (the kiosk compositor, which has the display, keyboard and mouse) and, inside
-/ it, a plang that runs the browser. This goal ends when they do.
-- run terminal 'cage', parameters: "--", "/opt/plang/runtime/plang", "Browser"

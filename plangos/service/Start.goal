@@ -6,11 +6,16 @@ Start
 / asked about again. The folder is root's.
 - get iroh key, write to %key%
 - read screen.json, write to %screen%
-- start terminal %screen.command%, parameters %screen.parameters%, working dir %screen.folder%, on incoming call AllowScreen, write to %!app.screen%
+- start terminal %screen.command%, parameters %screen.parameters%, working dir %screen.folder%, on incoming call AllowScreen, on exit call ScreenEnded, write to %!app.screen%
 - call goal LoadAdmin
 - if %admin% is empty then call goal ShowAddress
 - if %admin% is not empty then call goal ShowAdmin
 - [iroh] start listening, on incoming call Allow, write to %listener%
+
+ScreenEnded
+/ no screen, nothing to ask on: end, and let systemd start the service (and the screen) again
+- write out "the screen ended with %exitCode%"
+- [iroh] stop iroh
 
 ShowAddress
 - [terminal] call goal Pair in %!app.screen%, address: "%key.EndpointId%", timeout 60 seconds
