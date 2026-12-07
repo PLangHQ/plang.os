@@ -29,6 +29,7 @@ values = {
     "NEED_MIB": "7000", "WIFI": "", "SUITE": manifest["suite"],
     # the staging partition's GPT id: Windows fills it in once it has made the partition; empty = early.sh does not check
     "STAGE_GUID": "",
+    "ROTATE": "0",
 }
 
 

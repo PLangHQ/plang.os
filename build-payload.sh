@@ -21,7 +21,7 @@ SECURITY=${SECURITY:-http://security.debian.org/debian-security}
 CDIMG=${CDIMG:-https://cdimage.debian.org/debian-cd/current/amd64/iso-cd}
 
 # What ends up installed on top of the netinst base. GUI = chromium inside cage (kiosk-style Wayland compositor).
-PKGS=${PKGS:-"chromium chromium-sandbox cage network-manager wpasupplicant wireless-regdb iw libpam-systemd dbus-user-session systemd-timesyncd fonts-liberation fonts-dejavu-core libgl1-mesa-dri libegl1 ca-certificates efibootmgr locales libssl3t64 unattended-upgrades libicu76 dracut cryptsetup-bin systemd-cryptsetup tpm2-tools libtss2-tcti-device0t64 systemd-ukify systemd-boot-efi openssl"}
+PKGS=${PKGS:-"chromium chromium-sandbox cage wlr-randrnetwork-manager wpasupplicant wireless-regdb iw libpam-systemd dbus-user-session systemd-timesyncd fonts-liberation fonts-dejavu-core libgl1-mesa-dri libegl1 ca-certificates efibootmgr locales libssl3t64 unattended-upgrades libicu76 dracut cryptsetup-bin systemd-cryptsetup tpm2-tools libtss2-tcti-device0t64 systemd-ukify systemd-boot-efi openssl"}
 # Firmware (non-free-firmware). Missing names are skipped with a warning.
 FW=${FW:-"firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 firmware-mediatek firmware-misc-nonfree firmware-amd-graphics"}
 

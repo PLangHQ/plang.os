@@ -30,6 +30,8 @@ param(
     [switch]$HardwareReport,        # print what this machine is (disks, controllers, BIOS) as JSON and stop; no admin needed
     [switch]$AnswersOnly,           # ask the questions, write the files to .\answers-out; no admin, no disk, no payload needed
     [switch]$NoConfirm,            # fully unattended partitioning (no "write changes?" pause)
+    [ValidateSet(-1, 0, 90, 180, 270)]
+    [int]$Rotate = -1,              # how Windows would say the screen is turned (0/90/180/270); -1 = as Windows has it now
     [int]$LinuxGB = 0,              # GB of disk space for Linux: no question about it (for a remote run without a keyboard)
     [string]$PasswordFile = '',     # the Linux user's password, first line of this file; the file is deleted after it is read
     [string]$WifiPassphraseFile = '', # the WiFi passphrase when Windows does not give it; deleted after it is read
@@ -562,10 +564,20 @@ cat > $T/var/lib/plangos/service/screen.json <<'EOF'
     "--property=EnvironmentFile=/etc/plangos.env", "--property=WorkingDirectory=/var/lib/plangos/screen",
     "--property=StandardError=journal", "--setenv=XDG_SEAT=seat0", "--setenv=XDG_VTNR=1",
     "--setenv=DOTNET_ROOT=/opt/plang/dotnet", "--setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1",
-    "/usr/bin/cage", "--", "/opt/plang/runtime/plang"],
+    "/usr/bin/cage", "--", "/usr/local/bin/plangos-screen"],
   "folder": "//var/lib/plangos/service"
 }
 EOF
+# inside cage: turn the picture if the panel is mounted turned, then plang. PLANGOS_ROTATE (0/90/180/270, wlr-randr's
+# counting) is in /etc/plangos.env: change it there and restart plangos.service
+cat > $T/usr/local/bin/plangos-screen <<'EOF'
+#!/bin/sh
+if [ "${PLANGOS_ROTATE:-0}" != 0 ]; then
+    for output in $(wlr-randr | grep -v '^[[:space:]]' | cut -d' ' -f1); do wlr-randr --output "$output" --transform "$PLANGOS_ROTATE" >&2; done
+fi
+exec /opt/plang/runtime/plang
+EOF
+chmod 755 $T/usr/local/bin/plangos-screen
 
 # NO SHELL: nobody gets a prompt on this machine. The person's account has no login shell, there are no login
 # terminals on any console, and plang is started by the system itself. A terminal, if ever, comes through plang.
@@ -587,6 +599,18 @@ printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgr
 # plang as root: the service the admin connects to. It starts the screen (cage, plang, Chromium) as the person; when it
 # ends, it is started again
 printf 'XKB_DEFAULT_LAYOUT=%s\nXKB_DEFAULT_VARIANT=%s\nWLR_RENDERER=pixman\nWLR_NO_HARDWARE_CURSORS=1\n' '@@XKB@@' '@@VARIANT@@' > $T/etc/plangos.env
+echo 'PLANGOS_ROTATE=@@ROTATE@@' >> $T/etc/plangos.env
+# touch does not follow the picture by itself: the same turn for the touch screen (fbcon, for the text before the
+# screen comes, is set with the kernel line below)
+case @@ROTATE@@ in
+    90)  matrix='0 -1 1 1 0 0'; fbturn=3 ;;
+    180) matrix='-1 0 1 0 -1 1'; fbturn=2 ;;
+    270) matrix='0 1 0 -1 0 1'; fbturn=1 ;;
+    *)   matrix=; fbturn= ;;
+esac
+if [ -n "$matrix" ]; then
+    printf 'ENV{ID_INPUT_TOUCHSCREEN}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="%s"\n' "$matrix" > $T/etc/udev/rules.d/99-plangos-touch.rules
+fi
 cat > $T/etc/pam.d/plangos <<'EOF'
 auth     required pam_permit.so
 account  required pam_unix.so
@@ -690,6 +714,7 @@ menuentry 'Windows' --unrestricted {
 ENTRY
 EOF
 fi
+[ -n "$fbturn" ] && sed -i "s/^GRUB_CMDLINE_LINUX=\"/GRUB_CMDLINE_LINUX=\"fbcon=rotate:$fbturn /" $T/etc/default/grub
 # no way to a shell from the menu either: choosing an entry needs nothing, changing one (or GRUB's command line)
 # needs a password that is made here and kept by nobody. panic=10: a failed boot restarts instead of opening a shell.
 cat > $T/var/tmp/grubpw.sh <<'EOF'
@@ -858,6 +883,28 @@ function Get-HardwareReport {
         $volumes += [ordered]@{ driveLetter = "$($v.DriveLetter)"; label = $v.FileSystemLabel; fileSystem = "$($v.FileSystem)"; sizeBytes = [int64]$v.Size; freeBytes = [int64]$v.SizeRemaining }
     }
 
+    $display = $null
+    $cfg = Try-Get { Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Configuration' | Sort-Object { (Get-ItemProperty $_.PSPath).Timestamp } -Descending | Select-Object -First 1 }
+    if ($cfg) {
+        $src = Try-Get { Get-ItemProperty (Join-Path $cfg.PSPath '00') }
+        $tgt = Try-Get { Get-ItemProperty (Join-Path $cfg.PSPath '00\00') }
+        if ($src -and $tgt) {
+            $display = [ordered]@{
+                source = 'registry'; configuration = $cfg.PSChildName
+                panelWidth = $src.'PrimSurfSize.cx'; panelHeight = $src.'PrimSurfSize.cy'
+                desktopWidth = $tgt.'ActiveSize.cx'; desktopHeight = $tgt.'ActiveSize.cy'
+                rotationDegrees = switch ($tgt.Rotation) { 1 { 0 } 2 { 90 } 3 { 180 } 4 { 270 } default { $null } }
+                rotationRaw = $tgt.Rotation
+            }
+        }
+    }
+
+    $touch = @()
+    foreach ($t in (Try-Get { Get-PnpDevice -PresentOnly -Class HIDClass | Where-Object { $_.FriendlyName -match 'touch' } })) {
+        $ids = Try-Get { (Get-PnpDeviceProperty -InstanceId $t.InstanceId -KeyName 'DEVPKEY_Device_HardwareIds').Data }
+        $touch += [ordered]@{ name = $t.FriendlyName; instanceId = $t.InstanceId; hardwareIds = @($ids) }
+    }
+
     $wifi = Try-Get { (netsh wlan show interfaces 2>$null | Select-String '^\s+SSID\s+:\s+(.+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() } | Select-Object -First 1) }
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 
@@ -876,6 +923,8 @@ function Get-HardwareReport {
         }
         cpu = [ordered]@{ name = if ($cpu) { $cpu.Name } else { $null }; cores = if ($cpu) { $cpu.NumberOfCores } else { $null }; family = if ($cpu) { $cpu.Description } else { $null } }
         wifiSsid = $wifi
+        display = $display
+        touch = $touch
         controllers = $controllers
         disks = $disks
         volumes = $volumes
@@ -1062,7 +1111,13 @@ $vars = @{
 $preseed = Fill $TplPreseed $vars
 $early = Fill $TplEarly @{ NEED_MIB = [int][math]::Floor($linuxGB * 1024 * 0.9); STAGE_GUID = '' }   # the staging partition's id is put in once it exists
 $late = $TplLate.Replace('@@WIFI@@', $wifiBlock)
-$late = Fill $late @{ SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar }
+# A tablet's panel is often built upright and turned by Windows: Linux needs telling. Windows' degrees become the
+# compositor's transform (the other way round): Windows 270 = wlr 90.
+$winRotate = $Rotate
+if ($winRotate -lt 0) { $winRotate = 0; try { $d = (Get-HardwareReport).display; if ($d -and $d.rotationDegrees) { $winRotate = [int]$d.rotationDegrees } } catch { } }
+$turn = (360 - $winRotate) % 360
+if ($turn) { Write-Host "Screen: Windows turns it $winRotate degrees; the new system will do the same." }
+$late = Fill $late @{ SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar; ROTATE = "$turn" }
 $grub = Fill $TplGrub @{ HOST = $hostName; XKB = $xkb }   # the installer asks for these before it reads the preseed
 
 function Write-Generated([string]$root) {
