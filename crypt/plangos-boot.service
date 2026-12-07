@@ -1,5 +1,5 @@
 [Unit]
-Description=PlangOS: switch to Windows, or encrypt/unlock the disk
+Description=plangOS: switch to Windows, or encrypt/unlock the disk
 DefaultDependencies=no
 Wants=systemd-udevd.service systemd-udev-trigger.service
 After=systemd-udevd.service systemd-udev-trigger.service systemd-modules-load.service

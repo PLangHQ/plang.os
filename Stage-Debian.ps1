@@ -579,7 +579,7 @@ session  required pam_systemd.so
 EOF
 cat > $T/etc/systemd/system/plangos.service <<'EOF'
 [Unit]
-Description=PlangOS: plang and its screen
+Description=plangOS: plang and its screen
 After=systemd-user-sessions.service plymouth-quit-wait.service
 StartLimitIntervalSec=0
 
@@ -718,7 +718,7 @@ if in-target /usr/local/sbin/plangos-uki && [ -f $T/boot/efi/EFI/Linux/plangos.e
 set -e
 espuuid=$(grub-probe --target=fs_uuid /boot/efi)
 cat <<ENTRY
-menuentry 'PlangOS' --unrestricted {
+menuentry 'plangOS' --unrestricted {
     insmod chain
     search --no-floppy --fs-uuid --set=root $espuuid
     chainloader /EFI/Linux/plangos.efi

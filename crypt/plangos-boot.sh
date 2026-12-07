@@ -1,5 +1,5 @@
 #!/bin/sh
-# PlangOS, early in the startup, before the root file system is touched (inside the initramfs).
+# plangOS, early in the startup, before the root file system is touched (inside the initramfs).
 #   plangos.windows              restart into Windows
 #   plangos.crypt=<PARTUUID>     that partition is the root: encrypt it at the first start, unlock it at every start
 # The recovery key is made and shown BEFORE anything is encrypted and is the disk's first key: no temporary key is ever
@@ -15,7 +15,7 @@ arg() {
     done
 }
 say() { printf '%s\n' "$*"; }
-title() { printf '\033[2J\033[H\n  PlangOS - %s\n\n' "$*"; }
+title() { printf '\033[2J\033[H\n  plangOS - %s\n\n' "$*"; }
 die() { say; say "  $*"; say '  The machine restarts in 60 seconds.'; rm -f $KEY; sleep 60; reboot -f; exit 1; }
 # keys pressed while something was running must not answer the next question
 flush() { stty -icanon min 0 time 1; cat >/dev/null; stty icanon min 1 time 0; }
@@ -26,20 +26,20 @@ digits() { printf '%s' "$1" | tr -cd 0-9; }
 to_windows() {
     modprobe efivarfs 2>/dev/null
     mountpoint -q /sys/firmware/efi/efivars || mount -t efivarfs efivarfs /sys/firmware/efi/efivars \
-        || say "PlangOS: cannot reach the firmware's variables"
+        || say "plangOS: cannot reach the firmware's variables"
     list=$(efibootmgr 2>&1)
     n=$(echo "$list" | while read -r entry name; do
         case "$name" in "Windows Boot Manager"*) entry=${entry#Boot}; echo "${entry%\*}"; break ;; esac
     done)
     if [ -z "$n" ]; then
-        say 'PlangOS: the firmware lists no Windows Boot Manager:'
+        say 'plangOS: the firmware lists no Windows Boot Manager:'
         say "$list"
     elif efibootmgr -q -n "$n"; then
         reboot -f
     else
-        say "PlangOS: the firmware did not take Windows (entry $n) as its next boot"
+        say "plangOS: the firmware did not take Windows (entry $n) as its next boot"
     fi
-    say 'PlangOS: could not start Windows; starting Linux in 15 s'
+    say 'plangOS: could not start Windows; starting Linux in 15 s'
     sleep 15
 }
 
@@ -124,7 +124,7 @@ enroll() {
 encrypt() {
     if [ ! -e /dev/tpmrm0 ]; then
         title 'this machine has no security chip (TPM)'
-        say '  The disk is NOT encrypted. Starting PlangOS.'
+        say '  The disk is NOT encrypted. Starting plangOS.'
         sleep 5   # not waiting for a key: this is shown at every start of such a machine
         return
     fi
