@@ -1,0 +1,77 @@
+Start
+/ plangOS's root service: the admin's way into the machine. It starts the screen as its child, as the screen's own user
+/ (what to start is in screen.json, so another screen can take its place and the way in stays). With no admin yet the
+/ screen shows this machine's iroh address; the first one who connects is asked about on the screen, and a yes there
+/ makes that identity the admin: written to admin.txt and signed by this service. The admin may run anything and is not
+/ asked about again. The folder is root's.
+- get iroh key, write to %key%
+- read screen.json, write to %screen%
+- start terminal %screen.command%, parameters %screen.parameters%, working dir %screen.folder%, on incoming call AllowScreen, write to %!app.screen%
+- call goal LoadAdmin
+- if %admin% is empty then call goal ShowAddress
+- [iroh] start listening, on incoming call Allow, write to %listener%
+
+ShowAddress
+- [terminal] call goal Pair in %!app.screen%, address: "%key.EndpointId%", timeout 60 seconds
+
+LoadAdmin
+/ %admin% is the identity in admin.txt, and only if this service signed that file. A file that does not check out is an
+/ error (nobody gets in), not "no admin yet"
+- set %admin% = ""
+- if file admin.txt exists then call goal ReadAdmin
+
+ReadAdmin
+- [identity] verify file admin.txt against its signature, contracts "plangos-admin", write to %signature%
+- if %signature.Identity% != %MyIdentity% then
+    - throw error "admin.txt is not signed by this machine", 403
+- read admin.txt, write to %admin%
+
+SaveAdmin
+- write %Identity% to admin.txt, overwrite
+- [identity] sign file admin.txt, contracts "plangos-admin", expires in 2000000000 seconds, write to %signed%
+
+Allow
+/ every call from outside comes through here (the runtime has already checked its signature)
+- call goal LoadAdmin
+- if %admin% is empty then call goal AskOnScreen
+- if %Identity% != %admin% then
+    - throw error "Not allowed", 403
+
+AskOnScreen
+/ one question at a time: what the person answers must be what is on the screen
+- if %!app.asking% is true then
+    - throw error "Someone else is being asked about", 409
+- set %!app.asking% = true
+- [terminal] call goal Ask in %!app.screen%, identity: "%Identity%", timeout 300 seconds, write to %answer%
+    on error call NoAnswer
+- set %!app.asking% = false
+- call goal LoadAdmin
+- if %answer% == "yes" and %admin% is empty then call goal Pairing
+- if %admin% is empty then call goal ShowAddress
+
+Pairing
+- call goal SaveAdmin
+- set %admin% = %Identity%
+- [terminal] call goal Paired in %!app.screen%, timeout 60 seconds
+
+NoAnswer
+- set %answer% = "no"
+
+AllowScreen
+/ what the screen may ask of the service: only to take the admin away (a person at the machine)
+- if %request.goal% != "Revoke" then
+    - throw error "Not allowed", 403
+
+Revoke
+- delete file admin.txt
+- delete file admin.txt.signature
+- call goal ShowAddress
+
+Ping
+- set %answer% = "plangOS"
+- return %answer%
+
+Sh
+- terminal '/bin/sh', parameters ["-c", "%command%"], write to %result%
+- set %output% = %result.output%
+- return %output%

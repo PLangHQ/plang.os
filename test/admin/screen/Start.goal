@@ -1,0 +1,17 @@
+Start
+/ a stand-in for the screen in tests: it answers what answer.txt says, without anything on a display
+- start listening on stdio, on incoming call Allow
+
+Allow
+- write out "screen got %request.goal%"
+
+Pair
+- write out "PAIR %address%"
+
+Ask
+- write out "ASK %identity%"
+- read answer.txt, write to %answer%
+- return %answer%
+
+Paired
+- write out "PAIRED"

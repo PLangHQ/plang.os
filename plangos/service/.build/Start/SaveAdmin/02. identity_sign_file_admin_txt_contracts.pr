@@ -1,0 +1,108 @@
+{
+  "Text": "[identity] sign file admin.txt, contracts \"plangos-admin\", expires in 2000000000 seconds, write to %signed%",
+  "ModuleType": "PLang.Modules.IdentityModule",
+  "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
+  "Function": {
+    "Reasoning": "The user wants to sign a file named 'admin.txt' with specific contracts and an expiration time, and store the result in the variable %signed%. The appropriate function is SignFile which supports signing a file with contracts and expiration time, and returns a signature object.",
+    "Name": "SignFile",
+    "Parameters": [
+      {
+        "Type": "System.String",
+        "Name": "path",
+        "Value": "admin.txt"
+      },
+      {
+        "Type": "System.Collections.Generic.List`1[System.String]",
+        "Name": "contracts",
+        "Value": [
+          "plangos-admin"
+        ]
+      },
+      {
+        "Type": "System.Nullable`1[System.Int32]",
+        "Name": "expiresInSeconds",
+        "Value": 2000000000
+      }
+    ],
+    "ReturnValues": [
+      {
+        "Type": "System.Object",
+        "VariableName": "%signed%"
+      }
+    ]
+  },
+  "Properties": {
+    "Parameters": {
+      "path": {
+        "Name": "path",
+        "FullTypeName": "System.String"
+      },
+      "contracts": {
+        "Name": "contracts",
+        "FullTypeName": "System.Collections.Generic.List`1[System.String]"
+      },
+      "expiresInSeconds": {
+        "Name": "expiresInSeconds",
+        "FullTypeName": "System.Nullable`1[System.Int32]"
+      }
+    },
+    "ReturnValues": {
+      "%signed%": {
+        "Name": "%signed%",
+        "FullTypeName": "System.Object"
+      }
+    }
+  },
+  "BuilderVersion": "0.1.19.200",
+  "Hash": null,
+  "SignedMessage": null,
+  "LlmRequest": [
+    {
+      "temperature": 0.0,
+      "top_p": 0.0,
+      "frequencyPenalty": 0.0,
+      "presencePenalty": 0.0,
+      "maxLength": 4000,
+      "llmResponseType": "json",
+      "scheme": "{\"Reasoning\" : System.String, \"Name\" : System.String, \"Parameters\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+Parameter] = null, \"ReturnValues\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+ReturnValue] = null}\n\nAdditional information about objects:\nPLang.Modules.BaseBuilder+Parameter : {\"Type\" : System.String, \"Name\" : System.String, \"Value\" : System.Object}\nPLang.Modules.BaseBuilder+ReturnValue : {\"Type\" : System.String, \"VariableName\" : System.String}",
+      "model": "gpt-4.1-mini",
+      "promptMessage": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "User is writing code in plang programming language.\n\nYour job is: \n1. Parse and understand user intent\n2. Map the intent to one of C# function provided to you\n3. Return a valid JSON\n\n## Rules\n%variable% in plang is defined with starting and ending percentage sign (%)\n%variable% MUST be wrapped in quotes(\") in json response, e.g. { \"name\":\"%name%\" }\nleave %variable% as is and do not change text to a variable\nnull is used to represent no value, e.g. { \"name\": null }\nVariables MUST not be changed, they can include dot(.) and parentheses()\nKeep \\n, \\r, \\t that are submitted to you for string variables\nParameters that is type System.String MUST be without escaping quotes. See <Example>\nThe quotes around a value in the step are delimiters, they say where the value starts and ends, and they are NEVER part of the value. A System.String parameter's Value is what is between them, so `add route \"/admin/crm/vendor/%id%(number)\"` has Value \"/admin/crm/vendor/%id%(number)\" and never \"\\\"/admin/crm/vendor/%id%(number)\\\"\". A Value that begins and ends with a quote character is wrong unless the step itself wrote two sets of quotes\nA quoted text is COPIED out of the step, character for character, only the wrapping quotes are dropped. Do not retype it from memory and do not write your own version of it: read the characters in the step and reproduce them exactly. Never reword, never translate, never change a capital letter to a small one, never drop a prefix such as \"Error: \", and never drop or alter a letter. This matters most for text that is not English, e.g. Icelandic `raunveruleg` is not `raunverleg` and `Prófið` is not `prófið`: a single changed letter is a wrong answer. It is the text the app shows, not a description of it\nError handling is process by another step, if you see 'on error...' you can ignore it\nIf there is some api key, settings, config replace it with %Settings.NameOfApiKey% \n- NameOfApiKey should named in relation to what is happening if change is needed\nDictionary<T1, T2> is written as {\"name of the entry\": its value, ... }. A dictionary parameter given a %variable% and no name takes the variable's own name, without the percent signs, as the name of the entry, e.g. %userId% => {\"userId\": \"%userId%\"}, and NOT {\"key\": \"userId\", \"value\": \"%userId%\"}, which is a dictionary of two entries called key and value\nVariable with ToString with date/time formatting, assume it is System.DateTime, e.g. %updated.ToString(\"yyyy-MM-dd\")% then type of %updated% is System.DateTime \nList, ReadOnlyList are array of the object => e.g. user defines single property for List, return it as array\nWhen you see t%variable% or t\"this is text\", set the Type to Plang.TString. This is for translation\n<Example>\nget url \"http://example.org\" => Value: \"http://example.org\"\nwrite out 'Hello world' => Value: \"Hello world\"\n<Example>\n\n## JSON scheme information\nReasoning: A brief description of the reasoning behind the selection of the function and parameters based on the user's intent. This property provides context for why a particular function was chosen and how it aligns with the user intent.\nName: Name of the function to use from list of functions, if no function matches set as \"N/A\"\nParameters: List of parameters that are needed according to the user intent.\n- Type: the object type in c#\n- Name: name of the variable\n- Value: \"%variable%\", hardcode string that should be used, null, or json array/object\nReturnValue rules\n- Only if the function returns a value AND if user defines %variable% to write into, e.g. ' write into %data%' or 'into %result%', or simliar intent to write return value into variable\n- If no %variable% is defined then set as null.\n- The variable the step writes its result into goes here and nowhere else. It is never also the value of a parameter, not even one whose name mentions a variable or an output. A step that names a variable to write into and leaves ReturnValues null has thrown the result away."
+            },
+            {
+              "type": "text",
+              "text": "You MUST respond in JSON, scheme:\r\n {\"Reasoning\" : System.String, \"Name\" : System.String, \"Parameters\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+Parameter] = null, \"ReturnValues\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+ReturnValue] = null}  Additional information about objects: PLang.Modules.BaseBuilder+Parameter : {\"Type\" : System.String, \"Name\" : System.String, \"Value\" : System.Object} PLang.Modules.BaseBuilder+ReturnValue : {\"Type\" : System.String, \"VariableName\" : System.String}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "## functions available starts ##\n{\"Description\":\"Handles Identity in plang. Sign content and verifies signature with the identity.\",\"Methods\":[{\"Description\":\"Get the current identity, also called %MyIdentity%\",\"MethodName\":\"GetMyIdentity\",\"Parameters\":[],\"ReturnValue\":{\"Type\":\"PLang.Interfaces.Identity\"},\"ReturnRequired\":false},{\"Description\":\"Get an identity by name or identification\",\"MethodName\":\"GetIdentity\",\"Parameters\":[{\"Type\":\"System.String\",\"Name\":\"nameOrIdentity\",\"IsRequired\":true}],\"ReturnValue\":{\"Type\":\"PLang.Interfaces.Identity\"},\"ReturnRequired\":false},{\"Description\":\"Create a new identity in the system\",\"MethodName\":\"CreateIdentity\",\"Parameters\":[{\"Type\":\"System.String\",\"Name\":\"name\",\"IsRequired\":true},{\"Type\":\"System.Boolean\",\"Name\":\"setAsDefault\",\"DefaultValue\":false,\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"PLang.Interfaces.Identity\"},\"ReturnRequired\":false},{\"Description\":\"Set the current identity(MyIdentity). Name or identity, identity could be a public address, 0x123....\",\"MethodName\":\"SetCurrentIdentity\",\"Parameters\":[{\"Type\":\"System.String\",\"Name\":\"nameOrIdentity\",\"IsRequired\":true}],\"ReturnValue\":{\"Type\":\"PLang.Interfaces.Identity\"},\"ReturnRequired\":false},{\"Description\":\"Archives a identity. Name or identity, identity could be a public address, 0x123....\",\"MethodName\":\"ArchiveIdentity\",\"Parameters\":[{\"Type\":\"System.String\",\"Name\":\"nameOrIdentity\",\"IsRequired\":true}],\"ReturnValue\":{\"Type\":\"PLang.Interfaces.Identity\"},\"ReturnRequired\":false},{\"Description\":\"Gets all identites in the system\",\"MethodName\":\"GetIdentities\",\"Parameters\":[],\"ReturnValue\":{\"Type\":\"PLang.Interfaces.Identity\"},\"ReturnRequired\":false},{\"Description\":\"Set the app to use shared identity. This is usefull when app is running on multiple location but want to use one identity for them all\",\"MethodName\":\"UseSharedIdentity\",\"Parameters\":[],\"ReturnRequired\":false},{\"MethodName\":\"RemoveSharedIdentity\",\"Parameters\":[],\"ReturnRequired\":false},{\"Description\":\"Sign a object to a specific property on that object. Returns signature object that contains the values to validate the signature\",\"MethodName\":\"SignIntoProperty\",\"Parameters\":[{\"Type\":\"System.Object\",\"Name\":\"body\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"property\",\"IsRequired\":true}],\"ReturnValue\":{\"Type\":\"System.Object\"},\"ReturnRequired\":false},{\"Description\":\"Sign a content with specific headers and contracts. Returns signature object that contains the values to validate the signature\",\"MethodName\":\"Sign\",\"Parameters\":[{\"Type\":\"System.Object\",\"Name\":\"body\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.List`1[System.String]\",\"Name\":\"contracts\",\"IsRequired\":false},{\"Type\":\"System.Nullable`1[System.Int32]\",\"Name\":\"expiresInSeconds\",\"IsRequired\":false},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"headers\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"skipNonce\",\"DefaultValue\":false,\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"PLang.Models.SignedMessage\"},\"ReturnRequired\":false},{\"Description\":\"Validate a signature on specific properties\",\"MethodName\":\"VerifySignatureOnProperties\",\"Parameters\":[{\"Type\":\"System.Object\",\"Name\":\"signatureFromUser\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.List`1[System.String]\",\"Name\":\"properties\",\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"PLang.Models.SignedMessage\"},\"ReturnRequired\":false},{\"Description\":\"Validate a signature. Return the signature when valid, gives error when invalid\",\"MethodName\":\"VerifySignature\",\"Parameters\":[{\"Type\":\"System.Object\",\"Name\":\"signatureFromUser\",\"IsRequired\":false},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"headers\",\"IsRequired\":false},{\"Type\":\"System.Object\",\"Name\":\"body\",\"IsRequired\":false},{\"Type\":\"System.Collections.Generic.List`1[System.String]\",\"Name\":\"contracts\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"requireData\",\"DefaultValue\":false,\"Description\":\"true when the step says the signature must cover the body, e.g. `body is required`. Without it a signature that carries no hash of its data is accepted for any body\",\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"PLang.Models.SignedMessage\"},\"ReturnRequired\":false},{\"Description\":\"Sign a file with the current identity. Writes the signature next to it as <file>.signature. The signature covers the file's name and the sha256 of its bytes. identity is 'default' (the current identity) or the name of another identity of this app\",\"MethodName\":\"SignFile\",\"Parameters\":[{\"Type\":\"System.String\",\"Name\":\"path\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.List`1[System.String]\",\"Name\":\"contracts\",\"IsRequired\":false},{\"Type\":\"System.Nullable`1[System.Int32]\",\"Name\":\"expiresInSeconds\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"identity\",\"DefaultValue\":\"default\",\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"PLang.Models.SignedMessage\"},\"ReturnRequired\":false},{\"Description\":\"Verify a file against its <file>.signature. Returns the signature (its Identity says who signed) when the bytes, the name, the contract and the expiry match; an error otherwise, also when there is no .signature file\",\"MethodName\":\"VerifyFile\",\"Parameters\":[{\"Type\":\"System.String\",\"Name\":\"path\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.List`1[System.String]\",\"Name\":\"contracts\",\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"PLang.Models.SignedMessage\"},\"ReturnRequired\":false},{\"MethodName\":\"GetPrivateKey\",\"Parameters\":[],\"ReturnValue\":{\"Type\":\"System.String\"},\"ReturnRequired\":false}],\"SupportingObjects\":[]}\n## functions available ends ##\n## defined variables ##\nsigned (type:System.Object), \n## defined variables ##"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "[identity] sign file admin.txt, contracts \"plangos-admin\", expires in 2000000000 seconds, write to %signed%"
+            }
+          ]
+        }
+      ],
+      "type": "PLang.Modules.GenericFunctionBuilder",
+      "caching": true,
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to sign a file named 'admin.txt' with specific contracts and an expiration time, and store the result in the variable %signed%. The appropriate function is SignFile which supports signing a file with contracts and expiration time, and returns a signature object.\",\n  \"Name\": \"SignFile\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"path\",\n      \"Value\": \"admin.txt\"\n    },\n    {\n      \"Type\": \"System.Collections.Generic.List`1[System.String]\",\n      \"Name\": \"contracts\",\n      \"Value\": [\n        \"plangos-admin\"\n      ]\n    },\n    {\n      \"Type\": \"System.Nullable`1[System.Int32]\",\n      \"Name\": \"expiresInSeconds\",\n      \"Value\": 2000000000\n    }\n  ],\n  \"ReturnValues\": [\n    {\n      \"Type\": \"System.Object\",\n      \"VariableName\": \"%signed%\"\n    }\n  ]\n}",
+      "Tools": null
+    }
+  ]
+}

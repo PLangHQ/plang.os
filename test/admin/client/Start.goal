@@ -1,0 +1,7 @@
+Start
+/ the admin's side in tests: plang Start address=<the machine's endpoint id>
+- connect to iroh peer %address%
+- tell %address% to Ping, timeout 6 minutes, write to %pong%
+- write out "PING %pong%"
+- [iroh] tell %address% to Sh, command: "id -un; echo from-the-admin", timeout 60 seconds, write to %out%
+- write out "SH %out%"
