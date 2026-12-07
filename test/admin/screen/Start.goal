@@ -1,12 +1,13 @@
 Start
-/ a stand-in for the screen in tests: it answers what answer.txt says, without anything on a display
+/ a stand-in for the screen in tests: it answers what answer.txt says, without anything on a display, and keeps in
+/ pair.txt the address it was last told to show
 - start listening on stdio, on incoming call Allow
 
 Allow
 - write out "screen got %request.goal%"
 
 Pair
-- write out "PAIR %address%"
+- write "%address%" to pair.txt, overwrite
 
 Ask
 - write out "ASK %identity%"

@@ -65,20 +65,20 @@
       "UserIntent": null
     },
     {
-      "Text": "start terminal %screen.command%, parameters %screen.parameters%, working dir %screen.folder%, on incoming call AllowScreen, write to %!app.screen%",
+      "Text": "start terminal %screen.command%, parameters %screen.parameters%, working dir %screen.folder%, on incoming call AllowScreen, on exit call ScreenEnded, write to %!app.screen%",
       "Comment": null,
       "ModuleType": "PLang.Modules.TerminalModule",
-      "Name": "start_terminal_with_parameters_and_incoming_call",
-      "Description": "Launch a terminal process using the command stored in %screen.command%, passing parameters from %screen.parameters%, setting the working directory to %screen.folder%. The terminal process is set to listen for incoming calls and handle them with the AllowScreen handler. The resulting terminal session or handle is stored in the application variable %!app.screen% for further use.",
-      "PrFileName": "03. start_terminal_with_parameters_and_incoming_call.pr",
-      "RelativePrPath": ".build/Start/03. start_terminal_with_parameters_and_incoming_call.pr",
+      "Name": "start_terminal_with_callbacks_and_store_session",
+      "Description": "Launch a terminal process using the command stored in %screen.command%, passing parameters from %screen.parameters%, and setting the working directory to %screen.folder%. Bind the incoming call event to the AllowScreen handler and the exit event to the ScreenEnded handler. Store the resulting terminal session object in the %!app.screen% variable for further use.",
+      "PrFileName": "03. start_terminal_with_callbacks_and_store_session.pr",
+      "RelativePrPath": ".build/Start/03. start_terminal_with_callbacks_and_store_session.pr",
       "InstructionHash": null,
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": null,
+      "Confidence": 1.0,
       "Inconsistency": null,
-      "Generated": "2026-12-07T11:49:05.7195733+00:00",
+      "Generated": "2026-12-07T12:20:13.522464+00:00",
       "WaitForExecution": true,
       "LoggerLevel": null,
       "ErrorHandlers": null,
@@ -90,10 +90,10 @@
       "LineNumber": 9,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "a32d753ce8db03a91718bbe59164553ebe22b5c126edf24fb625324bb2dfb424",
+      "Hash": "6ea066be9bbcb2052e3f7bf7156a107e15a560db08ee4e3362280c788810968e",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
-      "UserIntent": null
+      "UserIntent": "Start a terminal process with specified command, parameters, and working directory, handle incoming calls and process exit events, and store the terminal session reference."
     },
     {
       "Text": "call goal LoadAdmin",
@@ -169,7 +169,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:10:29.2020265+00:00",
       "WaitForExecution": true,
@@ -183,10 +183,10 @@
       "LineNumber": 12,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "6b3507f0cc445f87025d0a97eca068eb5f153649e37b1c193cbc7d8e91d6182d",
+      "Hash": "95ca844dcef6206e0ed462acda2bb5a2a67ff40725ffd49657e8b3f8f7708831",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
-      "UserIntent": "Check if the %admin% variable is not empty and if so, call the goal named ShowAdmin"
+      "UserIntent": null
     },
     {
       "Text": "[iroh] start listening, on incoming call Allow, write to %listener%",
@@ -221,6 +221,7 @@
     }
   ],
   "SubGoals": [
+    ".build/Start/ScreenEnded/00. Goal.pr",
     ".build/Start/ShowAddress/00. Goal.pr",
     ".build/Start/LoadAdmin/00. Goal.pr",
     ".build/Start/ReadAdmin/00. Goal.pr",
@@ -235,7 +236,7 @@
     ".build/Start/Ping/00. Goal.pr",
     ".build/Start/Sh/00. Goal.pr"
   ],
-  "Description": "Initiates the process of retrieving and displaying administrative information based on the current context.",
+  "Description": "The folder is root's and it initiates the necessary processes to manage the screen and admin functionalities.",
   "Visibility": 1,
   "GoalFileName": "Start.goal",
   "PrFileName": "00. Goal.pr",
@@ -249,11 +250,12 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "ac4fe2e82b8ac949c5a5721b664a9de48621a0e580e71e8c19b32c5a36e9cc24",
+  "Hash": "6b6ed2ee6160082e655ceae3ab993ae62fb06f007957b4be74c7c9d4966a6ece",
   "IncomingVariablesRequired": {
-    "%key%": "The key used to access the necessary resources.",
-    "%screen%": "The configuration data for the screen, including command, parameters, and folder.",
-    "%admin%": "The administrative data that determines which goal to call next."
+    "%key%": "The key obtained from the iroh service.",
+    "%screen%": "The screen configuration read from the screen.json file.",
+    "%admin%": "The admin information that determines which goal to call next.",
+    "%listener%": "The listener that starts listening for incoming calls."
   },
   "DataSourceName": null,
   "IsSetup": false,

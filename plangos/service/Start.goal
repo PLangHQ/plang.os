@@ -18,6 +18,8 @@ ScreenEnded
 - [iroh] stop iroh
 
 ShowAddress
+/ the key is read here: after "No" or "Remove admin" this goal runs for a call, where Start's variables are not
+- [iroh] get iroh key, write to %key%
 - [terminal] call goal Pair in %!app.screen%, address: "%key.EndpointId%", timeout 60 seconds
 
 LoadAdmin
