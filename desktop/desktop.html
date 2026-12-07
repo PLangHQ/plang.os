@@ -101,6 +101,13 @@
     });
   }
 
+  // A kiosk goes nowhere: a mouse's back/forward buttons, Alt+arrows and the right-click menu left the screen
+  // (seen on the test machine: a blank page, then a screen no goal was waiting on any more).
+  for (const type of ['mousedown', 'mouseup', 'auxclick'])
+    addEventListener(type, e => { if (e.button > 2) e.preventDefault(); }, true);
+  addEventListener('keydown', e => { if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) e.preventDefault(); if (e.key.startsWith('Browser')) e.preventDefault(); }, true);
+  addEventListener('contextmenu', e => e.preventDefault());
+
   // ---- Wi-Fi. The list is what `nmcli -t -f SIGNAL,SECURITY,SSID` prints (":" and "\" inside a name are escaped).
   const text = base64 => new TextDecoder().decode(Uint8Array.from(atob(base64), c => c.charCodeAt(0)));
   function networks(listing) {
