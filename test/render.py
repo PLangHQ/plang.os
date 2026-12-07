@@ -27,7 +27,8 @@ values = {
     "LOCALE": "is_IS.UTF-8", "LANG": "is", "COUNTRY": "IS", "XKB": "is", "VARIANT": "", "HOST": "plangtest",
     "TZ": "Atlantic/Reykjavik", "USER": "test", "HASH": password_hash, "PARTMAN_CONFIRM": confirm,
     "NEED_MIB": "7000", "WIFI": "", "SUITE": manifest["suite"],
-    "PKGS": " ".join((payload / "packages.txt").read_text().split()),
+    # the staging partition's GPT id: Windows fills it in once it has made the partition; empty = early.sh does not check
+    "STAGE_GUID": "",
 }
 
 
