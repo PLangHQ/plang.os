@@ -3,11 +3,11 @@
   "Comment": null,
   "GoalSteps": [
     {
-      "Text": "[terminal] run 'nmcli', parameters [\"-t\", \"-f\", \"SIGNAL,SECURITY,SSID\", \"device\", \"wifi\", \"list\", \"--rescan\", \"yes\"], write to %networks%, on error call NoNetworks",
+      "Text": "[terminal] run 'nmcli', parameters [\"-t\", \"-f\", \"SIGNAL,SECURITY,SSID\", \"device\", \"wifi\", \"list\", \"--rescan\", \"yes\"], write to %networks%, on error call goal NoNetworks",
       "Comment": null,
       "ModuleType": "PLang.Modules.TerminalModule",
       "Name": "terminal_run_nmcli_parameters_t_f",
-      "Description": "[terminal] run 'nmcli', parameters [\"-t\", \"-f\", \"SIGNAL,SECURITY,SSID\", \"device\", \"wifi\", \"list\", \"--rescan\", \"yes\"], write to %networks%, on error call NoNetworks",
+      "Description": "[terminal] run 'nmcli', parameters [\"-t\", \"-f\", \"SIGNAL,SECURITY,SSID\", \"device\", \"wifi\", \"list\", \"--rescan\", \"yes\"], write to %networks%, on error call goal NoNetworks",
       "PrFileName": "01. terminal_run_nmcli_parameters_t_f.pr",
       "RelativePrPath": ".build/Start/Wifi/01. terminal_run_nmcli_parameters_t_f.pr",
       "InstructionHash": null,
@@ -16,7 +16,7 @@
       "RunOnce": false,
       "Confidence": 1.0,
       "Inconsistency": null,
-      "Generated": "2026-12-07T12:59:23.3578025+00:00",
+      "Generated": "2026-12-08T00:09:29.540318+00:00",
       "WaitForExecution": true,
       "LoggerLevel": null,
       "ErrorHandlers": [
@@ -42,7 +42,7 @@
       "LineNumber": 27,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "1246168c0dc70144d0c300dc3dd859a956d02170a14bf126d8fba7349eb4edd9",
+      "Hash": "3d76073f6376e3a16720622420f72ac3448bf8dd624ce5f4d19d960714ee1eb1",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -59,7 +59,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:59:20.7604034+00:00",
       "WaitForExecution": true,
@@ -73,7 +73,7 @@
       "LineNumber": 28,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "b8219b6e8cbc51cd7d52ccb9d064c74c98f77cbb0f8ceab050f73bda329ee3e6",
+      "Hash": "61942f8a80c1810cf05bbbbca133cf9cfac8e0303f8ddccd059fddda0cd97a77",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -90,7 +90,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:59:21.3684407+00:00",
       "WaitForExecution": true,
@@ -104,10 +104,10 @@
       "LineNumber": 29,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "1958870781d9e29d3bf5e704c22009adbd2d00e3829d5c3ce13cb338527c6977",
+      "Hash": "93caaf32496286eeca74aa200484acd7803994a7c9dfc5ed01cf72f20a9460e7",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
-      "UserIntent": "Reset the variable %wifiError% to an empty string"
+      "UserIntent": null
     },
     {
       "Text": "if %choice.ssid% is not empty then call goal Connect",
@@ -121,7 +121,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:59:21.6842797+00:00",
       "WaitForExecution": true,
@@ -135,10 +135,10 @@
       "LineNumber": 30,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "c9f2c56abfa28117a817715524be460ae34080b2c002729a077741bf777fd89c",
+      "Hash": "d8f0c01ab9d6113e54260576d6f47453be0c01666702d7770d26b92dde54048c",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
-      "UserIntent": "Check if the variable %choice.ssid% has a value and if so, initiate the Connect goal"
+      "UserIntent": null
     },
     {
       "Text": "call goal NetworkRound",
@@ -152,7 +152,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:59:21.045685+00:00",
       "WaitForExecution": true,
@@ -166,14 +166,14 @@
       "LineNumber": 31,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "0a876079c71015e46365df6c86af44377cdf0a36e45ffe7055574835cfc4901e",
+      "Hash": "4d1a13cb2e055c784c22b6faa3c14922c07dc7d5a3f017d42b5adadf26b5e994",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
     }
   ],
   "SubGoals": [],
-  "Description": "Retrieves a list of available Wi-Fi networks and allows the user to select one for connection.",
+  "Description": "Lets the caller choose a Wi‑Fi network and, if one is selected, connect to it. Step 1 runs the Wifi goal in %!app.screen% using the available networks from \\%networks.output\\%, storing any problem in \\%wifiError\\% and writing the chosen network into \\%choice\\%. Step 2 clears \\%wifiError\\%. Step 3 only calls Connect when \\%choice.ssid\\% is not empty; otherwise nothing further happens.",
   "Visibility": 0,
   "GoalFileName": "Start.goal",
   "PrFileName": "00. Goal.pr",
@@ -183,16 +183,14 @@
   "RelativePrPath": ".build/Start/Wifi/00. Goal.pr",
   "RelativePrFolderPath": ".build/Start/Wifi",
   "RelativeAppStartupFolderPath": null,
-  "BuilderVersion": "0.1.19.200",
+  "BuilderVersion": "0.1.19.204",
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "987409f2a2a2d9dcb4b5efeede22fb79e339ebe2e2853e7b84b979f74c196f10",
+  "Hash": "359b3d3d9bd20feb34a13d5807ea80f209d36ddc7f4544f2aac71f301028c269",
   "IncomingVariablesRequired": {
-    "app.screen": "The screen or interface where the Wi-Fi options will be displayed to the user.",
-    "networks": "A list of available Wi-Fi networks retrieved from the system.",
-    "wifiError": "A variable to capture any errors encountered during the Wi-Fi network retrieval process.",
-    "choice": "A variable to store the user's selection from the available Wi-Fi networks."
+    "%!app.screen%": "the screen to run the Wifi goal in",
+    "%networks.output%": "the available wifi networks"
   },
   "DataSourceName": null,
   "IsSetup": false,

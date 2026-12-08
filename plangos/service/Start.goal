@@ -24,7 +24,7 @@ NetworkRound
 - if %route.output% is empty then call goal Wifi
 
 Wifi
-- [terminal] run 'nmcli', parameters ["-t", "-f", "SIGNAL,SECURITY,SSID", "device", "wifi", "list", "--rescan", "yes"], write to %networks%, on error call NoNetworks
+- [terminal] run 'nmcli', parameters ["-t", "-f", "SIGNAL,SECURITY,SSID", "device", "wifi", "list", "--rescan", "yes"], write to %networks%, on error call goal NoNetworks
 - [terminal] call goal Wifi in %!app.screen%, networks: "%networks.output%", problem: "%wifiError%", timeout 900 seconds, write to %choice%
 - set %wifiError% = ""
 - if %choice.ssid% is not empty then call goal Connect
