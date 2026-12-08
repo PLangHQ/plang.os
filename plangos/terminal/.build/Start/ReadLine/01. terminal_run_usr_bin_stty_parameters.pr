@@ -1,0 +1,158 @@
+{
+  "Text": "[terminal] run '/usr/bin/stty', parameters [\"-F\", \"%!app.console%\", \"-icanon\", \"min\", \"0\", \"time\", \"1\"], on error ignore",
+  "ModuleType": "PLang.Modules.TerminalModule",
+  "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
+  "Function": {
+    "Reasoning": "The user wants to run the external program '/usr/bin/stty' with specific parameters including a variable '%!app.console%'. The intent is to execute a terminal command with given parameters and ignore errors. The 'Run' method from the terminal module fits this requirement as it runs a program with parameters and can handle error ignoring externally. The 'on error ignore' is handled outside this JSON, so it is not included here.",
+    "Name": "Run",
+    "Parameters": [
+      {
+        "Type": "System.String",
+        "Name": "appExecutableName",
+        "Value": "/usr/bin/stty"
+      },
+      {
+        "Type": "System.Collections.Generic.List`1[System.String]",
+        "Name": "parameters",
+        "Value": [
+          "-F",
+          "%!app.console%",
+          "-icanon",
+          "min",
+          "0",
+          "time",
+          "1"
+        ]
+      },
+      {
+        "Type": "System.String",
+        "Name": "pathToWorkingDirInTerminal",
+        "Value": null
+      },
+      {
+        "Type": "System.String",
+        "Name": "input",
+        "Value": null
+      },
+      {
+        "Type": "System.Collections.Generic.Dictionary`2[System.String,System.Object]",
+        "Name": "environment",
+        "Value": null
+      },
+      {
+        "Type": "PLang.Models.GoalToCallInfo",
+        "Name": "onOutputLine",
+        "Value": null
+      },
+      {
+        "Type": "PLang.Models.GoalToCallInfo",
+        "Name": "onErrorLine",
+        "Value": null
+      },
+      {
+        "Type": "System.Boolean",
+        "Name": "hideTerminal",
+        "Value": false
+      },
+      {
+        "Type": "System.String",
+        "Name": "parseWith",
+        "Value": null
+      }
+    ],
+    "ReturnValues": null
+  },
+  "Properties": {
+    "Parameters": {
+      "appExecutableName": {
+        "Name": "appExecutableName",
+        "FullTypeName": "System.String"
+      },
+      "parameters": {
+        "Name": "parameters",
+        "FullTypeName": "System.Collections.Generic.List`1[System.String]"
+      },
+      "pathToWorkingDirInTerminal": {
+        "Name": "pathToWorkingDirInTerminal",
+        "FullTypeName": "System.String"
+      },
+      "input": {
+        "Name": "input",
+        "FullTypeName": "System.String"
+      },
+      "environment": {
+        "Name": "environment",
+        "FullTypeName": "System.Collections.Generic.Dictionary`2[System.String,System.Object]"
+      },
+      "onOutputLine": {
+        "Name": "onOutputLine",
+        "FullTypeName": "PLang.Models.GoalToCallInfo"
+      },
+      "onErrorLine": {
+        "Name": "onErrorLine",
+        "FullTypeName": "PLang.Models.GoalToCallInfo"
+      },
+      "hideTerminal": {
+        "Name": "hideTerminal",
+        "FullTypeName": "System.Boolean"
+      },
+      "parseWith": {
+        "Name": "parseWith",
+        "FullTypeName": "System.String"
+      }
+    },
+    "ReturnValues": {}
+  },
+  "BuilderVersion": "0.1.19.207",
+  "Hash": null,
+  "SignedMessage": null,
+  "LlmRequest": [
+    {
+      "temperature": 0.0,
+      "top_p": 0.0,
+      "frequencyPenalty": 0.0,
+      "presencePenalty": 0.0,
+      "maxLength": 4000,
+      "llmResponseType": "json",
+      "scheme": "{\"Reasoning\" : System.String, \"Name\" : System.String, \"Parameters\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+Parameter] = null, \"ReturnValues\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+ReturnValue] = null}\n\nAdditional information about objects:\nPLang.Modules.BaseBuilder+Parameter : {\"Type\" : System.String, \"Name\" : System.String, \"Value\" : System.Object}\nPLang.Modules.BaseBuilder+ReturnValue : {\"Type\" : System.String, \"VariableName\" : System.String}",
+      "model": "gpt-4.1-mini",
+      "promptMessage": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "User is writing code in plang programming language.\n\nYour job is: \n1. Parse and understand user intent\n2. Map the intent to one of C# function provided to you\n3. Return a valid JSON\n\n## Rules\n%variable% in plang is defined with starting and ending percentage sign (%)\n%variable% MUST be wrapped in quotes(\") in json response, e.g. { \"name\":\"%name%\" }\nleave %variable% as is and do not change text to a variable\nnull is used to represent no value, e.g. { \"name\": null }\nVariables MUST not be changed, they can include dot(.) and parentheses()\nKeep \\n, \\r, \\t that are submitted to you for string variables\nParameters that is type System.String MUST be without escaping quotes. See <Example>\nThe quotes around a value in the step are delimiters, they say where the value starts and ends, and they are NEVER part of the value. A System.String parameter's Value is what is between them, so `add route \"/admin/crm/vendor/%id%(number)\"` has Value \"/admin/crm/vendor/%id%(number)\" and never \"\\\"/admin/crm/vendor/%id%(number)\\\"\". A Value that begins and ends with a quote character is wrong unless the step itself wrote two sets of quotes\nA quoted text is COPIED out of the step, character for character, only the wrapping quotes are dropped. Do not retype it from memory and do not write your own version of it: read the characters in the step and reproduce them exactly. Never reword, never translate, never change a capital letter to a small one, never drop a prefix such as \"Error: \", and never drop or alter a letter. This matters most for text that is not English, e.g. Icelandic `raunveruleg` is not `raunverleg` and `Prófið` is not `prófið`: a single changed letter is a wrong answer. It is the text the app shows, not a description of it\nError handling is process by another step, if you see 'on error...' you can ignore it\nIf there is some api key, settings, config replace it with %Settings.NameOfApiKey% \n- NameOfApiKey should named in relation to what is happening if change is needed\nDictionary<T1, T2> is written as {\"name of the entry\": its value, ... }. A dictionary parameter given a %variable% and no name takes the variable's own name, without the percent signs, as the name of the entry, e.g. %userId% => {\"userId\": \"%userId%\"}, and NOT {\"key\": \"userId\", \"value\": \"%userId%\"}, which is a dictionary of two entries called key and value\nVariable with ToString with date/time formatting, assume it is System.DateTime, e.g. %updated.ToString(\"yyyy-MM-dd\")% then type of %updated% is System.DateTime \nList, ReadOnlyList are array of the object => e.g. user defines single property for List, return it as array\nWhen you see t%variable% or t\"this is text\", set the Type to Plang.TString. This is for translation\n<Example>\nget url \"http://example.org\" => Value: \"http://example.org\"\nwrite out 'Hello world' => Value: \"Hello world\"\n<Example>\n\n## JSON scheme information\nReasoning: A brief description of the reasoning behind the selection of the function and parameters based on the user's intent. This property provides context for why a particular function was chosen and how it aligns with the user intent.\nName: Name of the function to use from list of functions, if no function matches set as \"N/A\"\nParameters: List of parameters that are needed according to the user intent.\n- Type: the object type in c#\n- Name: name of the variable\n- Value: \"%variable%\", hardcode string that should be used, null, or json array/object\nReturnValue rules\n- Only if the function returns a value AND if user defines %variable% to write into, e.g. ' write into %data%' or 'into %result%', or simliar intent to write return value into variable\n- If no %variable% is defined then set as null.\n- The variable the step writes its result into goes here and nowhere else. It is never also the value of a parameter, not even one whose name mentions a variable or an output. A step that names a variable to write into and leaves ReturnValues null has thrown the result away."
+            },
+            {
+              "type": "text",
+              "text": "You MUST respond in JSON, scheme:\r\n {\"Reasoning\" : System.String, \"Name\" : System.String, \"Parameters\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+Parameter] = null, \"ReturnValues\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+ReturnValue] = null}  Additional information about objects: PLang.Modules.BaseBuilder+Parameter : {\"Type\" : System.String, \"Name\" : System.String, \"Value\" : System.Object} PLang.Modules.BaseBuilder+ReturnValue : {\"Type\" : System.String, \"VariableName\" : System.String}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "## functions available starts ##\n{\"Description\":\"Terminal/Console access to run external applications on this machine, and to stop them (`stop process %terminal%`). A plang app started with `start terminal plang ...` and the app that started it call each other's goals over standard input and output: `call goal X in %terminal%` (also `in %!app.name%` and `in parent`), and `start listening on stdio, on incoming call Allow` in the app that was started (only a step that says stdio; a `start listening` without it is another module). Not`tell %x% to Goal`, also when it has a parameter such as command: that asks another app, usually on another machine, to run its goal (the iroh module), and runs nothing here\",\"ExampleInformation\":\"Examples with methods first define an example plang code and then(=>) how it is mapped to parameters\",\"Methods\":[{\"Description\":\"Run a program, wait until it has ended, and return it, so the step writes it to a %variable%: %t.output% is what it wrote to standard output, %t.error% to standard error, %t.exitcode% its exit code.\\nThe step fails when the exit code is not 0 (or one of the parse template's ok codes); output on standard error with exit code 0 is not a failure.\\nArguments are handed to the program as they are; no shell reads them. For a step that starts a program and goes on while it runs (`start terminal ...`) use Start.\",\"MethodName\":\"Run\",\"Parameters\":[{\"Type\":\"System.String\",\"Name\":\"appExecutableName\",\"Description\":\"The program to run, e.g. git in `terminal git status`, or a full path such as /usr/bin/ffmpeg\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.List`1[System.String]\",\"Name\":\"parameters\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"pathToWorkingDirInTerminal\",\"Description\":\"The directory the program runs in, stated by the step as e.g. `working dir: \\\"/srv/app\\\"`\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"input\",\"Description\":\"Text written to the program's standard input, which is then closed, e.g. `input %password%`. It is not on the command line, so it is not seen in the list of processes\",\"IsRequired\":false},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"environment\",\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"onOutputLine\",\"Description\":\"The goal called for each line on standard output while it runs, `on output line call X`, with %line% and %process%. A line handed to a goal is not kept in %t.output% (see Type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"onErrorLine\",\"Description\":\"The goal called for each line on standard error while it runs, `on error line call X`, with %line% and %process%. A line handed to a goal is not kept in %t.error% (see Type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"hideTerminal\",\"DefaultValue\":false,\"Description\":\"true when the step says the terminal window should not be shown, e.g. `hide terminal`. false otherwise\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"parseWith\",\"Description\":\"Path to a JSON template file that turns the program's text output into objects, stated by the step as e.g. `parse with \\\"/parsers/df.json\\\"`; %t.output% is then the parsed value. Null when the step does not say parse with\",\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"PLang.Modules.TerminalModule.PlangProcess\"},\"ReturnRequired\":false,\"Examples\":[\"terminal git status, write to %git% => appExecutableName=\\\"git\\\", parameters=[\\\"status\\\"], ReturnValues = %git%\",\"terminal /usr/bin/du, parameters: [%dir%] working dir: \\\"/srv\\\", write to %usage% => appExecutableName=\\\"/usr/bin/du\\\", parameters=[\\\"%dir%\\\"], pathToWorkingDirInTerminal=\\\"/srv\\\", ReturnValues = %usage%\",\"terminal sudo -S apt update, input %password%, environment {\\\"DEBIAN_FRONTEND\\\": \\\"noninteractive\\\"}, write to %apt% => appExecutableName=\\\"sudo\\\", parameters=[\\\"-S\\\",\\\"apt\\\",\\\"update\\\"], input=\\\"%password%\\\", environment={\\\"DEBIAN_FRONTEND\\\":\\\"noninteractive\\\"}, ReturnValues = %apt%\",\"terminal df, parameters: [\\\"-P\\\"], parse with \\\"/parsers/df.json\\\", write to %disks% => appExecutableName=\\\"df\\\", parameters=[\\\"-P\\\"], parseWith=\\\"/parsers/df.json\\\", ReturnValues = %disks%\"]}],\"SupportingObjects\":[{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"onOutputLine\",\"Description\":\"Name of goal and parameters that is called, e.g. in condition, loops, run goal. Keep Name as user defines it with path\",\"TypeProperties\":[{\"Type\":\"System.String\",\"Name\":\"Name\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"Parameters\",\"Description\":\"The named values handed to the goal being called, and only those: they are what the step writes for that call, e.g. `call goal Chat id=%chatId%` passes id. Each entry's name is written to the LEFT of the = and its value to the RIGHT, so `call goal SignIn next=\\\"/admin/Overview\\\"` is {\\\"next\\\": \\\"/admin/Overview\\\"}: the wrapping quotes are dropped, and the value is never the name written back as %next%. Empty whenever the step names the goal and nothing else, e.g. `on tool call, call ToolUsed`. A variable the step uses for its own work is not passed on just by being in the step\",\"IsRequired\":true}],\"IsRequired\":false}]}\n## functions available ends ##\n## defined variables ##\n!app.console (type:System.Object), \n## defined variables ##\nRemove % around dataOutputVariable and errorDebugInfoOutputVariable"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "[terminal] run '/usr/bin/stty', parameters [\"-F\", \"%!app.console%\", \"-icanon\", \"min\", \"0\", \"time\", \"1\"], on error ignore"
+            }
+          ]
+        }
+      ],
+      "type": "PLang.Modules.TerminalModule.Builder",
+      "caching": true,
+      "RawResponse": "{\"Reasoning\":\"The user wants to run the external program '/usr/bin/stty' with specific parameters including a variable '%!app.console%'. The intent is to execute a terminal command with given parameters and ignore errors. The 'Run' method from the terminal module fits this requirement as it runs a program with parameters and can handle error ignoring externally. The 'on error ignore' is handled outside this JSON, so it is not included here.\",\"Name\":\"Run\",\"Parameters\":[{\"Type\":\"System.String\",\"Name\":\"appExecutableName\",\"Value\":\"/usr/bin/stty\"},{\"Type\":\"System.Collections.Generic.List`1[System.String]\",\"Name\":\"parameters\",\"Value\":[\"-F\",\"%!app.console%\",\"-icanon\",\"min\",\"0\",\"time\",\"1\"]},{\"Type\":\"System.String\",\"Name\":\"pathToWorkingDirInTerminal\",\"Value\":null},{\"Type\":\"System.String\",\"Name\":\"input\",\"Value\":null},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"environment\",\"Value\":null},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"onOutputLine\",\"Value\":null},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"onErrorLine\",\"Value\":null},{\"Type\":\"System.Boolean\",\"Name\":\"hideTerminal\",\"Value\":false},{\"Type\":\"System.String\",\"Name\":\"parseWith\",\"Value\":null}],\"ReturnValues\":null}",
+      "Tools": null
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+]R[0m[2J[H
+  Someone wants to be this machine's admin:
+
+    {{ identity }}
+
+  The admin can do anything on this machine.
+  Accept as admin? Type yes or no, and press Enter: 

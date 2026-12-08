@@ -1,0 +1,8 @@
+]R[0m[2J[H
+  No network. Plug in a cable, or choose a Wi-Fi network.
+  {{ problem | regex.replace '(?s)Command:.*?(?=Error:)' '' }}
+
+  signal:security:name
+{{ networks }}
+
+  Type the name of the network and press Enter (empty: look again): 

@@ -32,6 +32,7 @@ values = {
     "ROTATE": "0",
     "KARGS": "",
     "WIFICOUNTRY": "IS",
+    "EDITION": os.environ.get("EDITION", "kiosk"),
 }
 
 

@@ -30,6 +30,8 @@ param(
     [switch]$HardwareReport,        # print what this machine is (disks, controllers, BIOS) as JSON and stop; no admin needed
     [switch]$AnswersOnly,           # ask the questions, write the files to .\answers-out; no admin, no disk, no payload needed
     [switch]$NoConfirm,            # fully unattended partitioning (no "write changes?" pause)
+    [ValidateSet('kiosk', 'terminal')]
+    [string]$Edition = 'kiosk',     # what the screen is: kiosk (one app, full screen) or terminal (text on the console)
     [ValidateSet(-1, 0, 90, 180, 270)]
     [int]$Rotate = -1,              # how Windows would say the screen is turned (0/90/180/270); -1 = as Windows has it now
     [int]$LinuxGB = 0,              # GB of disk space for Linux: no question about it (for a remote run without a keyboard)
@@ -529,8 +531,8 @@ in-target chmod 755 /opt/plang /opt/plang/runtime/plang
 # keys and who the admin is); of screen/ the person may write only .db
 mkdir -p $T/var/lib/plangos
 cp -r $T/opt/plang/app/. $T/var/lib/plangos/
-mkdir -p $T/var/lib/plangos/screen/.db
-in-target chown "@@USER@@:" /var/lib/plangos/screen/.db
+mkdir -p $T/var/lib/plangos/screen/.db $T/var/lib/plangos/terminal/.db
+in-target chown "@@USER@@:" /var/lib/plangos/screen/.db /var/lib/plangos/terminal/.db
 in-target chmod 700 /var/lib/plangos/service
 # what the service starts as its screen: cage as the person, in a session of its own on the first console, its standard
 # input and output left to the service (that is how the two talk). Another screen = another command here.
@@ -546,6 +548,22 @@ cat > $T/var/lib/plangos/service/screen.json <<'EOF'
   "folder": "//var/lib/plangos/service"
 }
 EOF
+# the terminal edition: plang writes on the first console itself (no cage, no browser); the console is made the person's
+# for as long as the screen runs
+if [ @@EDITION@@ = terminal ]; then
+cat > $T/var/lib/plangos/service/screen.json <<'EOF'
+{
+  "command": "/usr/bin/systemd-run",
+  "parameters": ["--quiet", "--pipe", "--wait", "--collect", "--unit=plangos-screen", "--uid=@@USER@@",
+    "--property=TTYPath=/dev/tty1", "--property=TTYReset=yes", "--property=TTYVHangup=yes",
+    "--property=ExecStartPre=+/usr/bin/chown @@USER@@ /dev/tty1", "--property=ExecStopPost=+/usr/bin/chown root /dev/tty1",
+    "--property=WorkingDirectory=/var/lib/plangos/terminal", "--property=StandardError=journal",
+    "--setenv=DOTNET_ROOT=/opt/plang/dotnet", "--setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1",
+    "/opt/plang/runtime/plang"],
+  "folder": "//var/lib/plangos/service"
+}
+EOF
+fi
 # inside cage: turn the picture if the panel is mounted turned, then plang. PLANGOS_ROTATE (0/90/180/270, wlr-randr's
 # counting) is in /etc/plangos.env: change it there and restart plangos.service
 cat > $T/usr/local/bin/plangos-screen <<'EOF'
@@ -1127,7 +1145,7 @@ if ($kargs) { Write-Host "This hardware needs: $kargs" }
 $wifiCountry = try { (Get-ItemProperty 'HKCU:\Control Panel\International\Geo' -ErrorAction Stop).Name } catch { $null }
 if ("$wifiCountry" -notmatch '^[A-Za-z]{2}$') { $wifiCountry = $country }
 $wifiCountry = $wifiCountry.ToUpper()
-$late = Fill $late @{ SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar; ROTATE = "$turn"; KARGS = $kargs; WIFICOUNTRY = $wifiCountry }
+$late = Fill $late @{ SUITE = $suite; HOST = $hostName; COUNTRY = $country; USER = $user; LOCALE = $locale; XKB = $xkb; VARIANT = $xkbVar; ROTATE = "$turn"; KARGS = $kargs; WIFICOUNTRY = $wifiCountry; EDITION = $Edition }
 $grub = Fill $TplGrub @{ HOST = $hostName; XKB = $xkb; KARGS = $kargs }   # the installer asks for these before it reads the preseed
 
 function Write-Generated([string]$root) {
