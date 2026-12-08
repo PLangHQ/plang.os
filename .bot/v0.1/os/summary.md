@@ -1,33 +1,34 @@
 # os bot — branch `v0.1`
 
 ## Version
-v1 (2026-12-04). **Nothing has been booted or run yet.**
+v2 (2026-12-08).
 
 ## What this is
-PlangOS installed on the machine itself (pure Linux, Debian), staged from a running Windows without a USB stick.
-Not related to the PlangOS-in-WSL design on `os/plangos`.
+plangOS installed on the machine itself (Debian 13), staged from a running Windows without a USB stick. plang is the OS:
+a root service (remote admin over iroh) starts the screen (cage + Chromium). Disk encrypted, unlocked by the TPM
+through a self-signed boot image. Windows stays.
 
-## What was done
-- Install scripts from /shared/me/install-os brought in unchanged (build-payload.sh, Stage-Debian.ps1, report).
-- Kiosk desktop: cage + Chromium --kiosk, one local page (desktop/: puffin bottom right), relaunched if closed,
-  policy blocks all other addresses.
-- Startup menu (GRUB, 5 s): Debian, or "Windows" — restarted through the firmware from the initramfs, so
-  BitLocker sees its usual boot and no disk is unlocked first.
-- Checked: shell syntax, and the firmware boot-entry parse on sample output. Nothing else.
+## State of the editions
+- **Kiosk**: works; installed on heilsumynd's test panel (older build; Ingi: nothing new goes onto it).
+- **Terminal** (plang talks to the terminal, bot optional, admin required): design only. Splash and screen prototypes.
+- **Desktop/tablet** (plang bot app, Claude only to start): design only; the bot app has no chat screen yet.
 
-## Decided (see v1/plan.md)
-PLang is the OS (comes with the install, starts the GUI); Windows stays, removable later (LVM); Linux disk
-encrypted; BitLocker recovery key kept on Linux; user chooses TPM or PIN+TPM.
+## Done after the panel install, NOT yet in a payload or a full install run
+Wi-Fi profile holds the passphrase; Wi-Fi screen uses the typed password and shows the real error; touch matrix and
+boot-text rotation corrected; no mouse back, swipe back or pinch zoom; Wi-Fi country from Windows; 512 px logo; signed
+boot image rebuilt after updates (rig-tested, not through late.sh/GRUB). Goals built with plang 0.1.19.201/.204.
 
-## To do
-1. PLang in the payload; plang starts the GUI. Then the "Restart into Windows" desktop button.
-2. Encrypted LVM partman recipe beside Windows.
-3. dracut for TPM unlock; port the Windows switch; guard against changed boot files.
-4. Pinned Debian snapshot, verified signatures, reproducible payload.
-5. Whole install in a VM (host session asked what the Windows machine can run; no answer yet).
+## Next
+1. New payload (runtime .204) and a full VM install run.
+2. Splash into the install (splash/; it hides the recovery-key screen unless plangos-boot.sh runs `plymouth quit`).
+3. Terminal edition.
+
+## Open
+TPM policy with Secure Boot off (own keys + PCR 7 proposed; later). Design notes and the full list: /shared/os/todo.md,
+/shared/os/design-trusted-input.md, /shared/os/design-network-per-program.md.
 
 ## Code example
 ```
-menuentry 'Windows' { linux <kernel> quiet plangos.windows ... }
-# initramfs: efibootmgr -n <Windows Boot Manager> && reboot -f
+- start terminal %screen.command%, ..., on incoming call AllowScreen, write to %!app.screen%
+- [terminal] call goal Pair in %!app.screen%, address: "%key.EndpointId%"
 ```

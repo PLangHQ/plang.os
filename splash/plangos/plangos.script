@@ -1,0 +1,77 @@
+# plangOS boot splash: the puffin, the name under it, and under that whatever Plymouth is asked to show
+# (a password, a question, a message). logo.png is desktop/plang.png (install.sh copies it).
+
+Window.SetBackgroundTopColor(0.106, 0.122, 0.153);      # #1b1f27
+Window.SetBackgroundBottomColor(0.106, 0.122, 0.153);
+
+screen.w = Window.GetWidth();
+screen.h = Window.GetHeight();
+center.x = Window.GetX() + screen.w / 2;
+
+# the puffin: a third of the screen's shorter side, never larger than the picture itself
+short = Math.Min(screen.w, screen.h);
+size = Math.Int(Math.Min(short * 0.34, 512));
+logo.sprite = Sprite(Image("logo.png").Scale(size, size));
+
+# text sizes follow the puffin (points)
+name.font = "DejaVu Sans " + Math.Int(size * 0.11);
+prompt_font = "DejaVu Sans " + Math.Max(Math.Int(size * 0.045), 11);
+
+name.image = Image.Text("plangOS", 0.93, 0.94, 0.96, 1, name.font);
+name.sprite = Sprite(name.image);
+
+# puffin and name as one block, a little above the middle: a prompt fits below
+gap = size * 0.04;
+top = Window.GetY() + (screen.h - (size + gap + name.image.GetHeight())) * 0.42;
+logo.sprite.SetPosition(center.x - size / 2, top, 1);
+name.sprite.SetPosition(center.x - name.image.GetWidth() / 2, top + size + gap, 1);
+below = top + size + gap + name.image.GetHeight() + size * 0.12;
+
+fun line(words, y)
+{
+    image = Image.Text(words, 0.93, 0.94, 0.96, 1, prompt_font);
+    sprite = Sprite(image);
+    sprite.SetPosition(center.x - image.GetWidth() / 2, y, 2);
+    return sprite;
+}
+
+# a prompt and what has been typed under it. Replacing a sprite removes the old one from the screen.
+fun show_prompt(prompt, typed)
+{
+    global.prompt_sprite = line(prompt, below);
+    global.typed_sprite = line(typed, below + size * 0.13);
+}
+
+fun password_callback(prompt, bullets)
+{
+    dots = "";
+    for (i = 0; i < bullets && i < 40; i++) dots += "• ";
+    show_prompt(prompt, dots + "_");
+}
+
+fun question_callback(prompt, entry)
+{
+    show_prompt(prompt, entry + "_");
+}
+
+fun normal_callback()
+{
+    global.prompt_sprite = NULL;
+    global.typed_sprite = NULL;
+}
+
+fun message_callback(message)
+{
+    global.message_sprite = line(message,Window.GetY() + screen.h - size * 0.25);
+}
+
+fun hide_message_callback(message)
+{
+    global.message_sprite = NULL;
+}
+
+Plymouth.SetDisplayPasswordFunction(password_callback);
+Plymouth.SetDisplayQuestionFunction(question_callback);
+Plymouth.SetDisplayNormalFunction(normal_callback);
+Plymouth.SetMessageFunction(message_callback);
+Plymouth.SetHideMessageFunction(hide_message_callback);

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=plangOS
+Description=The plangOS puffin and name on a dark background
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/plangos
+ScriptFile=/usr/share/plymouth/themes/plangos/plangos.script
