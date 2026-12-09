@@ -616,7 +616,7 @@ EOF
 cat > $T/etc/systemd/system/plangos.service <<'EOF'
 [Unit]
 Description=plangOS: the service and its screen
-After=systemd-user-sessions.service plymouth-quit-wait.service
+After=systemd-user-sessions.service plymouth-quit-wait.service console-setup.service
 StartLimitIntervalSec=0
 
 [Service]
@@ -756,6 +756,13 @@ chmod 755 $T/etc/kernel/postinst.d/zz-plangos-uki $T/etc/kernel/postrm.d/zz-plan
 cp /hd-media/crypt/plangos-uki.path /hd-media/crypt/plangos-uki.service $T/etc/systemd/system/
 chmod 644 $T/etc/systemd/system/plangos-uki.path $T/etc/systemd/system/plangos-uki.service
 in-target systemctl enable plangos-uki.path || say "WARNING: plangos-uki.path could not be enabled: an initrd-only update would not get a new signed image"
+
+# the console's font: Debian's has no half blocks (▀ ▄), which the terminal edition's screens (the puffin, the QR code) are
+# drawn with: the console shows ♦ for them. plangos-console is Lat15-Terminus16 with those two added (crypt/make-console-font.js).
+# console-setup loads it on every console at boot; the later FONT line wins over the installer's FONTFACE/FONTSIZE.
+cp /hd-media/crypt/plangos-console.psf.gz $T/usr/share/consolefonts/plangos-console.psf.gz
+chmod 644 $T/usr/share/consolefonts/plangos-console.psf.gz
+printf '\n# plangOS: a console font with the half blocks\nFONT="/usr/share/consolefonts/plangos-console.psf.gz"\n' >> $T/etc/default/console-setup
 if in-target /usr/local/sbin/plangos-uki && [ -f $T/boot/efi/EFI/Linux/plangos.efi ]; then
     cat > $T/etc/grub.d/10_plangos_uki <<'EOF'
 #!/bin/sh
@@ -978,7 +985,7 @@ if ($AnswersOnly) {
     Write-Host ("`n{0}: has {1:N1} GB free. Keeping {2} GB free in Windows, Linux could get at most {3} GB (an estimate; the real run asks Windows how far it can shrink)." -f $SourceDrive, ($free / 1GB), $KeepFreeGB, [math]::Max(0, $maxLinuxGB))
 } else {
 foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png', 'crypt\plangos-boot.sh', 'crypt\plangos-boot.service', 'crypt\module-setup.sh', 'crypt\plangos-dracut.conf', 'crypt\plangos-uki', 'crypt\plangos-uki-hook',
-    'crypt\plangos-uki.path', 'crypt\plangos-uki.service', 'plang.tar.gz') {
+    'crypt\plangos-uki.path', 'crypt\plangos-uki.service', 'crypt\plangos-console.psf.gz', 'plang.tar.gz') {
     if (-not (Test-Path (Join-Path $Payload $f))) { throw "Payload incomplete: missing $f in $Payload (run build-payload.sh)" }
 }
 if ((Get-Item (Join-Path $Payload 'debian.iso')).Length -ge 4GB) { throw 'ISO >= 4GB: does not fit on FAT32.' }
