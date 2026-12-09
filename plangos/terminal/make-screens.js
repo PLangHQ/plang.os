@@ -49,7 +49,7 @@ w("start", `\n${WHITE}plangOS\n${GREY}Starting...`);
 w("pair",
   // the blank lines next to the card end (or start) in a colour code: the ~ of a tag eats white space only, and it
   // would eat a blank line that ends the text before it
-  `${WHITE}plangOS\n${GREY}Connect your admin\n\n${GREY}` +
+  `${WHITE}plangOS\n${GREY}Connect your admin\n\n\n${GREY}` +
   `{{~ rowsOfModules = qr.Ascii | string.split "\\n" ~}}{{~ n = rowsOfModules.size ~}}` +
   `{{~ columns = (rowsOfModules[0] | string.size) // 2 ~}}` +
   `{{~ for i in 0..(n - 1) ~}}{{~ if i % 2 == 0 ~}}` +
@@ -58,9 +58,9 @@ w("pair",
   `{{~ t = (upper | string.slice (c * 2) 1) == "█" ~}}{{~ b = (lower | string.slice (c * 2) 1) == "█" ~}}` +
   `{{~ line = line + (t ? (b ? "█" : "▀") : (b ? "▄" : " ")) ~}}` +
   `{{~ end ~}}` +
-  `{{ "" | string.pad_left ((66 - columns) // 2) }}${E}[31;42m{{ line }}${E}[32;40m\n` +
+  `${E}[31;42m{{ line }}${E}[32;40m\n` +
   `{{~ end ~}}{{~ end ~}}` +
-  `${GREY}\n${GREY}Scan the code with your admin, or use this address:\n` +
+  `${GREY}\n${GREY}\n${GREY}Scan the code with your admin, or use this address:\n` +
   // one line: an address on two lines cannot be copied (the line break comes with it)
   `${TEAL}{{ address }}`);
 
