@@ -30,7 +30,7 @@ w("frame",
   `{{~ cols = cols | string.to_int ~}}{{~ rows = rows | string.to_int ~}}` +
   `{{~ left = logo | string.split "\\n" ~}}{{~ right = body | string.split "\\n" ~}}` +
   `{{~ height = left.size > right.size ? left.size : right.size ~}}` +
-  `{{~ pad = (cols - 84) // 2 ~}}{{~ if pad < 0 ; pad = 0 ; end ~}}` +
+  `{{~ pad = (cols - 98) // 2 ~}}{{~ if pad < 0 ; pad = 0 ; end ~}}` +
   `{{~ top = (rows - height) // 2 ~}}{{~ if top < 0 ; top = 0 ; end ~}}` +
   `{{~ lo = (height - left.size) // 2 ~}}{{~ ro = (height - right.size) // 2 ~}}` +
   `{{~ margin = "" | string.pad_left pad ~}}{{~ blank = "" | string.pad_left 28 ~}}{{~ gap = "" | string.pad_left 4 ~}}` +
@@ -55,21 +55,22 @@ w("pair",
   `{{~ t = (upper | string.slice (c * 2) 1) == "█" ~}}{{~ b = (lower | string.slice (c * 2) 1) == "█" ~}}` +
   `{{~ line = line + (t ? (b ? "█" : "▀") : (b ? "▄" : " ")) ~}}` +
   `{{~ end ~}}` +
-  ` ${E}[31;42m{{ line }}${E}[32;40m\n` +
+  `{{ "" | string.pad_left ((66 - columns) // 2) }}${E}[31;42m{{ line }}${E}[32;40m\n` +
   `{{~ end ~}}{{~ end ~}}` +
   `\n${GREY}Scan the code with your admin, or use this address:\n` +
-  `${TEAL}{{ address | string.slice 0 32 }}\n${TEAL}{{ address | string.slice 32 32 }}`);
+  // one line: an address on two lines cannot be copied (the line break comes with it)
+  `${TEAL}{{ address }}`);
 
 w("ask",
   `${WHO}${WHITE}Someone wants to be this machine's admin\n\n` +
-  `${TEAL}{{ who | string.slice 0 32 }}\n${TEAL}{{ who | string.slice 32 32 }}\n\n` +
+  `${TEAL}{{ who }}\n\n` +
   `${GREY}The admin can do anything on this machine.\n\n` +
   `${WHITE}Accept as admin?  Type yes or no: `);
 
 w("paired",
   `${WHO}${WHITE}Welcome to plangOS\n\n` +
   `${GREY}This machine's admin:\n` +
-  `${TEAL}{{ who | string.slice 0 32 }}\n${TEAL}{{ who | string.slice 32 32 }}\n\n` +
+  `${TEAL}{{ who }}\n\n` +
   `${GREY}To remove the admin, type remove and press Enter.\n\n` +
   `${WHITE}> `);
 

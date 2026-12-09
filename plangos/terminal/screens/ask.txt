@@ -1,7 +1,6 @@
 {{~ who = "" ~}}{{~ for p in request.parameters ~}}{{~ if p.Key == "identity" ~}}{{~ who = p.Value ~}}{{~ end ~}}{{~ end ~}}[32;40mSomeone wants to be this machine's admin
 
-[34;40m{{ who | string.slice 0 32 }}
-[34;40m{{ who | string.slice 32 32 }}
+[34;40m{{ who }}
 
 [33;40mThe admin can do anything on this machine.
 
