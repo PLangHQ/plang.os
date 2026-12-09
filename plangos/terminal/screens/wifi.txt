@@ -1,10 +1,10 @@
 [32;40mNo network
 [33;40mPlug in a cable, or choose a Wi-Fi network.
 [36;40m{{ problem | regex.replace '(?s)Command:.*?(?=Error:)' '' }}
-
+[33;40m
 [33;40msignal:security:name
 [34;40m{{ networks | string.split "\n" | array.limit 12 | array.join "\n[34;40m" }}
-
+[33;40m
 [33;40mType the name of the network and press Enter
 (empty: look again)
 [32;40mNetwork: 

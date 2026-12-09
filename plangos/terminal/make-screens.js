@@ -17,7 +17,8 @@ else {
 }
 const pal = ["303a50", "080808", "f4f6f6", "b4c4c8", "70b4ac", "36766c", "f69214", "be681a"].map((c, i) => `${E}]P${i}${c}`).join("");
 const WHITE = `${E}[32;40m`, GREY = `${E}[33;40m`, TEAL = `${E}[34;40m`, ORANGE = `${E}[36;40m`;
-const w = (name, text) => fs.writeFileSync("screens/" + name + ".txt", text);
+// a blank line carries a colour code: an empty line between two others is lost somewhere in the template's handling
+const w = (name, text) => fs.writeFileSync("screens/" + name + ".txt", name === "frame" ? text : text.replace(/\n(?=\n)/g, `\n${GREY}`));
 // who is asked about: the call's parameter "identity". Its variable %identity% is empty in a template (the system's own
 // %Identity% answers to that name), so it is taken from the call itself
 const WHO = `{{~ who = "" ~}}{{~ for p in request.parameters ~}}{{~ if p.Key == "identity" ~}}{{~ who = p.Value ~}}{{~ end ~}}{{~ end ~}}`;
@@ -46,7 +47,9 @@ w("start", `\n${WHITE}plangOS\n${GREY}Starting...`);
 
 // the QR code, two rows of modules in one row of cells (half blocks), black on a white card
 w("pair",
-  `${WHITE}plangOS\n${GREY}Connect your admin\n\n` +
+  // the blank lines next to the card end (or start) in a colour code: the ~ of a tag eats white space only, and it
+  // would eat a blank line that ends the text before it
+  `${WHITE}plangOS\n${GREY}Connect your admin\n\n${GREY}` +
   `{{~ rowsOfModules = qr.Ascii | string.split "\\n" ~}}{{~ n = rowsOfModules.size ~}}` +
   `{{~ columns = (rowsOfModules[0] | string.size) // 2 ~}}` +
   `{{~ for i in 0..(n - 1) ~}}{{~ if i % 2 == 0 ~}}` +
@@ -57,7 +60,7 @@ w("pair",
   `{{~ end ~}}` +
   `{{ "" | string.pad_left ((66 - columns) // 2) }}${E}[31;42m{{ line }}${E}[32;40m\n` +
   `{{~ end ~}}{{~ end ~}}` +
-  `\n${GREY}Scan the code with your admin, or use this address:\n` +
+  `${GREY}\n${GREY}Scan the code with your admin, or use this address:\n` +
   // one line: an address on two lines cannot be copied (the line break comes with it)
   `${TEAL}{{ address }}`);
 

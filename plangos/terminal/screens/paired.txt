@@ -1,8 +1,8 @@
 {{~ who = "" ~}}{{~ for p in request.parameters ~}}{{~ if p.Key == "identity" ~}}{{~ who = p.Value ~}}{{~ end ~}}{{~ end ~}}[32;40mWelcome to plangOS
-
+[33;40m
 [33;40mThis machine's admin:
 [34;40m{{ who }}
-
+[33;40m
 [33;40mTo remove the admin, type remove and press Enter.
-
+[33;40m
 [32;40m> 
