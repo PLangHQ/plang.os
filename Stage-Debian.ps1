@@ -38,6 +38,8 @@ param(
     [string]$PasswordFile = '',     # the Linux user's password, first line of this file; the file is deleted after it is read
     [string]$WifiPassphraseFile = '', # the WiFi passphrase when Windows does not give it; deleted after it is read
     [switch]$NoWifi,                # no WiFi, and no question about it
+    [string]$AdminIdentity = '',    # for a machine nobody sits at (a server, a Pi): its admin's identity ...
+    [string]$AdminAddress = '',     # ... and iroh address (64 hex). The machine calls the admin and is admitted with no question
     [switch]$Yes,                   # no "Type YES" question: the disk is changed at once (run -DryRun first)
     [switch]$SuspendBitLocker,      # suspend BitLocker on the source drive for 3 Windows boots
     [switch]$Reboot,
@@ -564,6 +566,7 @@ cat > $T/var/lib/plangos/service/screen.json <<'EOF'
 }
 EOF
 fi
+@@ADMIN_PRESET@@
 # inside cage: turn the picture if the panel is mounted turned, then plang. PLANGOS_ROTATE (0/90/180/270, wlr-randr's
 # counting) is in /etc/plangos.env: change it there and restart plangos.service
 cat > $T/usr/local/bin/plangos-screen <<'EOF'
@@ -1131,7 +1134,16 @@ $vars = @{
 }
 $preseed = Fill $TplPreseed $vars
 $early = Fill $TplEarly @{ NEED_MIB = [int][math]::Floor($linuxGB * 1024 * 0.9); STAGE_GUID = '' }   # the staging partition's id is put in once it exists
-$late = $TplLate.Replace('@@WIFI@@', $wifiBlock)
+# the admin the machine is installed with (public values: an identity and an address, nothing secret). The service reads
+# admin-preset.json: it calls the address, and admits that identity when it connects.
+$adminBlock = ''
+if ($AdminIdentity -or $AdminAddress) {
+    if (-not ($AdminIdentity -and $AdminAddress)) { throw "-AdminIdentity and -AdminAddress go together." }
+    if ($AdminAddress -notmatch '^[0-9a-f]{64}$') { throw "-AdminAddress is the admin's iroh address: 64 hex letters." }
+    if ($AdminIdentity -notmatch '^[A-Za-z0-9+/]{43}=$') { throw "-AdminIdentity is the admin's identity: 44 characters of base64." }
+    $adminBlock = "cat > `$T/var/lib/plangos/service/admin-preset.json <<'EOF'`n{`"identity`": `"$AdminIdentity`", `"address`": `"$AdminAddress`"}`nEOF`nchmod 600 `$T/var/lib/plangos/service/admin-preset.json"
+}
+$late = $TplLate.Replace('@@WIFI@@', $wifiBlock).Replace('@@ADMIN_PRESET@@', $adminBlock)
 # A tablet's panel is often built upright and turned by Windows: Linux needs telling. Windows' degrees become the
 # compositor's transform (the other way round): Windows 270 = wlr 90.
 $winRotate = $Rotate

@@ -14,7 +14,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-07T12:59:22.5555764+00:00",
       "WaitForExecution": true,
@@ -25,13 +25,13 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 34,
+      "LineNumber": 58,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "47d013754c375b1ec6d997026c0ca2f6c9a6c17988c8496f3a59db3eb149c5fe",
+      "Hash": "c18471e17805d1c3e30e59f5f1bd15bc1b4aaea5f797905e3a89c644b7fbc33e",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
-      "UserIntent": "Initialize or clear the variable %networks.output% by setting it to an empty string"
+      "UserIntent": null
     }
   ],
   "SubGoals": [],
@@ -45,11 +45,11 @@
   "RelativePrPath": ".build/Start/NoNetworks/00. Goal.pr",
   "RelativePrFolderPath": ".build/Start/NoNetworks",
   "RelativeAppStartupFolderPath": null,
-  "BuilderVersion": "0.1.19.200",
+  "BuilderVersion": "0.1.19.207",
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "516dee61877f8c73df1834b2f7ed6319b5bad004058536722d9a0fa431f2aa9f",
+  "Hash": "267d9583d115fdb8eceabdb8c8784cb9c0fafd7d7d8981a21183055f031002c5",
   "IncomingVariablesRequired": {
     "networks.output": "This variable holds the output related to networks, which will be cleared by this goal."
   },

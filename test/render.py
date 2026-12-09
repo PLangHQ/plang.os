@@ -33,6 +33,9 @@ values = {
     "KARGS": "",
     "WIFICOUNTRY": "IS",
     "EDITION": os.environ.get("EDITION", "kiosk"),
+    # a machine installed with its admin (public values): VM_ADMIN_IDENTITY and VM_ADMIN_ADDRESS, or none
+    "ADMIN_PRESET": ("cat > $T/var/lib/plangos/service/admin-preset.json <<'EOF'\n{\"identity\": \"%s\", \"address\": \"%s\"}\nEOF\nchmod 600 $T/var/lib/plangos/service/admin-preset.json"
+                     % (os.environ["VM_ADMIN_IDENTITY"], os.environ["VM_ADMIN_ADDRESS"])) if os.environ.get("VM_ADMIN_IDENTITY") else "",
 }
 
 

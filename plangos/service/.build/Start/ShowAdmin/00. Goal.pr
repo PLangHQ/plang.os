@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 104,
+      "LineNumber": 137,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "981c77726a96a3e359bbc25dda3297437ec2c347b835dbb35aff36d57647659c",
+      "Hash": "3a0029e1065608e579f04e9ffd89be06ca65b159578dad2db1b8da7644bf42af",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -45,11 +45,11 @@
   "RelativePrPath": ".build/Start/ShowAdmin/00. Goal.pr",
   "RelativePrFolderPath": ".build/Start/ShowAdmin",
   "RelativeAppStartupFolderPath": null,
-  "BuilderVersion": "0.1.19.201",
+  "BuilderVersion": "0.1.19.207",
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "3f576919da253b88ef0786e550f01485af8d1b8ae12b1a9ec08396f521bbf26f",
+  "Hash": "bea26b818a70e056672f5f101f2dc006d86aaf823e73415adf816808ca41f2e6",
   "IncomingVariablesRequired": {
     "%app.screen%": "The screen interface where the admin information will be displayed.",
     "%admin%": "The identity of the current admin that is being shown on the screen."

@@ -12,6 +12,30 @@ Start
 - if %admin% is empty then call goal ShowAddress
 - if %admin% is not empty then call goal ShowAdmin
 - [iroh] start listening, on incoming call Allow, write to %listener%
+- if %admin% is empty then call goal PresetAdmin
+
+PresetAdmin
+/ a machine nobody sits at (a server, a Pi) is installed with its admin's identity and iroh address (admin-preset.json,
+/ public values). It calls the admin and says its own address, again every half minute until there is an admin; when
+/ that identity connects, it is the admin without a question (there is nobody to ask).
+- if file admin-preset.json exists then call goal DialPreset
+
+DialPreset
+- every 30 seconds, call goal DialAdmin
+- start scheduler
+
+DialAdmin
+- call goal LoadAdmin
+- if %admin% is empty then call goal TellAdmin
+
+TellAdmin
+- if file admin-preset.json exists then call goal TellPreset
+
+TellPreset
+- read admin-preset.json, write to %preset%
+- [iroh] get iroh key, write to %me%
+- connect to iroh peer %preset.address%, on error ignore
+- tell %preset.address% to Announce, address: "%me.EndpointId%", timeout 20 seconds, on error ignore
 
 Network
 / no way out of this machine (no default route: no cable, no known Wi-Fi): the screen asks for a Wi-Fi network, until
@@ -78,9 +102,18 @@ SaveAdmin
 Allow
 / every call from outside comes through here (the runtime has already checked its signature)
 - call goal LoadAdmin
-- if %admin% is empty then call goal AskOnScreen
+- if %admin% is empty then call goal AdmitOrAsk
 - if %Identity% != %admin% then
     - throw error "Not allowed", 403
+
+AdmitOrAsk
+/ the identity the machine was installed with is admitted at once; anyone else is asked about on the screen
+- if file admin-preset.json exists then call goal CheckPreset
+- if %admin% is empty then call goal AskOnScreen
+
+CheckPreset
+- read admin-preset.json, write to %preset%
+- if %Identity% == %preset.identity% then call goal Pairing
 
 AskOnScreen
 / one question at a time: what the person answers must be what is on the screen
@@ -112,9 +145,14 @@ AllowScreen
     - throw error "Not allowed", 403
 
 Revoke
+/ taking the admin away also forgets the one the machine was installed with: it must not come back by itself
 - delete file admin.txt
 - delete file admin.txt.signature
+- call goal ForgetPreset
 - call goal ShowAddress
+
+ForgetPreset
+- delete file admin-preset.json, on error ignore
 
 Ping
 - set %answer% = "plangOS"
