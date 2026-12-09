@@ -1,8 +1,10 @@
-]R[0m[2J[H
-  No network. Plug in a cable, or choose a Wi-Fi network.
-  {{ problem | regex.replace '(?s)Command:.*?(?=Error:)' '' }}
+[32;40mNo network
+[33;40mPlug in a cable, or choose a Wi-Fi network.
+[36;40m{{ problem | regex.replace '(?s)Command:.*?(?=Error:)' '' }}
 
-  signal:security:name
-{{ networks }}
+[33;40msignal:security:name
+[34;40m{{ networks | string.split "\n" | array.limit 12 | array.join "\n[34;40m" }}
 
-  Type the name of the network and press Enter (empty: look again): 
+[33;40mType the name of the network and press Enter
+(empty: look again)
+[32;40mNetwork: 

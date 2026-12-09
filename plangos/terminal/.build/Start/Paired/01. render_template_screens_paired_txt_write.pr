@@ -1,9 +1,9 @@
 {
-  "Text": "render template \"screens/paired.txt\", write to %screen%",
+  "Text": "render template \"screens/paired.txt\", write to %body%",
   "ModuleType": "PLang.Modules.TemplateEngineModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
-    "Reasoning": "The user wants to render a template file 'screens/paired.txt' and store the output into the variable %screen%. The RenderFile function matches this intent as it renders a file and can write the result into a variable.",
+    "Reasoning": "The user wants to render a template file 'screens/paired.txt' and store the output into the variable %body%. The RenderFile function matches this intent as it renders a file and can write the result into a variable.",
     "Name": "RenderFile",
     "Parameters": [
       {
@@ -25,7 +25,7 @@
     "ReturnValues": [
       {
         "Type": "System.String",
-        "VariableName": "%screen%"
+        "VariableName": "body"
       }
     ]
   },
@@ -45,8 +45,8 @@
       }
     },
     "ReturnValues": {
-      "%screen%": {
-        "Name": "%screen%",
+      "body": {
+        "Name": "body",
         "FullTypeName": "System.String"
       }
     }
@@ -83,7 +83,7 @@
           "content": [
             {
               "type": "text",
-              "text": "## functions available starts ##\n{\"Description\":\"Run a template file or template text through the template engine and hand the result back to the goal. A render step belongs here when it captures the result in a variable, e.g. `render products.html, write to %html%` or `render file.html into %content%`: nothing is shown to the user, the html becomes a value. A render step that puts the result into the page instead, naming a cssSelector or an action such as replace, append or showModal, is the ui module. A step that starts with `write out` is the output module, which sends content that is already made. plang examples:\\n```\\n- render file.html\\n- render %content% to #main / will render the variable into the element #main\\n- render products.html, %products%, write to %result%\\n```\",\"Methods\":[{\"Description\":\"Render a file path either into a write into value or straight to the output stream when no return variable is defined. Set writeToOutputStream=true when no variable is defined to write into\",\"MethodName\":\"RenderFile\",\"Parameters\":[{\"Type\":\"System.String\",\"Name\":\"path\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"variables\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"writeToOutputStream\",\"DefaultValue\":false,\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"System.String\"},\"ReturnRequired\":false}],\"SupportingObjects\":[]}\n## functions available ends ##\n## defined variables ##\nscreen (type:System.String), \n## defined variables ##"
+              "text": "## functions available starts ##\n{\"Description\":\"Run a template file or template text through the template engine and hand the result back to the goal. A render step belongs here when it captures the result in a variable, e.g. `render products.html, write to %html%` or `render file.html into %content%`: nothing is shown to the user, the html becomes a value. A render step that puts the result into the page instead, naming a cssSelector or an action such as replace, append or showModal, is the ui module. A step that starts with `write out` is the output module, which sends content that is already made. plang examples:\\n```\\n- render file.html\\n- render %content% to #main / will render the variable into the element #main\\n- render products.html, %products%, write to %result%\\n```\",\"Methods\":[{\"Description\":\"Render a file path either into a write into value or straight to the output stream when no return variable is defined. Set writeToOutputStream=true when no variable is defined to write into\",\"MethodName\":\"RenderFile\",\"Parameters\":[{\"Type\":\"System.String\",\"Name\":\"path\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"variables\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"writeToOutputStream\",\"DefaultValue\":false,\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"System.String\"},\"ReturnRequired\":false}],\"SupportingObjects\":[]}\n## functions available ends ##\n## defined variables ##\nbody (type:System.String), \n## defined variables ##"
             }
           ]
         },
@@ -92,14 +92,14 @@
           "content": [
             {
               "type": "text",
-              "text": "render template \"screens/paired.txt\", write to %screen%"
+              "text": "render template \"screens/paired.txt\", write to %body%"
             }
           ]
         }
       ],
       "type": "PLang.Modules.GenericFunctionBuilder",
       "caching": true,
-      "RawResponse": "{\n  \"Reasoning\": \"The user wants to render a template file 'screens/paired.txt' and store the output into the variable %screen%. The RenderFile function matches this intent as it renders a file and can write the result into a variable.\",\n  \"Name\": \"RenderFile\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"path\",\n      \"Value\": \"screens/paired.txt\"\n    },\n    {\n      \"Type\": \"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\n      \"Name\": \"variables\",\n      \"Value\": null\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"writeToOutputStream\",\n      \"Value\": false\n    }\n  ],\n  \"ReturnValues\": [\n    {\n      \"Type\": \"System.String\",\n      \"VariableName\": \"%screen%\"\n    }\n  ]\n}",
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to render a template file 'screens/paired.txt' and store the output into the variable %body%. The RenderFile function matches this intent as it renders a file and can write the result into a variable.\",\n  \"Name\": \"RenderFile\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"path\",\n      \"Value\": \"screens/paired.txt\"\n    },\n    {\n      \"Type\": \"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\n      \"Name\": \"variables\",\n      \"Value\": null\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"writeToOutputStream\",\n      \"Value\": false\n    }\n  ],\n  \"ReturnValues\": [\n    {\n      \"Type\": \"System.String\",\n      \"VariableName\": \"body\"\n    }\n  ]\n}",
       "Tools": null
     }
   ]

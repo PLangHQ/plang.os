@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 58,
+      "LineNumber": 71,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "7c6624028051a634ad40f3aafee1278d764c865a91062aacb803d85cc51b1b47",
+      "Hash": "302478420a23fb7b4c49a9214e621d3c2696f4de4b00a2c1429ec847eefecc91",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -56,10 +56,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 1,
-      "LineNumber": 59,
+      "LineNumber": 72,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "61c1a4ea3ab72ac3dd655988f684276dd721d3ba6d6cccd980324263894c5089",
+      "Hash": "4a92714702ef04b86b2c31b165863b57280323764b0d642d1c8b1ed82016e5ae",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -80,7 +80,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "c89db7f18e59540050c762370ae1be8c3c3eea47c29fd7de0564f6daa9511bc4",
+  "Hash": "40158e3131e2af6cb5337cf48457da9d181502f156235f1c42b27b73b044dab6",
   "IncomingVariablesRequired": {
     "%app.console%": "The console application that is being monitored for the 'remove' command."
   },

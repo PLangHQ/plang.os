@@ -3,9 +3,22 @@ Start
 / goals below over standard input and output (the same goals the kiosk screen has), so what a person sees and types goes
 / through the console device, which is named in console.txt.
 - read console.txt, write to %!app.console%
-- render template "screens/start.txt", write to %screen%
+- read logo.txt, write to %!app.logo%
+- call goal Size
+- render template "screens/start.txt", write to %body%
 - call goal Show
 - [terminal] start listening on stdio, on incoming call Allow
+
+Size
+/ the console's size (rows and columns), to put the screens in the middle of it; 25 x 80 when it cannot be read
+- set %!app.rows% = 25
+- set %!app.cols% = 80
+- call goal ReadSize, on error ignore
+
+ReadSize
+- [terminal] run '/usr/bin/stty', parameters ["-F", "%!app.console%", "size"], write to %size%
+- set %!app.rows% = %size.output.Split(" ")[0].Trim()%
+- set %!app.cols% = %size.output.Split(" ")[1].Trim()%
 
 Allow
 / only the parent (the service) can call over stdio, and its calls are signed
@@ -13,7 +26,7 @@ Allow
 
 Wifi
 / no network: show what is there and wait for the person. Returns {ssid, password}; an empty ssid = look again
-- render template "screens/wifi.txt", write to %screen%
+- render template "screens/wifi.txt", write to %body%
 - call goal Show
 - set %seconds% = 880
 - call goal ReadLine
@@ -24,7 +37,7 @@ Wifi
 
 AskPassword
 / what is typed is not shown
-- render template "screens/password.txt", write to %screen%
+- render template "screens/password.txt", write to %body%
 - call goal Show
 - [terminal] run '/usr/bin/stty', parameters ["-F", "%!app.console%", "-echo"], on error ignore
 - call goal ReadLine
@@ -34,12 +47,12 @@ AskPassword
 Pair
 / no admin yet: this machine's address, as a QR code (black on white, so that a phone reads it)
 - create ascii qr code from %address%, error correction level L, write to %qr%
-- render template "screens/pair.txt", write to %screen%
+- render template "screens/pair.txt", write to %body%
 - call goal Show
 
 Ask
 / someone connected: say who, and wait for yes. Anything else is no
-- render template "screens/ask.txt", write to %screen%
+- render template "screens/ask.txt", write to %body%
 - call goal Show
 - set %seconds% = 290
 - call goal ReadLine
@@ -49,7 +62,7 @@ Ask
 - return %answer%
 
 Paired
-- render template "screens/paired.txt", write to %screen%
+- render template "screens/paired.txt", write to %body%
 - call goal Show
 - call goal WaitForRevoke, don't wait
 
@@ -75,4 +88,9 @@ Typed
 - set %typed% = %entered.output.Trim()%
 
 Show
+/ %body% is what the screen says; the frame puts it next to the puffin, in the middle of the console
+- set %logo% = %!app.logo%
+- set %rows% = %!app.rows%
+- set %cols% = %!app.cols%
+- render template "screens/frame.txt", write to %screen%
 - [terminal] run '/usr/bin/tee', parameters ["-a", "%!app.console%"], input: %screen%
