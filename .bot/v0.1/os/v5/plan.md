@@ -85,6 +85,11 @@ distinct path, `/events/plangos/...`, against accidents. No reserved `/system/`.
 **Decided (Ingi 2026-12-10):** the daemon app is in `/system/service`, not hidden. Consequence to solve: the root
 build takes goals under `/system/` into `/.build` today (coder item with "a build at / collects other folders").
 
+**Runtime 0.1.19.220 (builder, section 5g, real builds):** the app at `/` builds and runs; the bot creates/builds/runs
+`app/writer`, builds a candidate in `/.next` and swaps; one goal opens any app (`write to %!app.%name%%`);
+`/system` (or `/system/service`) as root:root 0700 is skipped by the bot's build, daemon runs fine there. The bot builds
+with `--goal=` (a plain build at `/` takes every other readable .goal).
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
