@@ -3,11 +3,11 @@
   "Comment": null,
   "GoalSteps": [
     {
-      "Text": "if %request.goal% != \"Revoke\" and %request.goal% != \"CreateFile\" and %request.goal% != \"RunAsRoot\" then",
-      "Comment": "plang bot, root work that the person says yes to",
+      "Text": "if %request.goal% != \"Revoke\" and %request.goal% != \"CreateFile\" and %request.goal% != \"RunAsSystem\" then",
+      "Comment": "plang bot, work as system that the person says yes to",
       "ModuleType": "PLang.Modules.ConditionalModule",
       "Name": "if_request_goal_revoke_and_request",
-      "Description": "if %request.goal% != \"Revoke\" and %request.goal% != \"CreateFile\" and %request.goal% != \"RunAsRoot\" then",
+      "Description": "if %request.goal% != \"Revoke\" and %request.goal% != \"CreateFile\" and %request.goal% != \"RunAsSystem\" then",
       "PrFileName": "01. if_request_goal_revoke_and_request.pr",
       "RelativePrPath": ".build/Start/AllowScreen/01. if_request_goal_revoke_and_request.pr",
       "InstructionHash": null,
@@ -16,7 +16,7 @@
       "RunOnce": false,
       "Confidence": 1.0,
       "Inconsistency": null,
-      "Generated": "2026-12-10T20:46:00.905713+00:00",
+      "Generated": "2026-12-10T20:50:33.3932575+00:00",
       "WaitForExecution": true,
       "LoggerLevel": null,
       "ErrorHandlers": null,
@@ -28,7 +28,7 @@
       "LineNumber": 169,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "1c2b24e4edd1e8d61ea7764af6352f54fb46a245a0af792b75cd4c707792ea78",
+      "Hash": "ac9b36caf0df7febe432ce4b083bed34c62abdc0be267e967d19a0bd93d5cd5b",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -66,7 +66,7 @@
     }
   ],
   "SubGoals": [],
-  "Description": "Allows the execution of specific goals based on user requests.",
+  "Description": "Allows the system to process requests based on specific goals.",
   "Visibility": 0,
   "GoalFileName": "Start.goal",
   "PrFileName": "00. Goal.pr",
@@ -80,9 +80,9 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "1f745a802d9087c7e7553f5e14f8fccd25bbe9a7aaa00c8aa6d8fd836c1459bb",
+  "Hash": "d837fa82f32586169fb1cd20645fbe8923cea4e8d02e816b6968dc03d6a4096b",
   "IncomingVariablesRequired": {
-    "%request.goal%": "The goal that the user is requesting to execute, which must be either 'Revoke', 'CreateFile', or 'RunAsRoot' to be allowed."
+    "%request.goal%": "The goal of the request, which must not be 'Revoke', 'CreateFile', or 'RunAsSystem' to proceed."
   },
   "DataSourceName": null,
   "IsSetup": false,

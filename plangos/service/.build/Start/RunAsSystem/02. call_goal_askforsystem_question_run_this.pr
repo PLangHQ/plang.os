@@ -1,19 +1,19 @@
 {
-  "Text": "call goal AskForRoot question=\"Run this as root?\", details=%command%",
+  "Text": "call goal AskForSystem question=\"Run this as system?\", details=%command%",
   "ModuleType": "PLang.Modules.CallGoalModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
-    "Reasoning": "The user wants to call a goal named 'AskForRoot' with parameters 'question' and 'details'. This matches the RunGoal function which is used to call goals with parameters.",
+    "Reasoning": "The user wants to call a goal named 'AskForSystem' with parameters 'question' and 'details'. This matches the RunGoal function which is used to call goals with parameters.",
     "Name": "RunGoal",
     "Parameters": [
       {
         "Type": "PLang.Models.GoalToCallInfo",
         "Name": "goalInfo",
         "Value": {
-          "Path": ".build/Start/AskForRoot/00. Goal.pr",
-          "Name": "AskForRoot",
+          "Path": ".build/Start/AskForSystem/00. Goal.pr",
+          "Name": "AskForSystem",
           "Parameters": {
-            "question": "Run this as root?",
+            "question": "Run this as system?",
             "details": "%command%"
           }
         }
@@ -134,14 +134,14 @@
           "content": [
             {
               "type": "text",
-              "text": "call goal AskForRoot question=\"Run this as root?\", details=%command%"
+              "text": "call goal AskForSystem question=\"Run this as system?\", details=%command%"
             }
           ]
         }
       ],
       "type": "PLang.Modules.CallGoalModule.Builder",
       "caching": true,
-      "RawResponse": "{\n  \"Reasoning\": \"The user wants to call a goal named 'AskForRoot' with parameters 'question' and 'details'. This matches the RunGoal function which is used to call goals with parameters.\",\n  \"Name\": \"RunGoal\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Models.GoalToCallInfo\",\n      \"Name\": \"goalInfo\",\n      \"Value\": {\n        \"Name\": \"AskForRoot\",\n        \"Parameters\": {\n          \"question\": \"Run this as root?\",\n          \"details\": \"%command%\"\n        }\n      }\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"waitForExecution\",\n      \"Value\": true\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"delayWhenNotWaitingInMilliseconds\",\n      \"Value\": 50\n    },\n    {\n      \"Type\": \"System.UInt32\",\n      \"Name\": \"waitForXMillisecondsBeforeRunningGoal\",\n      \"Value\": 0\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"keepMemoryStackOnAsync\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"isolated\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"disableSystemGoals\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"onlyExplicitReturn\",\n      \"Value\": false\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to call a goal named 'AskForSystem' with parameters 'question' and 'details'. This matches the RunGoal function which is used to call goals with parameters.\",\n  \"Name\": \"RunGoal\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Models.GoalToCallInfo\",\n      \"Name\": \"goalInfo\",\n      \"Value\": {\n        \"Name\": \"AskForSystem\",\n        \"Parameters\": {\n          \"question\": \"Run this as system?\",\n          \"details\": \"%command%\"\n        }\n      }\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"waitForExecution\",\n      \"Value\": true\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"delayWhenNotWaitingInMilliseconds\",\n      \"Value\": 50\n    },\n    {\n      \"Type\": \"System.UInt32\",\n      \"Name\": \"waitForXMillisecondsBeforeRunningGoal\",\n      \"Value\": 0\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"keepMemoryStackOnAsync\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"isolated\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"disableSystemGoals\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"onlyExplicitReturn\",\n      \"Value\": false\n    }\n  ],\n  \"ReturnValues\": null\n}",
       "Tools": null
     }
   ]

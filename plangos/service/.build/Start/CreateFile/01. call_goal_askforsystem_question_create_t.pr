@@ -1,17 +1,17 @@
 {
-  "Text": "call goal AskForRoot question=\"Create this file?\", details=\"%path%\\n\\n%content%\"",
+  "Text": "call goal AskForSystem question=\"Create this file?\", details=\"%path%\\n\\n%content%\"",
   "ModuleType": "PLang.Modules.CallGoalModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
-    "Reasoning": "The user wants to call a goal named 'AskForRoot' with parameters 'question' and 'details'. The 'question' parameter is a string asking 'Create this file?', and the 'details' parameter includes the variables %path% and %content% with a newline between them. This matches the RunGoal function which calls a goal with specified parameters.",
+    "Reasoning": "The user wants to call a goal named 'AskForSystem' with parameters 'question' and 'details'. The 'question' parameter is a string asking 'Create this file?', and the 'details' parameter includes the variables %path% and %content% separated by a newline. This matches the RunGoal function which calls a goal with given parameters.",
     "Name": "RunGoal",
     "Parameters": [
       {
         "Type": "PLang.Models.GoalToCallInfo",
         "Name": "goalInfo",
         "Value": {
-          "Path": ".build/Start/AskForRoot/00. Goal.pr",
-          "Name": "AskForRoot",
+          "Path": ".build/Start/AskForSystem/00. Goal.pr",
+          "Name": "AskForSystem",
           "Parameters": {
             "question": "Create this file?",
             "details": "%path%\n\n%content%"
@@ -134,14 +134,14 @@
           "content": [
             {
               "type": "text",
-              "text": "call goal AskForRoot question=\"Create this file?\", details=\"%path%\n\n%content%\""
+              "text": "call goal AskForSystem question=\"Create this file?\", details=\"%path%\n\n%content%\""
             }
           ]
         }
       ],
       "type": "PLang.Modules.CallGoalModule.Builder",
       "caching": true,
-      "RawResponse": "{\n  \"Reasoning\": \"The user wants to call a goal named 'AskForRoot' with parameters 'question' and 'details'. The 'question' parameter is a string asking 'Create this file?', and the 'details' parameter includes the variables %path% and %content% with a newline between them. This matches the RunGoal function which calls a goal with specified parameters.\",\n  \"Name\": \"RunGoal\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Models.GoalToCallInfo\",\n      \"Name\": \"goalInfo\",\n      \"Value\": {\n        \"Name\": \"AskForRoot\",\n        \"Parameters\": {\n          \"question\": \"Create this file?\",\n          \"details\": \"%path%\\n\\n%content%\"\n        }\n      }\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"waitForExecution\",\n      \"Value\": true\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"delayWhenNotWaitingInMilliseconds\",\n      \"Value\": 50\n    },\n    {\n      \"Type\": \"System.UInt32\",\n      \"Name\": \"waitForXMillisecondsBeforeRunningGoal\",\n      \"Value\": 0\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"keepMemoryStackOnAsync\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"isolated\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"disableSystemGoals\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"onlyExplicitReturn\",\n      \"Value\": false\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to call a goal named 'AskForSystem' with parameters 'question' and 'details'. The 'question' parameter is a string asking 'Create this file?', and the 'details' parameter includes the variables %path% and %content% separated by a newline. This matches the RunGoal function which calls a goal with given parameters.\",\n  \"Name\": \"RunGoal\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Models.GoalToCallInfo\",\n      \"Name\": \"goalInfo\",\n      \"Value\": {\n        \"Name\": \"AskForSystem\",\n        \"Parameters\": {\n          \"question\": \"Create this file?\",\n          \"details\": \"%path%\\n\\n%content%\"\n        }\n      }\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"waitForExecution\",\n      \"Value\": true\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"delayWhenNotWaitingInMilliseconds\",\n      \"Value\": 50\n    },\n    {\n      \"Type\": \"System.UInt32\",\n      \"Name\": \"waitForXMillisecondsBeforeRunningGoal\",\n      \"Value\": 0\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"keepMemoryStackOnAsync\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"isolated\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"disableSystemGoals\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"onlyExplicitReturn\",\n      \"Value\": false\n    }\n  ],\n  \"ReturnValues\": null\n}",
       "Tools": null
     }
   ]

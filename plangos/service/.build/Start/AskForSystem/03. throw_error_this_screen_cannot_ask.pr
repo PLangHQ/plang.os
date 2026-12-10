@@ -1,5 +1,5 @@
 {
-  "Text": "throw error \"This screen cannot ask for root work\", 403",
+  "Text": "throw error \"This screen cannot ask for work as system\", 403",
   "ModuleType": "PLang.Modules.ThrowErrorModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
@@ -9,7 +9,7 @@
       {
         "Type": "System.Object",
         "Name": "message",
-        "Value": "This screen cannot ask for root work"
+        "Value": "This screen cannot ask for work as system"
       },
       {
         "Type": "System.String",
@@ -100,14 +100,14 @@
           "content": [
             {
               "type": "text",
-              "text": "throw error \"This screen cannot ask for root work\", 403"
+              "text": "throw error \"This screen cannot ask for work as system\", 403"
             }
           ]
         }
       ],
       "type": "PLang.Modules.GenericFunctionBuilder",
       "caching": true,
-      "RawResponse": "{\n  \"Reasoning\": \"The user wants to throw an error with a specific message and status code 403. The Throw function matches this intent as it allows specifying a message and status code for the error.\",\n  \"Name\": \"Throw\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.Object\",\n      \"Name\": \"message\",\n      \"Value\": \"This screen cannot ask for root work\"\n    },\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"key\",\n      \"Value\": \"UserDefinedError\"\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"statusCode\",\n      \"Value\": 403\n    },\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"fixSuggestion\",\n      \"Value\": null\n    },\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"helpfullLinks\",\n      \"Value\": null\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to throw an error with a specific message and status code 403. The Throw function matches this intent as it allows specifying a message and status code for the error.\",\n  \"Name\": \"Throw\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.Object\",\n      \"Name\": \"message\",\n      \"Value\": \"This screen cannot ask for work as system\"\n    },\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"key\",\n      \"Value\": \"UserDefinedError\"\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"statusCode\",\n      \"Value\": 403\n    },\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"fixSuggestion\",\n      \"Value\": null\n    },\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"helpfullLinks\",\n      \"Value\": null\n    }\n  ],\n  \"ReturnValues\": null\n}",
       "Tools": null
     }
   ]

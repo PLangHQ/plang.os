@@ -1,9 +1,9 @@
 {
-  "Text": "if %request.goal% != \"Revoke\" and %request.goal% != \"CreateFile\" and %request.goal% != \"RunAsRoot\" then",
+  "Text": "if %request.goal% != \"Revoke\" and %request.goal% != \"CreateFile\" and %request.goal% != \"RunAsSystem\" then",
   "ModuleType": "PLang.Modules.ConditionalModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
-    "Reasoning": "The user wants to check if the variable %request.goal% is not equal to any of the three specific string values: 'Revoke', 'CreateFile', and 'RunAsRoot'. This is a compound condition with AND logic combining three simple conditions with '!=' operator. The CompoundCondition function is suitable for this intent.",
+    "Reasoning": "The user wants to check if the variable %request.goal% is not equal to any of the three specific string values: 'Revoke', 'CreateFile', and 'RunAsSystem'. This is a compound condition with AND logic combining three simple conditions with '!=' operator. The CompoundCondition function is suitable for this intent.",
     "Name": "CompoundCondition",
     "Parameters": [
       {
@@ -32,7 +32,7 @@
               "Kind": "Simple",
               "LeftValue": "%request.goal%",
               "Operator": "!=",
-              "RightValue": "RunAsRoot",
+              "RightValue": "RunAsSystem",
               "IsNot": false
             }
           ]
@@ -91,14 +91,14 @@
           "content": [
             {
               "type": "text",
-              "text": "if %request.goal% != \"Revoke\" and %request.goal% != \"CreateFile\" and %request.goal% != \"RunAsRoot\" then"
+              "text": "if %request.goal% != \"Revoke\" and %request.goal% != \"CreateFile\" and %request.goal% != \"RunAsSystem\" then"
             }
           ]
         }
       ],
       "type": "PLang.Modules.ConditionalModule.Builder",
       "caching": true,
-      "RawResponse": "{\n  \"Reasoning\": \"The user wants to check if the variable %request.goal% is not equal to any of the three specific string values: 'Revoke', 'CreateFile', and 'RunAsRoot'. This is a compound condition with AND logic combining three simple conditions with '!=' operator. The CompoundCondition function is suitable for this intent.\",\n  \"Name\": \"CompoundCondition\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Modules.ConditionalModule.ConditionEvaluator+CompoundCondition\",\n      \"Name\": \"condition\",\n      \"Value\": {\n        \"Kind\": \"Compound\",\n        \"Logic\": \"AND\",\n        \"IsNot\": false,\n        \"Conditions\": [\n          {\n            \"Kind\": \"Simple\",\n            \"LeftValue\": \"%request.goal%\",\n            \"Operator\": \"!=\",\n            \"RightValue\": \"Revoke\",\n            \"IsNot\": false\n          },\n          {\n            \"Kind\": \"Simple\",\n            \"LeftValue\": \"%request.goal%\",\n            \"Operator\": \"!=\",\n            \"RightValue\": \"CreateFile\",\n            \"IsNot\": false\n          },\n          {\n            \"Kind\": \"Simple\",\n            \"LeftValue\": \"%request.goal%\",\n            \"Operator\": \"!=\",\n            \"RightValue\": \"RunAsRoot\",\n            \"IsNot\": false\n          }\n        ]\n      }\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to check if the variable %request.goal% is not equal to any of the three specific string values: 'Revoke', 'CreateFile', and 'RunAsSystem'. This is a compound condition with AND logic combining three simple conditions with '!=' operator. The CompoundCondition function is suitable for this intent.\",\n  \"Name\": \"CompoundCondition\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Modules.ConditionalModule.ConditionEvaluator+CompoundCondition\",\n      \"Name\": \"condition\",\n      \"Value\": {\n        \"Kind\": \"Compound\",\n        \"Logic\": \"AND\",\n        \"IsNot\": false,\n        \"Conditions\": [\n          {\n            \"Kind\": \"Simple\",\n            \"LeftValue\": \"%request.goal%\",\n            \"Operator\": \"!=\",\n            \"RightValue\": \"Revoke\",\n            \"IsNot\": false\n          },\n          {\n            \"Kind\": \"Simple\",\n            \"LeftValue\": \"%request.goal%\",\n            \"Operator\": \"!=\",\n            \"RightValue\": \"CreateFile\",\n            \"IsNot\": false\n          },\n          {\n            \"Kind\": \"Simple\",\n            \"LeftValue\": \"%request.goal%\",\n            \"Operator\": \"!=\",\n            \"RightValue\": \"RunAsSystem\",\n            \"IsNot\": false\n          }\n        ]\n      }\n    }\n  ],\n  \"ReturnValues\": null\n}",
       "Tools": null
     }
   ]

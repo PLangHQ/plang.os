@@ -4,7 +4,7 @@
   "GoalSteps": [
     {
       "Text": "give access to \"//\", read and write",
-      "Comment": "The person's yes in AskForRoot is what guards it",
+      "Comment": "The person's yes in AskForSystem is what guards it",
       "ModuleType": "PLang.Modules.FileModule",
       "Name": "give_access_to_read_and_write",
       "Description": "give access to \"//\", read and write",
@@ -14,7 +14,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 0.95,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-10T20:45:59.6140147+00:00",
       "WaitForExecution": true,
@@ -28,14 +28,14 @@
       "LineNumber": 21,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "a3a489b5675211d205509249ad93a2c11c6299354fa59de638a9ed4050f24d02",
+      "Hash": "d9ffc12dc1bf9e6c6d91975e91a451a078dce4747e3c7c1bf822b57f82ac4ca4",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
     }
   ],
   "SubGoals": [],
-  "Description": "Grants a person access to read and write permissions for their own entries.",
+  "Description": "Grants a person the ability to read and write access to their own entries in the system.",
   "Visibility": 0,
   "GoalFileName": "Start.goal",
   "PrFileName": "00. Goal.pr",
@@ -49,9 +49,9 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "7bb5c34cbf21418b52ded4a67977cb0dbffa33bd60b5c4e0405221df94ad51d2",
+  "Hash": "bede2d6b3d0befb36a0b7a5dcac7e11acdade8a07597488b3dd0935ec1d89484",
   "IncomingVariablesRequired": {
-    "AskForRoot": "The response from the person indicating whether they agree to grant access."
+    "//": "The identifier for the specific access being granted, which in this case is the person's own entries."
   },
   "DataSourceName": null,
   "IsSetup": false,
