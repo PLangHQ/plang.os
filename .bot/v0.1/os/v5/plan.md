@@ -67,6 +67,10 @@ that nothing in boot resets the mode of `/`.
 the person is asked about a clear thing ("create /etc/x?") instead of a shell line; the daemon decides by path whether to
 ask. The bot still writes its own files itself; RunAsRoot stays for what no goal covers.
 
+**/system/ (Ingi 2026-12-10, being settled):** the system goals (daemon, CreateFile, events) in `/system/`, root-owned.
+Ingi: the built-in (runtime) version should win when it is loaded: `/system/` adds goals, it does not replace built-in
+ones. To check with builder: which wins in plang today, and that the bot's build leaves `/system/` alone.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
