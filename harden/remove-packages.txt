@@ -17,14 +17,11 @@ ftp
 telnet
 nfs-common
 rsync
-# no scripting languages to write an attack in (the plang runtime carries its own)
-python3
-python3-minimal
-python3.13
-python3.13-minimal
+# no other scripting language to write an attack in (the plang runtime carries its own)
 perl
-# updates come with a new signed image, not from apt on the machine (unattended-upgrades pulls python3)
-unattended-upgrades
+# KEPT on purpose (Ingi 2026-12-10: "the machine must be able to update itself"): apt, dpkg, unattended-upgrades and the
+# python3 it runs on (python3, python3-minimal, python3.13, python3.13-minimal). Do not add them here.
+# the update mail/change noise is not needed
 apt-listchanges
 reportbug
 needrestart
