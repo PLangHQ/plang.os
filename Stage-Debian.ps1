@@ -816,7 +816,9 @@ KEEP="dash bash coreutils util-linux systemd systemd-sysv udev dbus iproute2 pro
       ca-certificates libssl3t64 libicu76 systemd-resolved systemd-timesyncd libpam-systemd login passwd mount
       network-manager wpasupplicant cryptsetup cryptsetup-bin systemd-cryptsetup dracut dracut-core tpm2-tools tpm2-tss
       cage chromium grub-efi-amd64 grub-efi-amd64-signed shim-signed $UPDATES"
-WANT=$(sed 's/#.*//' /hd-media/harden/remove-packages.txt | xargs -n1 | sort -u)
+# (the installer's busybox has no xargs: tr puts one word on each line)
+WANT=$(sed 's/#.*//' /hd-media/harden/remove-packages.txt | tr -s ' \t\n' '\n' | sort -u)
+[ -n "$WANT" ] || say "WARNING: hardening: the list of packages to remove is empty or missing"
 PURGE=""
 for p in $WANT; do
     case " $UPDATES " in *" $p "*) continue ;; esac
@@ -838,7 +840,7 @@ else
     in-target apt-get clean
 fi
 # setuid/setgid bits off (dpkg-statoverride: an update does not put them back)
-for f in $(sed 's/#.*//' /hd-media/harden/strip-setuid.txt | xargs -n1); do
+for f in $(sed 's/#.*//' /hd-media/harden/strip-setuid.txt | tr -s ' \t\n' '\n'); do
     [ -e "$T$f" ] || continue
     in-target dpkg-statoverride --list "$f" >/dev/null 2>&1 && in-target dpkg-statoverride --remove "$f" >/dev/null
     in-target dpkg-statoverride --update --add root root 0755 "$f"
