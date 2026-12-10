@@ -62,6 +62,11 @@ the bot's user, mode 1775 (sticky). The bot can add, change and rename its own f
 ui, app, .build, .db) and cannot rename or delete root's entries (/etc, /usr, ...). To test: plang in such a `/`, and
 that nothing in boot resets the mode of `/`.
 
+**Daemon goals (Ingi 2026-12-10, idea):** the bot app sends messages to the daemon app, which has goals such as
+`CreateFile`. os view: typed goals (CreateFile, later InstallPackage, RestartService) over `call goal ... in parent`, so
+the person is asked about a clear thing ("create /etc/x?") instead of a shell line; the daemon decides by path whether to
+ask. The bot still writes its own files itself; RunAsRoot stays for what no goal covers.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
