@@ -16,7 +16,7 @@
       "RunOnce": false,
       "Confidence": 1.0,
       "Inconsistency": null,
-      "Generated": "2026-12-10T22:03:08.2307024+00:00",
+      "Generated": "2026-12-10T22:40:59.6289124+00:00",
       "WaitForExecution": true,
       "LoggerLevel": null,
       "ErrorHandlers": null,
@@ -28,7 +28,7 @@
       "LineNumber": 11,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "1840a1058ee413aaeb3736728539fa812c3ced0398de84d2a4c055af59782930",
+      "Hash": "eeaede9ba055f6ba6335b18dd32e3707c0bac8a185b29fde6143974a8f512338",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -47,7 +47,7 @@
       "RunOnce": false,
       "Confidence": 1.0,
       "Inconsistency": null,
-      "Generated": "2026-12-10T22:03:08.2739845+00:00",
+      "Generated": "2026-12-10T22:40:59.9407721+00:00",
       "WaitForExecution": true,
       "LoggerLevel": null,
       "ErrorHandlers": null,
@@ -59,14 +59,14 @@
       "LineNumber": 12,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "3562e4f4a5a8c514952dfaafc0b79b096133821460bd3f5205e3f30b5e80643c",
+      "Hash": "e83a6f5194a74fff31007bebae5daffc82b870eb26e6bbb4f9d9a4e696bb0248",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
     }
   ],
   "SubGoals": [],
-  "Description": "Allows the request to proceed only when it is marked ready. If \\%request.goal\\% is not \"Ready\", the goal throws a 403 Not allowed error.",
+  "Description": "Allows a request to proceed only if the goal is set to 'Ready'.",
   "Visibility": 0,
   "GoalFileName": "Start.goal",
   "PrFileName": "00. Goal.pr",
@@ -80,9 +80,9 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "ccd8764aefbbf821a129e4aab49fd4bdee8601166f4903c75062488d3721942c",
+  "Hash": "b03d791880f7338c6d9b22641367173983b08129f7ea0291104f6b983dc48b5a",
   "IncomingVariablesRequired": {
-    "%request.goal%": "the request state that determines whether access is allowed"
+    "%request.goal%": "The current goal of the request that needs to be checked against the value 'Ready'."
   },
   "DataSourceName": null,
   "IsSetup": false,

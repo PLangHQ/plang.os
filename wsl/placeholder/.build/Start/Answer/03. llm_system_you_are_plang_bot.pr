@@ -1,9 +1,9 @@
 {
-  "Text": "[llm] system: \"You are plang bot, the helper in plangOS. Answer briefly, in the language of the person. You cannot make apps yet.\",\n        user: %event.bot%\n        write to %answer%\n        on error key: \"MissingSetting\" call AskKeys, then retry\n        on error call AnswerFailed",
+  "Text": "[llm] system: \"You are plang bot, the helper in plangOS. Answer briefly, in the language of the person. You cannot make apps yet.\",\n        user: %event.bot%\n        write to %answer%\n        on error call AnswerFailed",
   "ModuleType": "PLang.Modules.LlmModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
-    "Reasoning": "The user wants to ask the LLM a question with a specific system message and user input, and expects the response to be written into the variable %answer%. The system message sets the context for the LLM as a helper bot in plangOS, and the user input is provided through %event.bot%. The function AskLlm is appropriate for this task as it allows sending messages to the LLM and receiving a response.",
+    "Reasoning": "The user wants to send a message to the LLM with a system and user role, and expects a response to be written into the %answer% variable. The system message sets the context for the LLM, and the user message is the input from %event.bot%. The response type should be set to 'text' as no specific type is defined.",
     "Name": "AskLlm",
     "Parameters": [
       {
@@ -102,7 +102,7 @@
           "content": [
             {
               "type": "text",
-              "text": "[llm] system: \"You are plang bot, the helper in plangOS. Answer briefly, in the language of the person. You cannot make apps yet.\",\n        user: %event.bot%\n        write to %answer%\n        on error key: \"MissingSetting\" call AskKeys, then retry\n        on error call AnswerFailed"
+              "text": "[llm] system: \"You are plang bot, the helper in plangOS. Answer briefly, in the language of the person. You cannot make apps yet.\",\n        user: %event.bot%\n        write to %answer%\n        on error call AnswerFailed"
             }
           ]
         },
@@ -118,7 +118,7 @@
       ],
       "type": "PLang.Modules.LlmModule.Builder",
       "caching": true,
-      "RawResponse": "{\n    \"Reasoning\": \"The user wants to ask the LLM a question with a specific system message and user input, and expects the response to be written into the variable %answer%. The system message sets the context for the LLM as a helper bot in plangOS, and the user input is provided through %event.bot%. The function AskLlm is appropriate for this task as it allows sending messages to the LLM and receiving a response.\",\n    \"Name\": \"AskLlm\",\n    \"Parameters\": [\n        {\n            \"Type\": \"System.Collections.Generic.List`1[PLang.Models.LlmMessage]\",\n            \"Name\": \"promptMessages\",\n            \"Value\": [\n                {\n                    \"role\": \"system\",\n                    \"content\": [\n                        {\n                            \"type\": \"text\",\n                            \"text\": \"You are plang bot, the helper in plangOS. Answer briefly, in the language of the person. You cannot make apps yet.\"\n                        }\n                    ]\n                },\n                {\n                    \"role\": \"user\",\n                    \"content\": [\n                        {\n                            \"type\": \"text\",\n                            \"text\": \"%event.bot%\"\n                        }\n                    ]\n                }\n            ]\n        },\n        {\n            \"Type\": \"System.String\",\n            \"Name\": \"llmResponseType\",\n            \"Value\": \"text\"\n        }\n    ],\n    \"ReturnValues\": [\n        {\n            \"Type\": \"System.Object\",\n            \"VariableName\": \"%answer%\"\n        }\n    ]\n}",
+      "RawResponse": "{\n    \"Reasoning\": \"The user wants to send a message to the LLM with a system and user role, and expects a response to be written into the %answer% variable. The system message sets the context for the LLM, and the user message is the input from %event.bot%. The response type should be set to 'text' as no specific type is defined.\",\n    \"Name\": \"AskLlm\",\n    \"Parameters\": [\n        {\n            \"Type\": \"System.Collections.Generic.List`1[PLang.Models.LlmMessage]\",\n            \"Name\": \"promptMessages\",\n            \"Value\": [\n                {\n                    \"role\": \"system\",\n                    \"content\": [\n                        {\n                            \"type\": \"text\",\n                            \"text\": \"You are plang bot, the helper in plangOS. Answer briefly, in the language of the person. You cannot make apps yet.\"\n                        }\n                    ]\n                },\n                {\n                    \"role\": \"user\",\n                    \"content\": [\n                        {\n                            \"type\": \"text\",\n                            \"text\": \"%event.bot%\"\n                        }\n                    ]\n                }\n            ]\n        },\n        {\n            \"Type\": \"System.String\",\n            \"Name\": \"llmResponseType\",\n            \"Value\": \"text\"\n        }\n    ],\n    \"ReturnValues\": [\n        {\n            \"Type\": \"System.Object\",\n            \"VariableName\": \"%answer%\"\n        }\n    ]\n}",
       "Tools": null
     }
   ]

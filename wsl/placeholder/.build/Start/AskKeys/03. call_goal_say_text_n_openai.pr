@@ -1,9 +1,9 @@
 {
-  "Text": "call goal Say text=\"Án OpenAI lykils get ég ekki svarað. Tannhjólið neðst opnar gluggann aftur.\"",
+  "Text": "call goal Say text=\"Án OpenAI lykils get ég ekki svarað. Þú getur sett hann inn undir Stillingar neðst.\"",
   "ModuleType": "PLang.Modules.CallGoalModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
-    "Reasoning": "The user wants to call a goal named 'Say' with a parameter 'text' containing a specific Icelandic message. The RunGoal function is appropriate for calling goals with parameters. The parameter 'text' is passed as a string without quotes as required.",
+    "Reasoning": "The user wants to call a goal named 'Say' with a parameter 'text' containing a specific Icelandic message. The appropriate function is RunGoal with the goal name 'Say' and the parameter 'text' set to the provided string.",
     "Name": "RunGoal",
     "Parameters": [
       {
@@ -13,7 +13,7 @@
           "Path": ".build/Start/Say/00. Goal.pr",
           "Name": "Say",
           "Parameters": {
-            "text": "Án OpenAI lykils get ég ekki svarað. Tannhjólið neðst opnar gluggann aftur."
+            "text": "Án OpenAI lykils get ég ekki svarað. Þú getur sett hann inn undir Stillingar neðst."
           }
         }
       },
@@ -133,14 +133,14 @@
           "content": [
             {
               "type": "text",
-              "text": "call goal Say text=\"Án OpenAI lykils get ég ekki svarað. Tannhjólið neðst opnar gluggann aftur.\""
+              "text": "call goal Say text=\"Án OpenAI lykils get ég ekki svarað. Þú getur sett hann inn undir Stillingar neðst.\""
             }
           ]
         }
       ],
       "type": "PLang.Modules.CallGoalModule.Builder",
       "caching": true,
-      "RawResponse": "{\n  \"Reasoning\": \"The user wants to call a goal named 'Say' with a parameter 'text' containing a specific Icelandic message. The RunGoal function is appropriate for calling goals with parameters. The parameter 'text' is passed as a string without quotes as required.\",\n  \"Name\": \"RunGoal\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Models.GoalToCallInfo\",\n      \"Name\": \"goalInfo\",\n      \"Value\": {\n        \"Name\": \"Say\",\n        \"Parameters\": {\n          \"text\": \"Án OpenAI lykils get ég ekki svarað. Tannhjólið neðst opnar gluggann aftur.\"\n        }\n      }\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"waitForExecution\",\n      \"Value\": true\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"delayWhenNotWaitingInMilliseconds\",\n      \"Value\": 50\n    },\n    {\n      \"Type\": \"System.UInt32\",\n      \"Name\": \"waitForXMillisecondsBeforeRunningGoal\",\n      \"Value\": 0\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"keepMemoryStackOnAsync\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"isolated\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"disableSystemGoals\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"onlyExplicitReturn\",\n      \"Value\": false\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to call a goal named 'Say' with a parameter 'text' containing a specific Icelandic message. The appropriate function is RunGoal with the goal name 'Say' and the parameter 'text' set to the provided string.\",\n  \"Name\": \"RunGoal\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Models.GoalToCallInfo\",\n      \"Name\": \"goalInfo\",\n      \"Value\": {\n        \"Name\": \"Say\",\n        \"Parameters\": {\n          \"text\": \"Án OpenAI lykils get ég ekki svarað. Þú getur sett hann inn undir Stillingar neðst.\"\n        }\n      }\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"waitForExecution\",\n      \"Value\": true\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"delayWhenNotWaitingInMilliseconds\",\n      \"Value\": 50\n    },\n    {\n      \"Type\": \"System.UInt32\",\n      \"Name\": \"waitForXMillisecondsBeforeRunningGoal\",\n      \"Value\": 0\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"keepMemoryStackOnAsync\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"isolated\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"disableSystemGoals\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"onlyExplicitReturn\",\n      \"Value\": false\n    }\n  ],\n  \"ReturnValues\": null\n}",
       "Tools": null
     }
   ]

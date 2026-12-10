@@ -16,7 +16,7 @@
       "RunOnce": false,
       "Confidence": 1.0,
       "Inconsistency": null,
-      "Generated": "2026-12-10T22:03:17.1637709+00:00",
+      "Generated": "2026-12-10T22:41:05.3530119+00:00",
       "WaitForExecution": true,
       "LoggerLevel": null,
       "ErrorHandlers": null,
@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 52,
+      "LineNumber": 58,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "a039666350ca0cae0ad1842b0d145802bdc77edbf334cf357427cde0e9256b78",
+      "Hash": "3b738961723c4ae82a873b575cbb6c9b02de6932eac1b73c3d18fb22b0ba1fa6",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -49,7 +49,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "29e9cc0d08f7faa2bbb82473b93c70aba04b08cbb46631de575df79a06c9f5fb",
+  "Hash": "a692bcdcb1c2831f62e52cdca83b0b147072ba8dfd902c73f1eeb8c2775acdce",
   "IncomingVariablesRequired": {
     "address": "The machine's address that needs to be set as admin."
   },

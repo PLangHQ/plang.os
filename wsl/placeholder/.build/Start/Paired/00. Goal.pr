@@ -16,7 +16,7 @@
       "RunOnce": false,
       "Confidence": 1.0,
       "Inconsistency": null,
-      "Generated": "2026-12-10T22:03:17.2661365+00:00",
+      "Generated": "2026-12-10T22:41:05.5728994+00:00",
       "WaitForExecution": true,
       "LoggerLevel": null,
       "ErrorHandlers": null,
@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 55,
+      "LineNumber": 61,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "ea28b66d0d01da55620a6417b428a024281b8a41742fcb3678ebbbd77dc17d0b",
+      "Hash": "3cb14cf5a1424a2ab01173ff68d1e3f9e4a526eaff5e7ebdd491a3121a7498dc",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -49,7 +49,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "b9a9004d4b64971726793e81d519a8362f2061b975622177b5b6b9ef83863fab",
+  "Hash": "f656875121c53159b22bf8c289b221127567f73fe73d4b7395847decdae87883",
   "IncomingVariablesRequired": {
     "adminUser": "The admin user to be set in the JavaScript function."
   },

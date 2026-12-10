@@ -16,22 +16,28 @@ PageEvent
 - if %event.power% is true then call goal PowerOff
 
 Answer
+/ asked for here, before the llm step: with the daemon holding its input open, a missing key does not fail the step,
+/ plang asks for it on the console and waits for an answer nobody can give
+- set %openAi% = %Settings.OpenAiKey%, default is ""
+- if %openAi% is empty then call goal AskKeys
 - [llm] system: "You are plang bot, the helper in plangOS. Answer briefly, in the language of the person. You cannot make apps yet.",
         user: %event.bot%
         write to %answer%
-        on error key: "MissingSetting" call AskKeys, then retry
         on error call AnswerFailed
 - call goal Say text=%answer%
 
 AnswerFailed
-- call goal Say text="Það tókst ekki að svara: %!error.Message%"
+- if %!error.StatusCode% is 401 then
+    - call goal Say text="OpenAI lykillinn virkar ekki. Opnaðu Stillingar neðst og settu hann inn aftur."
+    - end goal and 1 level up
+- call goal Say text="Það tókst ekki að svara. Reyndu aftur."
 - end goal and 1 level up
 
 AskKeys
 / the keys window; what the person saves there are this machine's settings
 - [webcrawler] run javascript "askKeys()" in the browser, write to %keys%
 - if %keys.openai% is empty then
-    - call goal Say text="Án OpenAI lykils get ég ekki svarað. Tannhjólið neðst opnar gluggann aftur."
+    - call goal Say text="Án OpenAI lykils get ég ekki svarað. Þú getur sett hann inn undir Stillingar neðst."
     - end goal and 1 level up
 - set machine setting %Settings.OpenAiKey% = %keys.openai%
 - if %keys.typesafe% is not empty then

@@ -222,7 +222,7 @@
   function askKeys() {
     openBot();
     document.getElementById('w-keys')?.remove();
-    const w = makeWindow('keys', 'Lyklar', 440, 340), body = w.querySelector('.body');
+    const w = makeWindow('keys', 'Lyklar', 440, 420), body = w.querySelector('.body');
     body.innerHTML = '<form id="keys" class="panel"><p>Til að ég geti svarað þarf ég lykil.</p><label>OpenAI lykill<input type="password" name="openai" autocomplete="off"></label>'
       + '<label>TypeSafe lykill<input type="password" name="typesafe" autocomplete="off"></label><button class="go">Vista</button></form>';
     body.querySelector('input').focus();
