@@ -104,6 +104,9 @@ vault, bot-to-bot, git tools, Robbi, our paths and identities. Runtime .221: the
 **Daemon (os, done, tested with a pretend desktop):** CreateFile and RunAsRoot after the person's yes (`Confirm` on the
 desktop), only for a screen with "rootRequests": true. Left: watchdog restoring /.previous, installer ownership of /.
 
+**Confirm (Ingi 2026-12-10, "já" in builder's window):** a plain GUI window in the bot's desktop; yes only on a click.
+Known: the bot could answer it, and pairing, itself; accepted for now (later option: the admin's phone).
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
