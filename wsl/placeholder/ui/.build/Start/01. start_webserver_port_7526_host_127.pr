@@ -1,0 +1,88 @@
+{
+  "Text": "start webserver, port: 7526, host: 127.0.0.1, on start call AddRoutes",
+  "ModuleType": "PLang.Modules.WebserverModule",
+  "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
+  "Function": {
+    "Reasoning": "The user wants to start a webserver on host 127.0.0.1 and port 7526, and on start, call the goal named AddRoutes. This matches the StartWebserver function which accepts webserver properties including host, port, and OnStart goal to call.",
+    "Name": "StartWebserver",
+    "Parameters": [
+      {
+        "Type": "PLang.Modules.WebserverModule.Program+WebserverProperties",
+        "Name": "webserverProperties",
+        "Value": {
+          "Name": "DefaultWebserver",
+          "Host": "127.0.0.1",
+          "Port": 7526,
+          "RedirectWwwToApex": false,
+          "ReusePort": false,
+          "OnStart": {
+            "Name": "AddRoutes",
+            "Parameters": {}
+          }
+        }
+      }
+    ],
+    "ReturnValues": null
+  },
+  "Properties": {
+    "Parameters": {
+      "webserverProperties": {
+        "Name": "webserverProperties",
+        "FullTypeName": "PLang.Modules.WebserverModule.Program+WebserverProperties"
+      }
+    },
+    "ReturnValues": {}
+  },
+  "BuilderVersion": "0.1.19.222",
+  "Hash": null,
+  "SignedMessage": null,
+  "LlmRequest": [
+    {
+      "temperature": 0.0,
+      "top_p": 0.0,
+      "frequencyPenalty": 0.0,
+      "presencePenalty": 0.0,
+      "maxLength": 4000,
+      "llmResponseType": "json",
+      "scheme": "{\"Reasoning\" : System.String, \"Name\" : System.String, \"Parameters\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+Parameter] = null, \"ReturnValues\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+ReturnValue] = null}\n\nAdditional information about objects:\nPLang.Modules.BaseBuilder+Parameter : {\"Type\" : System.String, \"Name\" : System.String, \"Value\" : System.Object}\nPLang.Modules.BaseBuilder+ReturnValue : {\"Type\" : System.String, \"VariableName\" : System.String}",
+      "model": "gpt-4.1-mini",
+      "promptMessage": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "User is writing code in plang programming language.\n\nYour job is: \n1. Parse and understand user intent\n2. Map the intent to one of C# function provided to you\n3. Return a valid JSON\n\n## Rules\n%variable% in plang is defined with starting and ending percentage sign (%)\n%variable% MUST be wrapped in quotes(\") in json response, e.g. { \"name\":\"%name%\" }\nleave %variable% as is and do not change text to a variable\nnull is used to represent no value, e.g. { \"name\": null }\nVariables MUST not be changed, they can include dot(.) and parentheses()\nKeep \\n, \\r, \\t that are submitted to you for string variables\nParameters that is type System.String MUST be without escaping quotes. See <Example>\nThe quotes around a value in the step are delimiters, they say where the value starts and ends, and they are NEVER part of the value. A System.String parameter's Value is what is between them, so `add route \"/admin/crm/vendor/%id%(number)\"` has Value \"/admin/crm/vendor/%id%(number)\" and never \"\\\"/admin/crm/vendor/%id%(number)\\\"\". A Value that begins and ends with a quote character is wrong unless the step itself wrote two sets of quotes\nA quoted text is COPIED out of the step, character for character, only the wrapping quotes are dropped. Do not retype it from memory and do not write your own version of it: read the characters in the step and reproduce them exactly. Never reword, never translate, never change a capital letter to a small one, never drop a prefix such as \"Error: \", and never drop or alter a letter. This matters most for text that is not English, e.g. Icelandic `raunveruleg` is not `raunverleg` and `Prófið` is not `prófið`: a single changed letter is a wrong answer. It is the text the app shows, not a description of it\nError handling is process by another step, if you see 'on error...' you can ignore it\nIf there is some api key, settings, config replace it with %Settings.NameOfApiKey% \n- NameOfApiKey should named in relation to what is happening if change is needed\nDictionary<T1, T2> is written as {\"name of the entry\": its value, ... }. A dictionary parameter given a %variable% and no name takes the variable's own name, without the percent signs, as the name of the entry, e.g. %userId% => {\"userId\": \"%userId%\"}, and NOT {\"key\": \"userId\", \"value\": \"%userId%\"}, which is a dictionary of two entries called key and value\nVariable with ToString with date/time formatting, assume it is System.DateTime, e.g. %updated.ToString(\"yyyy-MM-dd\")% then type of %updated% is System.DateTime \nList, ReadOnlyList are array of the object => e.g. user defines single property for List, return it as array\nWhen you see t%variable% or t\"this is text\", set the Type to Plang.TString. This is for translation\n<Example>\nget url \"http://example.org\" => Value: \"http://example.org\"\nwrite out 'Hello world' => Value: \"Hello world\"\n<Example>\n\n## JSON scheme information\nReasoning: A brief description of the reasoning behind the selection of the function and parameters based on the user's intent. This property provides context for why a particular function was chosen and how it aligns with the user intent.\nName: Name of the function to use from list of functions, if no function matches set as \"N/A\"\nParameters: List of parameters that are needed according to the user intent.\n- Type: the object type in c#\n- Name: name of the variable\n- Value: \"%variable%\", hardcode string that should be used, null, or json array/object\nReturnValue rules\n- Only if the function returns a value AND if user defines %variable% to write into, e.g. ' write into %data%' or 'into %result%', or simliar intent to write return value into variable\n- If no %variable% is defined then set as null.\n- The variable the step writes its result into goes here and nowhere else. It is never also the value of a parameter, not even one whose name mentions a variable or an output. A step that names a variable to write into and leaves ReturnValues null has thrown the result away."
+            },
+            {
+              "type": "text",
+              "text": "You MUST respond in JSON, scheme:\r\n {\"Reasoning\" : System.String, \"Name\" : System.String, \"Parameters\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+Parameter] = null, \"ReturnValues\" : System.Collections.Generic.List`1[PLang.Modules.BaseBuilder+ReturnValue] = null}  Additional information about objects: PLang.Modules.BaseBuilder+Parameter : {\"Type\" : System.String, \"Name\" : System.String, \"Value\" : System.Object} PLang.Modules.BaseBuilder+ReturnValue : {\"Type\" : System.String, \"VariableName\" : System.String}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "## functions available starts ##\n{\"Description\":\"Start webserver, add route, set certificate, read/write to Header, Cookie, send file to client\",\"ExampleInformation\":\"Examples with methods first define an example plang code and then(=>) how it is mapped to parameters\",\"Methods\":[{\"MethodName\":\"StartWebserver\",\"Parameters\":[{\"Type\":\"PLang.Modules.WebserverModule.Program+WebserverProperties\",\"Name\":\"webserverProperties\",\"Description\":\"(see Type information in SupportingObjects)\",\"IsRequired\":true}],\"ReturnValue\":{\"Type\":\"PLang.Modules.WebserverModule.Program+WebserverProperties\"},\"ReturnRequired\":false}],\"SupportingObjects\":[{\"Type\":\"PLang.Modules.WebserverModule.Program+RequestProperties\",\"Name\":\"DefaultRequestProperties\",\"Description\":\"Default Methods=[\\\"GET\\\"]\",\"TypeProperties\":[{\"Type\":\"System.Collections.Generic.List`1[System.String]\",\"Name\":\"Methods\",\"Description\":\"Default Methods=[\\\"GET\\\"]\",\"IsRequired\":true},{\"Type\":\"System.Nullable`1[System.Int64]\",\"Name\":\"MaxContentLengthInBytes\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"SignedRequestRequired\",\"IsRequired\":true}],\"IsRequired\":false},{\"Type\":\"PLang.Modules.WebserverModule.Program+ResponseProperties\",\"Name\":\"DefaultResponseProperties\",\"TypeProperties\":[{\"Type\":\"System.String\",\"Name\":\"ContentType\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"ResponseEncoding\",\"IsRequired\":true}],\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"OnStart\",\"Description\":\"Name of goal and parameters that is called, e.g. in condition, loops, run goal. Keep Name as user defines it with path\",\"TypeProperties\":[{\"Type\":\"System.String\",\"Name\":\"Name\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"Parameters\",\"Description\":\"The named values handed to the goal being called, and only those: they are what the step writes for that call, e.g. `call goal Chat id=%chatId%` passes id. Each entry's name is written to the LEFT of the = and its value to the RIGHT, so `call goal SignIn next=\\\"/admin/Overview\\\"` is {\\\"next\\\": \\\"/admin/Overview\\\"}: the wrapping quotes are dropped, and the value is never the name written back as %next%. Empty whenever the step names the goal and nothing else, e.g. `on tool call, call ToolUsed`. A variable the step uses for its own work is not passed on just by being in the step\",\"IsRequired\":true}],\"IsRequired\":false},{\"Type\":\"PLang.Modules.WebserverModule.Program+WebserverProperties\",\"Name\":\"webserverProperties\",\"TypeProperties\":[{\"Type\":\"System.String\",\"Name\":\"Name\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"Host\",\"IsRequired\":true},{\"Type\":\"System.Int32\",\"Name\":\"Port\",\"IsRequired\":true},{\"Type\":\"PLang.Modules.WebserverModule.Program+RequestProperties\",\"Name\":\"DefaultRequestProperties\",\"Description\":\"(see PLang.Modules.WebserverModule.Program+RequestProperties type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"PLang.Modules.WebserverModule.Program+ResponseProperties\",\"Name\":\"DefaultResponseProperties\",\"Description\":\"(see PLang.Modules.WebserverModule.Program+ResponseProperties type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"OnStart\",\"Description\":\"(see PLang.Models.GoalToCallInfo type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"OnShutdown\",\"Description\":\"(see PLang.Models.GoalToCallInfo type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"OnRequestBegin\",\"Description\":\"(see PLang.Models.GoalToCallInfo type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"OnRequestEnd\",\"Description\":\"(see PLang.Models.GoalToCallInfo type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"OnGoalRequestBegin\",\"Description\":\"(see PLang.Models.GoalToCallInfo type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"OnGoalRequestEnd\",\"Description\":\"(see PLang.Models.GoalToCallInfo type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"OnPollStart\",\"Description\":\"(see PLang.Models.GoalToCallInfo type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"OnPollRefresh\",\"Description\":\"Name of goal and parameters that is called, e.g. in condition, loops, run goal. Keep Name as user defines it with path\",\"IsRequired\":false},{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"OnPollEnd\",\"Description\":\"(see PLang.Models.GoalToCallInfo type information in SupportingObjects)\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"RedirectWwwToApex\",\"IsRequired\":true},{\"Type\":\"System.Boolean\",\"Name\":\"ReusePort\",\"Description\":\"Set true when the step says `reuse port`, e.g. `- start webserver on port 8091, reuse port` gives Port=8091, ReusePort=true. The listening socket is bound with SO_REUSEPORT so that another process can listen on the same port at the same time (Linux only, ignored on Windows). Leave false otherwise\",\"IsRequired\":true}],\"IsRequired\":false},{\"Type\":\"System.Collections.Generic.List`1[PLang.Modules.WebserverModule.Program+ParamInfo]\",\"Name\":\"pathParameters\",\"TypeProperties\":[{\"Type\":\"System.String\",\"Name\":\"Name\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"VariableOrValue\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"Type\",\"Description\":\"Only when the path writes the type in parentheses after the placeholder, e.g. /user/%id%(number) gives number. A placeholder with no parentheses has no type, so leave it unset\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"RegexValidation\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"ErrorMessage\",\"IsRequired\":false},{\"Type\":\"System.Object\",\"Name\":\"DefaultValue\",\"IsRequired\":false}],\"IsRequired\":false},{\"Type\":\"System.Collections.Generic.List`1[PLang.Runtime.ObjectValue]\",\"Name\":\"values\",\"TypeProperties\":[{\"Type\":\"System.Boolean\",\"Name\":\"IsSystemVariable\",\"IsRequired\":true},{\"Type\":\"System.Object\",\"Name\":\"Value\",\"IsRequired\":false},{\"Type\":\"System.Type\",\"Name\":\"Type\",\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"Initiated\",\"IsRequired\":true},{\"Type\":\"PLang.Models.Properties\",\"Name\":\"Properties\",\"IsRequired\":true},{\"Type\":\"System.DateTime\",\"Name\":\"Created\",\"IsRequired\":true},{\"Type\":\"System.DateTime\",\"Name\":\"Updated\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"Path\",\"IsRequired\":true}],\"IsRequired\":false},{\"Type\":\"PLang.Services.OutputStream.Messages.StreamMessage\",\"Name\":\"streamMessage\",\"TypeProperties\":[{\"Type\":\"PLang.Services.OutputStream.Messages.MessageKind\",\"Name\":\"Kind\",\"AvailableValues\":\"Text|Render|Error|Execute|Ask|Stream\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"Level\",\"IsRequired\":true},{\"Type\":\"System.Int32\",\"Name\":\"StatusCode\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"Target\",\"IsRequired\":false},{\"Type\":\"System.Collections.Generic.IReadOnlyList`1[System.String]\",\"Name\":\"Actions\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"Channel\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"Actor\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.Object]\",\"Name\":\"Properties\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"StreamId\",\"IsRequired\":true},{\"Type\":\"PLang.Services.OutputStream.Messages.StreamPhase\",\"Name\":\"Phase\",\"AvailableValues\":\"Start|Chunk|End|Abort\",\"IsRequired\":true},{\"Type\":\"System.ReadOnlyMemory`1[System.Byte]\",\"Name\":\"Bytes\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"Text\",\"IsRequired\":false},{\"Type\":\"System.String\",\"Name\":\"ContentType\",\"IsRequired\":true},{\"Type\":\"System.String\",\"Name\":\"FileName\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.Object]\",\"Name\":\"Meta\",\"IsRequired\":false}],\"IsRequired\":false}]}\n## functions available ends ##"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "start webserver, port: 7526, host: 127.0.0.1, on start call AddRoutes"
+            }
+          ]
+        }
+      ],
+      "type": "PLang.Modules.WebserverModule.Builder",
+      "caching": true,
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to start a webserver on host 127.0.0.1 and port 7526, and on start, call the goal named AddRoutes. This matches the StartWebserver function which accepts webserver properties including host, port, and OnStart goal to call.\",\n  \"Name\": \"StartWebserver\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Modules.WebserverModule.Program+WebserverProperties\",\n      \"Name\": \"webserverProperties\",\n      \"Value\": {\n        \"Name\": \"DefaultWebserver\",\n        \"Host\": \"127.0.0.1\",\n        \"Port\": 7526,\n        \"RedirectWwwToApex\": false,\n        \"ReusePort\": false,\n        \"OnStart\": {\n          \"Name\": \"AddRoutes\",\n          \"Parameters\": {}\n        }\n      }\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "Tools": null
+    }
+  ]
+}

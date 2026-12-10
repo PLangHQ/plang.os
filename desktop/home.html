@@ -8,26 +8,31 @@
                font: 16px/1.45 system-ui, sans-serif; user-select: none; }
   #icons { position: absolute; inset: 24px auto 24px 24px; display: flex; flex-direction: column; flex-wrap: wrap; gap: 18px; }
   .icon { width: 92px; text-align: center; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 6px 0; }
-  .icon i { display: block; width: 60px; height: 60px; margin: 0 auto 6px; border-radius: 16px; background: #36766c;
+  .icon i { display: block; width: 60px; height: 60px; margin: 0 auto 6px; border-radius: 8px; background: #36766c;
             font-style: normal; font-size: 28px; line-height: 60px; }
-  .window { position: absolute; display: flex; flex-direction: column; background: #f4f6f6; color: #14171d; border-radius: 12px;
+  .window { position: absolute; display: flex; flex-direction: column; background: #f4f6f6; color: #14171d; border-radius: 4px;
             box-shadow: 0 18px 50px #0008; overflow: hidden; min-width: 320px; min-height: 240px; resize: both; }
   .window header { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; background: #1b2130; color: #f4f6f6; cursor: move; }
   .window header span { flex: 1; font-weight: 600; }
-  .window header button { background: none; border: 0; color: inherit; font-size: 18px; width: 32px; height: 28px; cursor: pointer; border-radius: 6px; }
+  .window header button { background: none; border: 0; color: inherit; font-size: 18px; width: 32px; height: 28px; cursor: pointer; border-radius: 2px; }
   .window header button:hover { background: #f69214; color: #14171d; }
   .window .body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .window iframe { flex: 1; border: 0; background: #fff; }
   #talk { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; user-select: text; }
-  .said { max-width: 80%; padding: 9px 14px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; background: #e3e8ea; align-self: flex-start; }
+  .said { max-width: 80%; padding: 9px 14px; border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; background: #e3e8ea; align-self: flex-start; }
   .said.me { align-self: flex-end; background: #36766c; color: #fff; }
   #say { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #cfd6d9; }
-  #say input { flex: 1; font: inherit; padding: 10px 14px; border: 1px solid #b4c4c8; border-radius: 10px; }
-  #say button { font: inherit; padding: 0 18px; border: 0; border-radius: 10px; background: #f69214; color: #14171d; cursor: pointer; }
+  #say input { flex: 1; font: inherit; padding: 10px 14px; border: 1px solid #b4c4c8; border-radius: 3px; }
+  #say button { font: inherit; padding: 0 18px; border: 0; border-radius: 3px; background: #f69214; color: #14171d; cursor: pointer; }
+  .said button { display: block; margin-top: 8px; font: inherit; padding: 3px 12px; border: 1px solid #8aa; border-radius: 3px; background: #fff; cursor: pointer; }
+  #keys { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  #keys label { display: flex; flex-direction: column; gap: 4px; }
+  #keys input { font: inherit; padding: 8px 10px; border: 1px solid #b4c4c8; border-radius: 3px; }
+  #keys button { align-self: flex-end; font: inherit; padding: 8px 22px; border: 0; border-radius: 3px; background: #f69214; cursor: pointer; }
   #logo { position: absolute; right: 36px; bottom: 80px; width: 150px; opacity: .9; pointer-events: none; }
   #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 52px; display: flex; align-items: center; gap: 6px;
          padding: 0 10px; background: #1b2130; z-index: 100000; }
-  #bar button { height: 38px; min-width: 42px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  #bar button { height: 38px; min-width: 42px; padding: 0 12px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; cursor: pointer; }
   #bar button:hover, #tasks button { background: #2b3447; }
   #home { font-size: 22px !important; }
   #tasks { flex: 1; display: flex; gap: 6px; overflow: hidden; }
@@ -42,7 +47,7 @@
 <nav id="bar">
   <button id="home" title="plang bot">🐧</button>
   <div id="tasks"></div>
-  <div id="status"><span id="net">Net</span><span id="clock"></span><button id="power" title="Slökkva">⏻</button></div>
+  <div id="status"><button id="settings" title="Stillingar">⚙</button><span id="net">Net</span><span id="clock"></span><button id="power" title="Slökkva">⏻</button></div>
 </nav>
 
 <template id="frame">
@@ -94,10 +99,10 @@
     document.getElementById('icons').append(b);
   }
 
-  // ---- what the person does goes to plang: plang waits on nextEvent(), one event at a time
-  const queue = []; let waiting = null;
-  function emit(event) { waiting ? (waiting(JSON.stringify(event)), waiting = null) : queue.push(event); }
-  function nextEvent() { return queue.length ? Promise.resolve(JSON.stringify(queue.shift())) : new Promise(r => waiting = r); }
+  // ---- what the person does goes to plang: it is queued, 'plang:event' on the console tells plang to take it
+  const queue = [];
+  function emit(event) { queue.push(event); console.log('plang:event'); }
+  function takeEvent() { return JSON.stringify(queue.shift() || {}); }
   addEventListener('message', e => {
     const w = [...document.querySelectorAll('.window')].find(x => x.querySelector('iframe')?.contentWindow === e.source);
     if (w) emit({ app: w.id.slice(2), data: e.data });
@@ -116,11 +121,17 @@
     };
     body.querySelector('input').focus();
   }
-  function said(text, me) {
+  function said(text, me, copy) {
     const talk = document.getElementById('talk');
     if (!talk) return;
     const p = document.createElement('div');
-    p.className = me ? 'said me' : 'said'; p.textContent = text;
+    p.className = me ? 'said me' : 'said'; p.textContent = copy ? text + '\n' + copy : text;
+    if (copy) {
+      const c = document.createElement('button');
+      c.textContent = 'Afrita';
+      c.onclick = () => navigator.clipboard.writeText(copy).then(() => c.textContent = 'Afritað ✓', () => c.textContent = 'Tókst ekki');
+      p.append(c);
+    }
     talk.append(p); talk.scrollTop = talk.scrollHeight;
   }
 
@@ -135,9 +146,27 @@
   }
   tick(); setInterval(tick, 5000); addEventListener('online', tick); addEventListener('offline', tick);
   document.getElementById('home').onclick = openBot;
-  let offWanted = null;
-  function waitForPower() { return new Promise(r => offWanted = () => r('off')); }
-  document.getElementById('power').onclick = () => offWanted && offWanted();
+  document.getElementById('power').onclick = () => emit({ power: true });
+  document.getElementById('settings').onclick = () => emit({ settings: true });
+  const decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64), x => x.charCodeAt(0)));
+
+  // ---- the keys window: resolves with what the person saved, or with nothing if they close it
+  function askKeys() {
+    openBot();
+    const w = makeWindow('keys', 'Stillingar: lyklar', 420, 270), body = w.querySelector('.body');
+    body.innerHTML = '<form id="keys"><label>OpenAI lykill<input type="password" name="openai" autocomplete="off"></label>'
+      + '<label>TypeSafe lykill<input type="password" name="typesafe" autocomplete="off"></label><button>Vista</button></form>';
+    body.querySelector('input').focus();
+    return new Promise(resolve => {
+      // answer first: closing the window answers '{}', and only the first answer counts
+      const done = keys => { resolve(JSON.stringify(keys)); w.querySelector('header button').click(); };
+      body.querySelector('form').onsubmit = e => {
+        e.preventDefault();
+        done({ openai: e.target.openai.value.trim(), typesafe: e.target.typesafe.value.trim() });
+      };
+      w.querySelector('header button').addEventListener('click', () => resolve('{}'));
+    });
+  }
   addEventListener('contextmenu', e => e.preventDefault());   // no browser menu
 
   addIcon('bot', 'plang bot', '🐧');

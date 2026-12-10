@@ -1,13 +1,47 @@
 Start
-/ A stand-in for the plang bot until builder's bot app takes its place at /: it shows the desktop page and answers the
-/ daemon's questions in the bot window. Kiosk mode, as the kiosk edition: the whole screen, nothing of a browser.
-- navigate to url "file:///ui/home.html" (method NavigateToUrl, url is required), headless: false, kioskMode: true, profileName: "/.db/desktop", use browser "//usr/bin/chromium", argumentOptions: {"--ozone-platform": "wayland", "--disable-gpu": "", "--no-first-run": "", "--noerrdialogs": ""}, close after idle minutes: 70000
-- call goal WaitForPower, don't wait
+/ A stand-in for the plang bot until builder's bot app takes its place at /: it shows the desktop, talks with the person
+/ and answers the daemon. Kiosk mode, as the kiosk edition: the whole screen, nothing of a browser.
+- [terminal] start terminal plang, working dir "/ui", write to %!app.web%
+- [terminal] call goal Ready in %!app.web%, timeout 90 seconds
+- navigate to url "http://127.0.0.1:7526/Start.goal" (method NavigateToUrl, url is required), headless: false, kioskMode: true, profileName: "/.db/desktop", use browser "//usr/bin/chromium", argumentOptions: {"--ozone-platform": "wayland", "--disable-gpu": "", "--no-first-run": "", "--noerrdialogs": ""}, on console output call PageEvent, close after idle minutes: 70000
 - [terminal] start listening on stdio, on incoming call Allow
 
-WaitForPower
-/ the off button in the bar: the daemon switches the machine off
-- [webcrawler] run javascript "waitForPower()" in the browser, write to %off%
+PageEvent
+/ the page announces what the person did with 'plang:event' on the console
+- if %!console.Text% does not start with "plang:" then
+    - end goal
+- [webcrawler] run javascript "takeEvent()" in the browser, write to %event%
+- if %event.bot% is not empty then call goal Answer
+- if %event.settings% is true then call goal AskKeys
+- if %event.power% is true then call goal PowerOff
+
+Answer
+- [llm] system: "You are plang bot, the helper in plangOS. Answer briefly, in the language of the person. You cannot make apps yet.",
+        user: %event.bot%
+        write to %answer%
+        on error key: "MissingSetting" call AskKeys, then retry
+        on error call AnswerFailed
+- call goal Say text=%answer%
+
+AnswerFailed
+- call goal Say text="Það tókst ekki að svara: %!error.Message%"
+- end goal and 1 level up
+
+AskKeys
+/ the keys window; what the person saves there are this machine's settings
+- [webcrawler] run javascript "askKeys()" in the browser, write to %keys%
+- if %keys.openai% is empty then
+    - call goal Say text="Án OpenAI lykils get ég ekki svarað. Tannhjólið neðst opnar gluggann aftur."
+    - end goal and 1 level up
+- set machine setting %Settings.OpenAiKey% = %keys.openai%
+- if %keys.typesafe% is not empty then
+    - set machine setting %Settings.TypeSafeApiKey% = %keys.typesafe%
+
+Say
+- [crypto] convert "%text%" to base64, write to %b64%
+- [webcrawler] run javascript "said(decode('%b64%'), false)" in the browser
+
+PowerOff
 - [terminal] call goal PowerOff in parent
 
 Allow
@@ -15,7 +49,7 @@ Allow
 
 Pair
 / no admin yet: the machine's address, said in the bot window
-- [webcrawler] run javascript "said('Admin address of this plangOS: %address%', false)" in the browser
+- [webcrawler] run javascript "said('Admin address of this plangOS:', false, '%address%')" in the browser
 
 Paired
 - [webcrawler] run javascript "said('This machine has an admin.', false)" in the browser

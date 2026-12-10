@@ -1,0 +1,122 @@
+{
+  "GoalName": "Answer",
+  "Comment": null,
+  "GoalSteps": [
+    {
+      "Text": "[llm] system: \"You are plang bot, the helper in plangOS. Answer briefly, in the language of the person. You cannot make apps yet.\",\n        user: %event.bot%\n        write to %answer%\n        on error key: \"MissingSetting\" call AskKeys, then retry\n        on error call AnswerFailed",
+      "Comment": null,
+      "ModuleType": "PLang.Modules.LlmModule",
+      "Name": "llm_system_you_are_plang_bot",
+      "Description": "[llm] system: \"You are plang bot, the helper in plangOS. Answer briefly, in the language of the person. You cannot make apps yet.\",\n        user: %event.bot%\n        write to %answer%\n        on error key: \"MissingSetting\" call AskKeys, then retry\n        on error call AnswerFailed",
+      "PrFileName": "01. llm_system_you_are_plang_bot.pr",
+      "RelativePrPath": ".build/Start/Answer/01. llm_system_you_are_plang_bot.pr",
+      "InstructionHash": null,
+      "Indent": 0,
+      "Execute": true,
+      "RunOnce": false,
+      "Confidence": 1.0,
+      "Inconsistency": null,
+      "Generated": "2026-12-10T21:39:33.8701321+00:00",
+      "WaitForExecution": true,
+      "LoggerLevel": null,
+      "ErrorHandlers": [
+        {
+          "IgnoreError": false,
+          "Message": null,
+          "StatusCode": null,
+          "Key": "MissingSetting",
+          "GoalToCall": {
+            "Path": ".build/Start/AskKeys/00. Goal.pr",
+            "Name": "AskKeys",
+            "Parameters": {}
+          },
+          "RetryHandler": {
+            "RetryCount": 1,
+            "RetryDelayInMilliseconds": null
+          },
+          "RunRetryBeforeCallingGoalToCall": false
+        },
+        {
+          "IgnoreError": false,
+          "Message": null,
+          "StatusCode": null,
+          "Key": "*",
+          "GoalToCall": {
+            "Path": ".build/Start/AnswerFailed/00. Goal.pr",
+            "Name": "AnswerFailed",
+            "Parameters": {}
+          },
+          "RetryHandler": null,
+          "RunRetryBeforeCallingGoalToCall": false
+        }
+      ],
+      "Retry": false,
+      "RetryCount": 1,
+      "CacheHandler": null,
+      "CancellationHandler": null,
+      "Number": 0,
+      "LineNumber": 19,
+      "EventBinding": null,
+      "IsEvent": false,
+      "Hash": "9e4e35f528f6b1b0d042ecf9acf9c5e4d9174d61ee6e47733fef8026b3190a06",
+      "BuilderVersion": null,
+      "RelativeGoalPath": "/Start.goal",
+      "UserIntent": null
+    },
+    {
+      "Text": "call goal Say text=%answer%",
+      "Comment": null,
+      "ModuleType": "PLang.Modules.CallGoalModule",
+      "Name": "call_goal_say_text_answer",
+      "Description": "call goal Say text=%answer%",
+      "PrFileName": "02. call_goal_say_text_answer.pr",
+      "RelativePrPath": ".build/Start/Answer/02. call_goal_say_text_answer.pr",
+      "InstructionHash": null,
+      "Indent": 0,
+      "Execute": true,
+      "RunOnce": false,
+      "Confidence": 1.0,
+      "Inconsistency": null,
+      "Generated": "2026-12-10T21:39:31.4816222+00:00",
+      "WaitForExecution": true,
+      "LoggerLevel": null,
+      "ErrorHandlers": null,
+      "Retry": false,
+      "RetryCount": 1,
+      "CacheHandler": null,
+      "CancellationHandler": null,
+      "Number": 1,
+      "LineNumber": 24,
+      "EventBinding": null,
+      "IsEvent": false,
+      "Hash": "2fe85bee5ac2009bf848f9d9b4ea5a760fac85404104dc803696abaad13496ae",
+      "BuilderVersion": null,
+      "RelativeGoalPath": "/Start.goal",
+      "UserIntent": null
+    }
+  ],
+  "SubGoals": [],
+  "Description": "Provides a brief answer to the user based on the event received.",
+  "Visibility": 0,
+  "GoalFileName": "Start.goal",
+  "PrFileName": "00. Goal.pr",
+  "RelativeGoalPath": "/Start.goal",
+  "CurrentPath": null,
+  "RelativeGoalFolderPath": "/",
+  "RelativePrPath": ".build/Start/Answer/00. Goal.pr",
+  "RelativePrFolderPath": ".build/Start/Answer",
+  "RelativeAppStartupFolderPath": null,
+  "BuilderVersion": "0.1.19.222",
+  "GoalInfo": null,
+  "Injections": [],
+  "Signature": null,
+  "Hash": "9a8e214e6211d4e87edb249a6e4940054fb122c3d159ea4f4d6f9583ec6e2d86",
+  "IncomingVariablesRequired": {
+    "event.bot": "The event data from the bot that triggers the answer.",
+    "answer": "The variable where the generated answer will be stored."
+  },
+  "DataSourceName": null,
+  "IsSetup": false,
+  "IsEvent": false,
+  "Event": null
+}

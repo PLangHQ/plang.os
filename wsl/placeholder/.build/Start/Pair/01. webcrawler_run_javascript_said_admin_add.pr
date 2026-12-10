@@ -1,15 +1,15 @@
 {
-  "Text": "[webcrawler] run javascript \"said('Admin address of this plangOS: %address%', false)\" in the browser",
+  "Text": "[webcrawler] run javascript \"said('Admin address of this plangOS:', false, '%address%')\" in the browser",
   "ModuleType": "PLang.Modules.WebCrawlerModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
-    "Reasoning": "The user wants to run a JavaScript snippet in the browser that calls a function 'said' with a string containing a variable %address%. The appropriate function to use is EvaluateJavascript which runs JavaScript inside the open page and returns the result if needed. Since the user does not specify capturing the return value, ReturnValues is null.",
+    "Reasoning": "The user wants to run a JavaScript snippet in the browser that calls a function 'said' with specific parameters including a string and a variable %address%. The appropriate function to use is EvaluateJavascript which runs JavaScript inside the open page in the browser.",
     "Name": "EvaluateJavascript",
     "Parameters": [
       {
         "Type": "System.String",
         "Name": "script",
-        "Value": "said('Admin address of this plangOS: %address%', false)"
+        "Value": "said('Admin address of this plangOS:', false, '%address%')"
       },
       {
         "Type": "System.Int32",
@@ -73,14 +73,14 @@
           "content": [
             {
               "type": "text",
-              "text": "[webcrawler] run javascript \"said('Admin address of this plangOS: %address%', false)\" in the browser"
+              "text": "[webcrawler] run javascript \"said('Admin address of this plangOS:', false, '%address%')\" in the browser"
             }
           ]
         }
       ],
       "type": "PLang.Modules.WebCrawlerModule.Builder",
       "caching": true,
-      "RawResponse": "{\n  \"Reasoning\": \"The user wants to run a JavaScript snippet in the browser that calls a function 'said' with a string containing a variable %address%. The appropriate function to use is EvaluateJavascript which runs JavaScript inside the open page and returns the result if needed. Since the user does not specify capturing the return value, ReturnValues is null.\",\n  \"Name\": \"EvaluateJavascript\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"script\",\n      \"Value\": \"said('Admin address of this plangOS: %address%', false)\"\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"waitAfterInMilliseconds\",\n      \"Value\": 0\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to run a JavaScript snippet in the browser that calls a function 'said' with specific parameters including a string and a variable %address%. The appropriate function to use is EvaluateJavascript which runs JavaScript inside the open page in the browser.\",\n  \"Name\": \"EvaluateJavascript\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"script\",\n      \"Value\": \"said('Admin address of this plangOS:', false, '%address%')\"\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"waitAfterInMilliseconds\",\n      \"Value\": 0\n    }\n  ],\n  \"ReturnValues\": null\n}",
       "Tools": null
     }
   ]

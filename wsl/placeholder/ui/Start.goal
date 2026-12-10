@@ -1,0 +1,16 @@
+Start
+/ The desktop's page, on its own little app: its web server hands out every file under its app's folder, so it must
+/ not be the bot's app at /. Only this computer reaches it.
+- start webserver, port: 7526, host: 127.0.0.1, on start call AddRoutes
+- [terminal] start listening on stdio, on incoming call Allow
+
+AddRoutes
+- add route "/Start.goal" call /Page
+
+Allow
+- if %request.goal% != "Ready" then
+    - throw error "Not allowed", 403
+
+Ready
+- set %ready% = "ready"
+- return %ready%

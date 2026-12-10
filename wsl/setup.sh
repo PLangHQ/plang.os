@@ -7,7 +7,7 @@ P=${1:?the unpacked package}
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends chromium ca-certificates libicu76 libssl3t64 iproute2 fonts-dejavu-core fonts-liberation fonts-noto-color-emoji >/dev/null
+apt-get install -y -qq --no-install-recommends chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 fonts-dejavu-core fonts-liberation fonts-noto-color-emoji >/dev/null
 
 # uid 1000: WSLg's display belongs to it
 id bot >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /usr/sbin/nologin bot
@@ -27,7 +27,7 @@ cat > /system/service/screen.json <<'EOF'
     "--property=WorkingDirectory=/", "--property=StandardError=journal", "--setenv=HOME=/home/bot",
     "--setenv=DISPLAY=:0", "--setenv=WAYLAND_DISPLAY=wayland-0", "--setenv=XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir",
     "--setenv=DOTNET_ROOT=/opt/plang/dotnet", "--setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1",
-    "/opt/plang/runtime/plang"],
+    "/opt/plang/runtime/plang", "--llmservice=openai"],
   "folder": "//system/service",
   "systemRequests": true
 }

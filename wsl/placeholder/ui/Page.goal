@@ -1,0 +1,3 @@
+Page
+- read file "/home.html", write to %html%
+- write out %html%
