@@ -54,8 +54,8 @@ Runtime fix for starting at `/` (PLangFileSystem.cs:309): Ingi said yes to askin
 
 **Rule (Ingi 2026-12-10):** "the bot must be able to change everything; system folders need permission". The bot (normal
 user) changes itself, the desktop and apps freely; system folders go through the daemon, which asks the person. The
-permission window is the daemon's own, not part of the bot's page; to test: the bot cannot click it (else: the daemon's
-own console).
+permission window is a plain window in the GUI. Ingi 2026-12-10: "I trust the bot, no worry about that now": no test or
+extra surface to keep the bot from clicking it.
 
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
