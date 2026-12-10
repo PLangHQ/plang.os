@@ -37,6 +37,12 @@ So the daemon stands outside the bot app (`/Start.goal`): it can restart it, and
 the daemon is today's root service (the admin's way in); in its source the machine's root is written `//` (one `/` is
 the service's own app folder).
 
+**Ingi's answers to builder's proposal (2026-12-10):** the app is at `/` ("þá á appið /"), and making an app is just
+`create app /app/writer` (so no `/system` folder). The daemon is the same one as today and has root ("sudo (root,
+system)"). Open: does the bot itself run as root (inherited from the daemon) or as a normal user that asks the daemon?
+To test before building: `plang build` at the machine root must not collect other .goal files on the disk
+(/var/lib/plangos, /opt/plang).
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
