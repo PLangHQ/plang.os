@@ -48,8 +48,8 @@ Allow
 - set %caller% = %request.goal%
 
 Pair
-/ no admin yet: the machine's address, said in the bot window
-- [webcrawler] run javascript "said('Admin address of this plangOS:', false, '%address%')" in the browser
+/ no admin yet: the machine's address, shown under settings
+- [webcrawler] run javascript "setAdmin('%address%')" in the browser
 
 Paired
-- [webcrawler] run javascript "said('This machine has an admin.', false)" in the browser
+- [webcrawler] run javascript "setAdmin('')" in the browser

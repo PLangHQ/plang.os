@@ -17,7 +17,7 @@ mkdir -p "$W/out"
 tar -xzf "$W/plang.tar.gz" -C "$W/out" ./runtime ./dotnet
 cp -r "$HERE/../plangos/service" "$W/out/service"
 cp -r "$BOT" "$W/out/bot"
-cp "$HERE/../desktop/home.html" "$HERE/../desktop/plang.png" "$W/out/bot/ui/"   # the desktop's page
+cp "$HERE/../desktop/home.html" "$HERE/../desktop/plang.png" "$HERE/../desktop/wallpaper.jpg" "$HERE"/../desktop/raleway* "$W/out/bot/ui/"   # the desktop's page
 cp "$HERE/setup.sh" "$W/out/"
 find "$W/out/service" "$W/out/bot" \( -name .db -o -name .data \) -type d -prune -exec rm -rf {} +
 tar -C "$W/out" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - . | gzip -9n > "$OUT"

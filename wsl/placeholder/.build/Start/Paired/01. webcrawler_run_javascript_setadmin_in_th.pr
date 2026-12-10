@@ -1,15 +1,15 @@
 {
-  "Text": "[webcrawler] run javascript \"said('This machine has an admin.', false)\" in the browser",
+  "Text": "[webcrawler] run javascript \"setAdmin('')\" in the browser",
   "ModuleType": "PLang.Modules.WebCrawlerModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
-    "Reasoning": "The user wants to run a JavaScript snippet in the browser context to execute the function said with specific arguments. The EvaluateJavascript function is designed to run JavaScript inside the open page and return the result if needed. Since the user only wants to run the script without capturing output, no return variable is specified.",
+    "Reasoning": "The user wants to run a JavaScript snippet \"setAdmin('')\" in the browser context. The EvaluateJavascript function is designed to run JavaScript inside the open page in the browser and return the result if needed. Since the user only wants to run the script without specifying a return variable, the ReturnValues is set to null.",
     "Name": "EvaluateJavascript",
     "Parameters": [
       {
         "Type": "System.String",
         "Name": "script",
-        "Value": "said('This machine has an admin.', false)"
+        "Value": "setAdmin('')"
       },
       {
         "Type": "System.Int32",
@@ -73,14 +73,14 @@
           "content": [
             {
               "type": "text",
-              "text": "[webcrawler] run javascript \"said('This machine has an admin.', false)\" in the browser"
+              "text": "[webcrawler] run javascript \"setAdmin('')\" in the browser"
             }
           ]
         }
       ],
       "type": "PLang.Modules.WebCrawlerModule.Builder",
       "caching": true,
-      "RawResponse": "{\n  \"Reasoning\": \"The user wants to run a JavaScript snippet in the browser context to execute the function said with specific arguments. The EvaluateJavascript function is designed to run JavaScript inside the open page and return the result if needed. Since the user only wants to run the script without capturing output, no return variable is specified.\",\n  \"Name\": \"EvaluateJavascript\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"script\",\n      \"Value\": \"said('This machine has an admin.', false)\"\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"waitAfterInMilliseconds\",\n      \"Value\": 0\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to run a JavaScript snippet \\\"setAdmin('')\\\" in the browser context. The EvaluateJavascript function is designed to run JavaScript inside the open page in the browser and return the result if needed. Since the user only wants to run the script without specifying a return variable, the ReturnValues is set to null.\",\n  \"Name\": \"EvaluateJavascript\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"script\",\n      \"Value\": \"setAdmin('')\"\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"waitAfterInMilliseconds\",\n      \"Value\": 0\n    }\n  ],\n  \"ReturnValues\": null\n}",
       "Tools": null
     }
   ]

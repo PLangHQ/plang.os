@@ -1,15 +1,15 @@
 {
-  "Text": "[webcrawler] run javascript \"said('Admin address of this plangOS:', false, '%address%')\" in the browser",
+  "Text": "[webcrawler] run javascript \"setAdmin('%address%')\" in the browser",
   "ModuleType": "PLang.Modules.WebCrawlerModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
-    "Reasoning": "The user wants to run a JavaScript snippet in the browser that calls a function 'said' with specific parameters including a string and a variable %address%. The appropriate function to use is EvaluateJavascript which runs JavaScript inside the open page in the browser.",
+    "Reasoning": "The user wants to run a JavaScript function setAdmin with the parameter %address% inside the browser. The EvaluateJavascript function is designed to run JavaScript inside the open page in the browser and return the result if needed. Since the user only wants to run the script and does not specify capturing the return value, we use EvaluateJavascript with the script parameter set accordingly.",
     "Name": "EvaluateJavascript",
     "Parameters": [
       {
         "Type": "System.String",
         "Name": "script",
-        "Value": "said('Admin address of this plangOS:', false, '%address%')"
+        "Value": "setAdmin('%address%')"
       },
       {
         "Type": "System.Int32",
@@ -73,14 +73,14 @@
           "content": [
             {
               "type": "text",
-              "text": "[webcrawler] run javascript \"said('Admin address of this plangOS:', false, '%address%')\" in the browser"
+              "text": "[webcrawler] run javascript \"setAdmin('%address%')\" in the browser"
             }
           ]
         }
       ],
       "type": "PLang.Modules.WebCrawlerModule.Builder",
       "caching": true,
-      "RawResponse": "{\n  \"Reasoning\": \"The user wants to run a JavaScript snippet in the browser that calls a function 'said' with specific parameters including a string and a variable %address%. The appropriate function to use is EvaluateJavascript which runs JavaScript inside the open page in the browser.\",\n  \"Name\": \"EvaluateJavascript\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"script\",\n      \"Value\": \"said('Admin address of this plangOS:', false, '%address%')\"\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"waitAfterInMilliseconds\",\n      \"Value\": 0\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to run a JavaScript function setAdmin with the parameter %address% inside the browser. The EvaluateJavascript function is designed to run JavaScript inside the open page in the browser and return the result if needed. Since the user only wants to run the script and does not specify capturing the return value, we use EvaluateJavascript with the script parameter set accordingly.\",\n  \"Name\": \"EvaluateJavascript\",\n  \"Parameters\": [\n    {\n      \"Type\": \"System.String\",\n      \"Name\": \"script\",\n      \"Value\": \"setAdmin('%address%')\"\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"waitAfterInMilliseconds\",\n      \"Value\": 0\n    }\n  ],\n  \"ReturnValues\": null\n}",
       "Tools": null
     }
   ]

@@ -16,7 +16,7 @@
       "RunOnce": false,
       "Confidence": 1.0,
       "Inconsistency": null,
-      "Generated": "2026-12-10T21:39:25.9696125+00:00",
+      "Generated": "2026-12-10T22:03:08.2307024+00:00",
       "WaitForExecution": true,
       "LoggerLevel": null,
       "ErrorHandlers": null,
@@ -28,7 +28,7 @@
       "LineNumber": 11,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "6ef06dd0e9d58da5809e5b447027e1109cc26c7af915dd2ed69631e4d6d30506",
+      "Hash": "1840a1058ee413aaeb3736728539fa812c3ced0398de84d2a4c055af59782930",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -47,7 +47,7 @@
       "RunOnce": false,
       "Confidence": 1.0,
       "Inconsistency": null,
-      "Generated": "2026-12-10T21:39:26.142592+00:00",
+      "Generated": "2026-12-10T22:03:08.2739845+00:00",
       "WaitForExecution": true,
       "LoggerLevel": null,
       "ErrorHandlers": null,
@@ -59,14 +59,14 @@
       "LineNumber": 12,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "9191c44f6b143de52f8feea98db0710eeeb65f739a8033ba449f3fccad9d1f17",
+      "Hash": "3562e4f4a5a8c514952dfaafc0b79b096133821460bd3f5205e3f30b5e80643c",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
     }
   ],
   "SubGoals": [],
-  "Description": "Allows a request to proceed only if the goal is set to 'Ready'.",
+  "Description": "Allows the request to proceed only when it is marked ready. If \\%request.goal\\% is not \"Ready\", the goal throws a 403 Not allowed error.",
   "Visibility": 0,
   "GoalFileName": "Start.goal",
   "PrFileName": "00. Goal.pr",
@@ -80,9 +80,9 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "a4d74684bbd7e3b7a3b71c8f8809aa849a2f8879c5a7ec4cd77c2689058651c6",
+  "Hash": "ccd8764aefbbf821a129e4aab49fd4bdee8601166f4903c75062488d3721942c",
   "IncomingVariablesRequired": {
-    "%request.goal%": "The current goal of the request that needs to be checked against the value 'Ready'."
+    "%request.goal%": "the request state that determines whether access is allowed"
   },
   "DataSourceName": null,
   "IsSetup": false,
