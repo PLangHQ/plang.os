@@ -14,7 +14,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-10T21:21:57.5429326+00:00",
       "WaitForExecution": true,
@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 12,
+      "LineNumber": 18,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "f146e577bc74ddbf6b6cc8d65deb9c9f0edc905299a0f0c0d8689263fbf825f1",
+      "Hash": "c6d07c2ebd4a2b4a27093b42f653bb95491af55d6bd88aa73d0c12d5e1489803",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -49,7 +49,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "54608ac607b7f24bdd706bd003308f8039fe2abd1b8f73c03617bfa83f7ef812",
+  "Hash": "6446b2847b3a002059570ff985c1c53118bc898d4d3aecbe7f7401dc1932bad6",
   "IncomingVariablesRequired": {
     "address": "The address of the machine that needs to be displayed."
   },

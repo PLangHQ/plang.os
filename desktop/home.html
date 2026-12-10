@@ -24,9 +24,26 @@
   #say { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #cfd6d9; }
   #say input { flex: 1; font: inherit; padding: 10px 14px; border: 1px solid #b4c4c8; border-radius: 10px; }
   #say button { font: inherit; padding: 0 18px; border: 0; border-radius: 10px; background: #f69214; color: #14171d; cursor: pointer; }
+  #logo { position: absolute; right: 36px; bottom: 80px; width: 150px; opacity: .9; pointer-events: none; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 52px; display: flex; align-items: center; gap: 6px;
+         padding: 0 10px; background: #1b2130; z-index: 100000; }
+  #bar button { height: 38px; min-width: 42px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  #bar button:hover, #tasks button { background: #2b3447; }
+  #home { font-size: 22px !important; }
+  #tasks { flex: 1; display: flex; gap: 6px; overflow: hidden; }
+  #status { display: flex; align-items: center; gap: 14px; }
+  #net::before { content: '●'; color: #70b4ac; margin-right: 6px; }
+  #net.off::before { color: #f69214; }
+  #clock { text-align: right; line-height: 1.2; min-width: 80px; }
 </style>
 
+<img id="logo" src="plang.png" alt="">
 <div id="icons"></div>
+<nav id="bar">
+  <button id="home" title="plang bot">🐧</button>
+  <div id="tasks"></div>
+  <div id="status"><span id="net">Net</span><span id="clock"></span><button id="power" title="Slökkva">⏻</button></div>
+</nav>
 
 <template id="frame">
   <section class="window"><header><span></span><button title="Close">✕</button></header><div class="body"></div></section>
@@ -44,7 +61,11 @@
     Object.assign(w.style, { width: width + 'px', height: height + 'px', zIndex: ++top_,
       left: Math.max(140, (innerWidth - width) / 2 + n * 28) + 'px', top: Math.max(16, (innerHeight - height) / 2 + n * 28) + 'px' });
     w.querySelector('span').textContent = title;
-    w.querySelector('button').onclick = () => w.remove();
+    const task = document.createElement('button');   // the window's place in the bar: brings it to the front
+    task.textContent = title;
+    task.onclick = () => w.style.zIndex = ++top_;
+    document.getElementById('tasks').append(task);
+    w.querySelector('button').onclick = () => { w.remove(); task.remove(); };
     w.onpointerdown = () => w.style.zIndex = ++top_;
     const bar = w.querySelector('header');
     bar.onpointerdown = e => {
@@ -102,6 +123,22 @@
     p.className = me ? 'said me' : 'said'; p.textContent = text;
     talk.append(p); talk.scrollTop = talk.scrollHeight;
   }
+
+  // ---- the bar: the bot, the open windows, network, time, off. The desktop is the whole screen: no browser around it
+  function tick() {
+    const now = new Date();
+    document.getElementById('clock').innerHTML = now.toLocaleTimeString('is-IS', { hour: '2-digit', minute: '2-digit' })
+      + '<br>' + now.toLocaleDateString('is-IS');
+    const net = document.getElementById('net');
+    net.className = navigator.onLine ? '' : 'off';
+    net.textContent = navigator.onLine ? 'Net' : 'Ekkert net';
+  }
+  tick(); setInterval(tick, 5000); addEventListener('online', tick); addEventListener('offline', tick);
+  document.getElementById('home').onclick = openBot;
+  let offWanted = null;
+  function waitForPower() { return new Promise(r => offWanted = () => r('off')); }
+  document.getElementById('power').onclick = () => offWanted && offWanted();
+  addEventListener('contextmenu', e => e.preventDefault());   // no browser menu
 
   addIcon('bot', 'plang bot', '🐧');
   document.getElementById('i-bot').onclick = openBot;

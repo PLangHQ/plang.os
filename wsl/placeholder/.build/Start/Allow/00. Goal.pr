@@ -14,7 +14,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-10T21:21:27.9910977+00:00",
       "WaitForExecution": true,
@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 8,
+      "LineNumber": 14,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "1818d8aec0f2169f61f7fcabe24fa4755a25322d4f65e1ce20f2093cbf33d8f6",
+      "Hash": "bf09964a9828b9629d156fd557fdb88ed3e0fbd965335b4f1c754cfabc3c2869",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -49,7 +49,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "aa21974f877ace221bfd9ccd65530be68e4655c35285ff5bb34d7bfebd5a9452",
+  "Hash": "70eddddc1394c27051b2a390b4fbfbdd6907754b81757d3c03b135cd5601bec4",
   "IncomingVariablesRequired": {
     "%request.goal%": "The goal that is being requested by the caller."
   },

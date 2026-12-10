@@ -166,8 +166,12 @@ NoAnswer
 AllowScreen
 / what the screen may ask of the service: to take the admin away (a person at the machine), and, for the desktop with the
 / plang bot, work as system that the person says yes to
-- if %request.goal% != "Revoke" and %request.goal% != "CreateFile" and %request.goal% != "RunAsSystem" then
+- if %request.goal% != "Revoke" and %request.goal% != "CreateFile" and %request.goal% != "RunAsSystem" and %request.goal% != "PowerOff" then
     - throw error "Not allowed", 403
+
+PowerOff
+/ the person at the screen switches the machine off
+- [terminal] run '/usr/bin/systemctl', parameters ["poweroff"]
 
 CreateFile
 / the bot asks for a file it may not write itself. %path% is the machine's own path (/etc/x): one more slash in front
