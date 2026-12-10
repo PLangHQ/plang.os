@@ -1,0 +1,16 @@
+# setuid/setgid programs the machine does not need: nobody logs in, plang runs as root or as its own user.
+# Not removed (their packages are essential): the permission bits are taken off with
+#   dpkg-statoverride --update --add root root 0755 <path>   (setgid: 0755 root shadow -> root root)
+/usr/bin/su
+/usr/bin/passwd
+/usr/bin/chfn
+/usr/bin/chsh
+/usr/bin/gpasswd
+/usr/bin/newgrp
+/usr/bin/chage
+/usr/bin/expiry
+/usr/bin/mount
+/usr/bin/umount
+/usr/sbin/unix_chkpwd
+/usr/lib/polkit-1/polkit-agent-helper-1
+/usr/lib/dbus-1.0/dbus-daemon-launch-helper

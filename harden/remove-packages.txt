@@ -1,0 +1,53 @@
+# Packages plangOS does not use (every edition: PC install and cloud image). One per line; a package that is not installed
+# is skipped. Rule: if plang, the service or the admin's Sh does not call it, it goes. Each removal is proved by a boot test
+# (plang listening, admin Sh working, screen right); if something breaks, the package comes off this list with the reason.
+#
+# no way to fetch or tunnel anything from the machine itself (plang does its own network)
+curl
+wget
+socat
+tcpdump
+traceroute
+bind9-host
+bind9-dnsutils
+dnsutils
+screen
+tmux
+ftp
+telnet
+nfs-common
+rsync
+# no scripting languages to write an attack in (the plang runtime carries its own)
+python3
+python3-minimal
+python3.13
+python3.13-minimal
+perl
+# updates come with a new signed image, not from apt on the machine (unattended-upgrades pulls python3)
+unattended-upgrades
+apt-listchanges
+reportbug
+needrestart
+# nobody logs in: no editors, pagers, manuals, privilege tools
+vim
+vim-common
+vim-runtime
+vim-tiny
+nano
+less
+man-db
+manpages
+groff-base
+sudo
+polkitd
+policykit-1
+# nothing here uses these
+file
+libmagic1t64
+netplan.io
+iptables
+tasksel
+tasksel-data
+installation-report
+locales
+libc-l10n
