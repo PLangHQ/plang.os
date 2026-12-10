@@ -57,6 +57,11 @@ user) changes itself, the desktop and apps freely; system folders go through the
 permission window is a plain window in the GUI. Ingi 2026-12-10: "I trust the bot, no worry about that now": no test or
 extra surface to keep the bot from clicking it.
 
+**/ itself is the bot's (Ingi 2026-12-10, very important: no /bot/ folder).** os proposal: `/` stays owned by root, group =
+the bot's user, mode 1775 (sticky). The bot can add, change and rename its own files directly in `/` (Start.goal, events,
+ui, app, .build, .db) and cannot rename or delete root's entries (/etc, /usr, ...). To test: plang in such a `/`, and
+that nothing in boot resets the mode of `/`.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
