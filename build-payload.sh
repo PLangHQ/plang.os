@@ -136,7 +136,9 @@ done
   apt-ftparchive release . > ../Release.tmp && mv ../Release.tmp Release )
 find "$OUT/repo" -type f -size +4000M | grep . && die "file >4GB in repo (FAT32 limit)" || true
 
-rm -rf "$OUT/desktop" "$OUT/crypt"; cp -r "$HERE/desktop" "$OUT/desktop"; cp -r "$HERE/crypt" "$OUT/crypt"
+rm -rf "$OUT/desktop" "$OUT/crypt" "$OUT/harden"; cp -r "$HERE/desktop" "$OUT/desktop"; cp -r "$HERE/crypt" "$OUT/crypt"
+# the hardening lists (harden/README.md): what the installed system must not have, the same for every edition
+mkdir -p "$OUT/harden"; cp "$HERE/harden/remove-packages.txt" "$HERE/harden/strip-setuid.txt" "$OUT/harden/"
 cp "$PLANG_TAR" "$OUT/plang.tar.gz"
 cp "$WORK/$ISO" "$OUT/debian.iso"
 cp "$WORK/vmlinuz" "$WORK/initrd.gz" "$OUT/"

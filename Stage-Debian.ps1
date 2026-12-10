@@ -788,6 +788,62 @@ else
 fi
 in-target update-grub
 
+# Hardening, last (harden/README.md; the same lists as the cloud image): what nobody here uses goes, the setuid bits go,
+# the kernel is tightened. apt, dpkg and unattended-upgrades stay with the python3 they run on: the machine updates itself.
+printf '[Resolve]\nLLMNR=no\nMulticastDNS=no\n' > /tmp/90-plangos-resolved.conf
+mkdir -p $T/etc/systemd/resolved.conf.d $T/etc/sysctl.d $T/etc/modprobe.d
+cp /tmp/90-plangos-resolved.conf $T/etc/systemd/resolved.conf.d/90-plangos.conf
+cat > $T/etc/sysctl.d/90-plangos.conf <<'EOF'
+kernel.sysrq = 0
+kernel.kptr_restrict = 2
+kernel.dmesg_restrict = 1
+kernel.unprivileged_bpf_disabled = 1
+net.core.bpf_jit_harden = 2
+kernel.yama.ptrace_scope = 2
+fs.protected_hardlinks = 1
+fs.protected_symlinks = 1
+kernel.kexec_load_disabled = 1
+EOF
+# a PC may have a person at it: USB storage stays; firewire (DMA attacks) and Bluetooth (not used) go
+cat > $T/etc/modprobe.d/90-plangos-blacklist.conf <<'EOF'
+install firewire-core /bin/false
+install firewire-ohci /bin/false
+install firewire-sbp2 /bin/false
+EOF
+for t in apt-listchanges.timer man-db.timer; do ln -sf /dev/null $T/etc/systemd/system/$t; done
+UPDATES="apt dpkg unattended-upgrades python3 python3-minimal python3.13 python3.13-minimal"
+KEEP="dash bash coreutils util-linux systemd systemd-sysv udev dbus iproute2 procps kbd console-setup console-setup-linux
+      ca-certificates libssl3t64 libicu76 systemd-resolved systemd-timesyncd libpam-systemd login passwd mount
+      network-manager wpasupplicant cryptsetup cryptsetup-bin systemd-cryptsetup dracut dracut-core tpm2-tools tpm2-tss
+      cage chromium grub-efi-amd64 grub-efi-amd64-signed shim-signed $UPDATES"
+WANT=$(sed 's/#.*//' /hd-media/harden/remove-packages.txt | xargs -n1 | sort -u)
+PURGE=""
+for p in $WANT; do
+    case " $UPDATES " in *" $p "*) continue ;; esac
+    in-target dpkg-query -W -f '${Status}\n' "$p" 2>/dev/null | grep -q ' installed$' && PURGE="$PURGE $p"
+done
+in-target apt-mark manual $KEEP >/dev/null 2>&1
+WOULD=$(in-target apt-get -s purge $PURGE | sed -n 's/^Purg \([^ ]*\).*/\1/p')
+BAD=""
+for k in $KEEP; do echo "$WOULD" | grep -qx "$k" && BAD="$BAD $k"; done
+if [ -n "$BAD" ]; then
+    say "WARNING: hardening skipped: purging the list would also remove$BAD"; sleep 20
+else
+    # sudo refuses to go when root has no password (it guards a person who could lose admin rights); nobody logs in here
+    in-target env SUDO_FORCE_REMOVE=yes DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq $PURGE || say "WARNING: purging failed"
+    WOULD=$(in-target apt-get -s autoremove --purge | sed -n 's/^Purg \([^ ]*\).*/\1/p')
+    for k in $KEEP; do echo "$WOULD" | grep -qx "$k" && BAD="$BAD $k"; done
+    if [ -n "$BAD" ]; then say "WARNING: autoremove skipped: it would also remove$BAD"; sleep 20
+    else in-target env DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge -y -qq; fi
+    in-target apt-get clean
+fi
+# setuid/setgid bits off (dpkg-statoverride: an update does not put them back)
+for f in $(sed 's/#.*//' /hd-media/harden/strip-setuid.txt | xargs -n1); do
+    [ -e "$T$f" ] || continue
+    in-target dpkg-statoverride --list "$f" >/dev/null 2>&1 && in-target dpkg-statoverride --remove "$f" >/dev/null
+    in-target dpkg-statoverride --update --add root root 0755 "$f"
+done
+
 say "done"
 rm -f /hd-media/late.sh   # it holds the Wi-Fi passphrase and the staging partition is not encrypted
 exit 0
@@ -988,7 +1044,7 @@ if ($AnswersOnly) {
     Write-Host ("`n{0}: has {1:N1} GB free. Keeping {2} GB free in Windows, Linux could get at most {3} GB (an estimate; the real run asks Windows how far it can shrink)." -f $SourceDrive, ($free / 1GB), $KeepFreeGB, [math]::Max(0, $maxLinuxGB))
 } else {
 foreach ($f in 'debian.iso', 'vmlinuz', 'initrd.gz', 'packages.txt', 'MANIFEST', 'repo\Release', 'repo\Packages.gz', 'EFI\boot\bootx64.efi', 'boot\grub', 'desktop\desktop.html', 'desktop\plang.png', 'crypt\plangos-boot.sh', 'crypt\plangos-boot.service', 'crypt\module-setup.sh', 'crypt\plangos-dracut.conf', 'crypt\plangos-uki', 'crypt\plangos-uki-hook',
-    'crypt\plangos-uki.path', 'crypt\plangos-uki.service', 'crypt\plangos-console.psf.gz', 'plang.tar.gz') {
+    'crypt\plangos-uki.path', 'crypt\plangos-uki.service', 'crypt\plangos-console.psf.gz', 'harden\remove-packages.txt', 'harden\strip-setuid.txt', 'plang.tar.gz') {
     if (-not (Test-Path (Join-Path $Payload $f))) { throw "Payload incomplete: missing $f in $Payload (run build-payload.sh)" }
 }
 if ((Get-Item (Join-Path $Payload 'debian.iso')).Length -ge 4GB) { throw 'ISO >= 4GB: does not fit on FAT32.' }
