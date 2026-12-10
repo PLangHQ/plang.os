@@ -6,6 +6,7 @@ Start
 / asked about again. The folder is root's.
 - get iroh key, write to %key%
 - read screen.json, write to %screen%
+- if %screen.rootRequests% is true then call goal AllowOwnWrites
 - start terminal %screen.command%, parameters %screen.parameters%, working dir %screen.folder%, on incoming call AllowScreen, on exit call ScreenEnded, write to %!app.screen%
 - call goal Network
 - call goal LoadAdmin
@@ -13,6 +14,11 @@ Start
 - if %admin% is not empty then call goal ShowAdmin
 - [iroh] start listening, on incoming call Allow, write to %listener%
 - if %admin% is empty then call goal PresetAdmin
+
+AllowOwnWrites
+/ CreateFile runs for a call, where plang cannot ask for access: this service grants itself the machine at the start.
+/ The person's yes in AskForRoot is what guards it
+- give access to "//", read and write
 
 PresetAdmin
 / a machine nobody sits at (a server, a Pi) is installed with its admin's identity and iroh address (admin-preset.json,
@@ -158,9 +164,32 @@ NoAnswer
 - set %answer% = "no"
 
 AllowScreen
-/ what the screen may ask of the service: only to take the admin away (a person at the machine)
-- if %request.goal% != "Revoke" then
+/ what the screen may ask of the service: to take the admin away (a person at the machine), and, for the desktop with the
+/ plang bot, root work that the person says yes to
+- if %request.goal% != "Revoke" and %request.goal% != "CreateFile" and %request.goal% != "RunAsRoot" then
     - throw error "Not allowed", 403
+
+CreateFile
+/ the bot asks for a file it may not write itself. %path% is the machine's own path (/etc/x): one more slash in front
+/ makes it that for plang too. Asked every time: a path that looks harmless can be a link to somewhere else
+- call goal AskForRoot question="Create this file?", details="%path%\n\n%content%"
+- save %content% to "/%path%", overwrite
+
+RunAsRoot
+/ what no other goal covers: a program and its parameters, run without a shell, shown to the person exactly
+- convert [%program%, %parameters%] to json, write to %command%
+- call goal AskForRoot question="Run this as root?", details=%command%
+- [terminal] run %program%, parameters %parameters%, write to %result%
+- return %result.output%
+
+AskForRoot
+/ only a screen that screen.json says may ask ("rootRequests": true, the desktop); the answer comes from the person there
+- read screen.json, write to %screen%
+- if %screen.rootRequests% is not true then
+    - throw error "This screen cannot ask for root work", 403
+- [terminal] call goal Confirm in %!app.screen%, question: %question%, details: %details%, timeout 300 seconds, write to %answer%
+- if %answer% != "yes" then
+    - throw error "The person said no", 403
 
 Revoke
 / taking the admin away also forgets the one the machine was installed with: it must not come back by itself

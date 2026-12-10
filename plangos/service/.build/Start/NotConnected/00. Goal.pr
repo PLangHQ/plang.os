@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 92,
+      "LineNumber": 98,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "1eaaeb0632443e3979561a2393d6cf5e16b81ee4b112df88a52b6c9c0b166148",
+      "Hash": "d700f416948fbdf321130248608542e77937f3c72668f75985a05273246b1557",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -49,7 +49,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "788c2fa85b7b5d26d1347fbb3e4dffacd2f5d02aa41eb1099643e170acc623c4",
+  "Hash": "03f2c225495653592622dc47f704faf7700bd401ccf9c22953419536c15bb548",
   "IncomingVariablesRequired": {
     "%choice.ssid%": "The SSID of the Wi-Fi network that the system attempted to connect to.",
     "%error.Message%": "The error message returned by the connection attempt."

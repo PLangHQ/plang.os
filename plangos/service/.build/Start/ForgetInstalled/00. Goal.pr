@@ -35,10 +35,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 88,
+      "LineNumber": 94,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "2b89c1d5e2239e3b7bc6ed6f3ebac23cae8239ad00a544c67de0b37806d24715",
+      "Hash": "dfbb59e9d24b9e365e2ee89f027f54b1283eb2c1be840754802f3cc9c64e13e8",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -59,7 +59,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "a973ab865d9f6b3c8696ee5e70cfd9cc3e8c13e76835ec85a2453b7aca8d3167",
+  "Hash": "794f88cd28e91aff3d30c4a21d31e73355f8afd7730342f04b03f9ce11079886",
   "IncomingVariablesRequired": {
     "wifi": "The identifier of the Wi-Fi connection to be deleted."
   },
