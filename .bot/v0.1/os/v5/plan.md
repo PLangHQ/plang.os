@@ -97,6 +97,13 @@ and its login/key.
 **The key requirement (Ingi 2026-12-10):** the bot can change itself: it has write access to all its own files in `/`.
 Nothing of the bot's own is root-owned or read-only to it (that includes the desktop page).
 
+**Existing bot app (builder):** /shared/builder-v1/botapp-frumgerd/v6-ra/bot; needs the `claude` binary (~300 MB),
+bash, api.anthropic.com; login by ANTHROPIC_API_KEY or a `claude setup-token` token (asked Ingi). Removed from it:
+vault, bot-to-bot, git tools, Robbi, our paths and identities. Runtime .221: the root build leaves out /system/service
+(delete /.build/system/service if it was built once).
+**Daemon (os, done, tested with a pretend desktop):** CreateFile and RunAsRoot after the person's yes (`Confirm` on the
+desktop), only for a screen with "rootRequests": true. Left: watchdog restoring /.previous, installer ownership of /.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
