@@ -116,6 +116,11 @@ button, address http://127.0.0.1:7526/Start.goal. Served by a small app in /ui: 
 under its app's folder, so the app at / must never serve. A missing key opens a keys window (OpenAI, TypeSafe), saves
 machine settings and retries; the bot never stays silent. Tested headless here; Windows test with host.
 
+**Claude login (Ingi 2026-12-10: "the user chooses when installing"):** plangos.ps1 (and the other installers) ask: API
+key or subscription. The installer records only the choice; the secret is typed into the desktop's keys window, never into
+PowerShell. API key → ANTHROPIC_API_KEY, subscription (`claude setup-token`) → CLAUDE_CODE_OAUTH_TOKEN. To do once host's
+test is done: the question in plangos.ps1, the claude binary in the package, the third field in the keys window.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
