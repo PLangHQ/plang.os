@@ -22,3 +22,9 @@ VM_ADMIN_ADDRESS), cloud user data.
 
 **Found:** `every N seconds` needs `start scheduler` after it in the same goal (RootAndUserApp.md shows it); without it the
 job never ran and nothing said so.
+
+## VM round (2026-12-10, host, next3 = f3a41cf, EDITION=terminal, VM_ADMIN_IDENTITY/ADDRESS from a test copy of builder's admin app, real iroh)
+Passed: the machine announced (00:22), the admin app listed it and it was admitted with no question; the console shows the
+welcome screen with the admin's key, never "Accept as admin?"; Sh as root worked (journal and `ls` in
+/shared/os/terminal-test/preset/sh-output.txt); after `systemctl reboot` through Sh the admin was still admin, no second
+announce; LUKS unlocked by the chip. Admin app: builder's, /shared/os-admin (not mine). Ctrl-Alt-Del did nothing on the console.

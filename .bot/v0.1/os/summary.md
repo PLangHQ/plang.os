@@ -1,34 +1,24 @@
-# os bot — branch `v0.1`
+# os — summary (v4)
 
-## Version
-v2 (2026-12-08).
+**Version:** v4 (v3 = terminal edition screens; v2 = earlier work, see v2/v3 folders)
 
-## What this is
-plangOS installed on the machine itself (Debian 13), staged from a running Windows without a USB stick. plang is the OS:
-a root service (remote admin over iroh) starts the screen (cage + Chromium). Disk encrypted, unlocked by the TPM
-through a self-signed boot image. Windows stays.
+**What this is:** plangOS terminal edition (plang writes on the console, no browser) plus the *admin preset*: a machine nobody
+sits at (server, Pi) is installed with its admin's identity and iroh address, calls the admin, and admits that identity with
+no question.
 
-## State of the editions
-- **Kiosk**: works; installed on heilsumynd's test panel (older build; Ingi: nothing new goes onto it).
-- **Terminal** (plang talks to the terminal, bot optional, admin required): design only. Splash and screen prototypes.
-- **Desktop/tablet** (plang bot app, Claude only to start): design only; the bot app has no chat screen yet.
+**What was done:** terminal screens (QR card left-aligned with blank lines, one-line address, puffin logo, custom console
+font) in plangos/terminal; admin preset in plangos/service/Start.goal (PresetAdmin, DialAdmin, TellPreset, AdmitOrAsk,
+CheckPreset, ForgetPreset; `every 30 seconds` needs `start scheduler`); Stage-Debian.ps1 `-AdminIdentity/-AdminAddress`
+(not run: no PowerShell here); test/render.py VM_ADMIN_IDENTITY/VM_ADMIN_ADDRESS. Admin app built by builder-v1 in
+/shared/os-admin (Announce, List, Ping, Sh). VM round with host passed (see v4/result.md). Packages:
+/shared/os/terminal-test/next3 (sha 887a5589…).
 
-## Done after the panel install, NOT yet in a payload or a full install run
-Wi-Fi profile holds the passphrase; Wi-Fi screen uses the typed password and shows the real error; touch matrix and
-boot-text rotation corrected; no mouse back, swipe back or pinch zoom; Wi-Fi country from Windows; 512 px logo; signed
-boot image rebuilt after updates (rig-tested, not through late.sh/GRUB). Goals built with plang 0.1.19.201/.204.
+**Not done / next:** cloud image and user-data admin; person-at-terminal commands; bot app; payload swap only when Ingi says;
+identicon idea in /shared/os/todo.md; Stage-Debian.ps1 -Admin* untested on Windows; where the admin app lives (Ingi: dev mode).
 
-## Next
-1. New payload (runtime .204) and a full VM install run.
-2. Splash into the install (splash/; it hides the recovery-key screen unless plangos-boot.sh runs `plymouth quit`).
-3. Terminal edition.
-
-## Open
-TPM policy with Secure Boot off (own keys + PCR 7 proposed; later). Design notes and the full list: /shared/os/todo.md,
-/shared/os/design-trusted-input.md, /shared/os/design-network-per-program.md.
-
-## Code example
+**Code example:**
 ```
-- start terminal %screen.command%, ..., on incoming call AllowScreen, write to %!app.screen%
-- [terminal] call goal Pair in %!app.screen%, address: "%key.EndpointId%"
+DialAdmin
+- call goal LoadAdmin
+- if %admin% is empty then call goal TellAdmin
 ```
