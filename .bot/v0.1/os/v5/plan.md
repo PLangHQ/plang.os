@@ -20,6 +20,11 @@ everything ready. The bot's first message: "Eigum við að búa til?" (what shal
 ## Where apps live (Ingi 2026-12-10)
 A bot-made app is created under `/app/<name>` on the box (`/app/writer`), under the root app whose `/Start.goal` is the bot.
 
+## The root app changes itself (Ingi 2026-12-10: "start like this")
+Because the bot app runs at `/`, it can change itself (its own goals, the desktop) as well as make apps under `/app/`.
+Proposed safety net (not yet confirmed by Ingi): before a change to itself, keep the working version; the new one must
+build and start, else go back to the old; the admin's way in (the iroh service) stays able to repair the machine.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
