@@ -111,6 +111,11 @@ Known: the bot could answer it, and pairing, itself; accepted for now (later opt
 "plangOS" (no C:, no Windows programs): bot app at /, daemon in /system/service, desktop window through WSLg. A stand-in
 desktop (wsl/placeholder) until builder's bot is built. Package: wsl/build-package.sh. Under test by host; not yet run.
 
+**Desktop as built (Ingi's feedback 2026-12-10):** kiosk (no browser, whole screen), taskbar, sharp corners, copy
+button, address http://127.0.0.1:7526/Start.goal. Served by a small app in /ui: plang's web server hands out every file
+under its app's folder, so the app at / must never serve. A missing key opens a keys window (OpenAI, TypeSafe), saves
+machine settings and retries; the bot never stays silent. Tested headless here; Windows test with host.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
