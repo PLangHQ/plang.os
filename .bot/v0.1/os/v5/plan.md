@@ -125,6 +125,10 @@ test is done: the question in plangos.ps1, the claude binary in the package, the
 → env SECRETS_ENDPOINT; the bot (builder) fetches missing keys with its OWN identity (secrets-bots Connect/Fetch/Request),
 Ingi says yes in Robbi, else the keys window. No vault address in the app or the package. A reinstall is a new identity.
 
+**No claude (Ingi 2026-12-10: "no Anthropic key, let's try to drop claude"):** builder tries the bot on plang's own
+`[llm] run agent` (OpenAI). Supersedes the claude binary, the Anthropic key and the login choice above. Test: the Writer
+app, asked for in the chat, built and opened. If it does not hold, the claude version still exists.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
