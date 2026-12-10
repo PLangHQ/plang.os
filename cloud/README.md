@@ -21,7 +21,21 @@ sudo ./cloud/build-image.sh --package plang-linux-x64.tar.gz --sources . --out p
 | `--userdata-url` | `http://169.254.169.254/hetzner/v1/userdata` | written to `/var/lib/plangos/service/userdata-url.txt` |
 | `--user` | `plangos` | the person's account (no shell, no sudo); the screen runs as it |
 | `--qcow2` | off | also write a compressed `.qcow2` |
-| `--test-serial` | off | **test only**: the journal also on ttyS0, so a test can read the boot from outside |
+| `--test-serial` | off | **test only**: the journal on ttyS0, plus a probe (ss, setuid, packages, size, sysctl) 60 s after boot |
+| `--harden` | `<sources>/harden` | the folder with `remove-packages.txt` and `strip-setuid.txt` |
+| `--keep-tools` | off | debugging: skip the package purge (the setuid bits and settings still apply) |
+
+## Hardening (applied last, harden/README.md)
+
+The steps, in order:
+
+1. **Purge:** `remove-packages.txt` is purged, then `autoremove --purge`. An apt simulation runs first: if a package
+   that must stay would go with it, the build stops instead of forcing.
+2. **setuid/setgid off:** the bits in `strip-setuid.txt` come off with `dpkg-statoverride` (an update can't put them back).
+3. **Settings:** sysctl and the module blacklist, and resolved without LLMNR or mDNS.
+
+**The machine updates itself:** apt, dpkg, unattended-upgrades and python3 stay, with their timers on.
+`SUDO_FORCE_REMOVE=yes` lets sudo go: no root password, and nobody logs in.
 
 ## What the machine does
 

@@ -4,6 +4,12 @@
 #
 #   build-image.sh --package plang-linux-x64.tar.gz --sources <v0.1 checkout> [--out plangos-cloud.raw]
 #                  [--base debian-13-genericcloud-amd64.raw] [--userdata-url URL] [--user plangos] [--qcow2] [--test-serial]
+#                  [--harden <dir with harden/ files, default <sources>/harden>] [--keep-tools]
+#
+# Hardening (harden/README.md, applied last): purge harden/remove-packages.txt + autoremove, setuid/setgid bits off per
+# harden/strip-setuid.txt, sysctl + module blacklist, resolved without LLMNR/mDNS. The machine updates itself (Ingi
+# 2026-12-10): apt, dpkg, unattended-upgrades and python3 stay even if the list names them. --keep-tools (debugging only)
+# skips the package purge.
 #
 # Not in the cloud image (the PC install has them): Windows/GRUB-menu entries, LUKS + TPM unlock, signed UKI (no TPM at
 # Hetzner/DigitalOcean), Wi-Fi, cage/Chromium. ssh, cloud-init and every login path are removed: plang fetches the user
@@ -11,7 +17,7 @@
 set -euo pipefail
 
 PKG=; SRC=; OUT=plangos-cloud.raw; BASE=; USERDATA_URL=http://169.254.169.254/hetzner/v1/userdata; PUSER=plangos
-QCOW=; TESTSERIAL=
+QCOW=; TESTSERIAL=; HARDEN=; KEEPTOOLS=
 BASE_URL=https://cloud.debian.org/images/cloud/trixie/latest
 while [ $# -gt 0 ]; do
     case $1 in
@@ -23,12 +29,16 @@ while [ $# -gt 0 ]; do
         --user) PUSER=$2; shift ;;
         --qcow2) QCOW=1 ;;
         --test-serial) TESTSERIAL=1 ;;
+        --harden) HARDEN=$2; shift ;;
+        --keep-tools) KEEPTOOLS=1 ;;
         *) echo "unknown parameter $1"; exit 2 ;;
     esac; shift
 done
 [ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
 [ -f "$PKG" ] || { echo "--package: no file '$PKG'"; exit 1; }
 [ -f "$SRC/crypt/plangos-console.psf.gz" ] || { echo "--sources: no crypt/plangos-console.psf.gz in '$SRC'"; exit 1; }
+HARDEN=${HARDEN:-$SRC/harden}
+[ -f "$HARDEN/remove-packages.txt" ] && [ -f "$HARDEN/strip-setuid.txt" ] || { echo "--harden: no remove-packages.txt/strip-setuid.txt in '$HARDEN'"; exit 1; }
 say() { echo "== $(date -u +%T) $*"; }
 
 # 1. the base image: Debian's own, checked against its SHA512SUMS
@@ -179,7 +189,105 @@ if [ -n "$TESTSERIAL" ]; then
     printf '[Journal]\nForwardToConsole=yes\nTTYPath=/dev/ttyS0\nMaxLevelConsole=info\n' > "$M/etc/systemd/journald.conf.d/90-plangos-test.conf"
 fi
 
-# 9. first boot makes its own identity: machine-id, no build leftovers
+# test only: what a test needs to see without a shell, on the serial line 60 s after boot (listeners, setuid, size)
+if [ -n "$TESTSERIAL" ]; then
+    cat > "$M/usr/local/sbin/plangos-test-probe" <<'EOF'
+#!/bin/sh
+sleep 60
+{
+echo "== ss -tulpn"; ss -tulpn
+echo "== setuid/setgid"; find / -xdev \( -perm -4000 -o -perm -2000 \) -type f
+echo "== packages $(dpkg-query -l | grep -c '^ii')"
+echo "== du -sx / $(du -sxm / | cut -f1) MB"
+echo "== apt/dpkg modes"; ls -l /usr/bin/apt /usr/bin/apt-get /usr/bin/dpkg
+echo "== sysctl"; sysctl kernel.kptr_restrict kernel.dmesg_restrict kernel.unprivileged_bpf_disabled kernel.yama.ptrace_scope kernel.kexec_load_disabled kernel.sysrq net.core.bpf_jit_harden
+echo "== end"
+} 2>&1 | sed 's/^/PROBE /' > /dev/ttyS0
+EOF
+    chmod 755 "$M/usr/local/sbin/plangos-test-probe"
+    cat > "$M/etc/systemd/system/plangos-test-probe.service" <<'EOF'
+[Unit]
+Description=plangOS TEST ONLY: listeners, setuid files, packages and size on ttyS0
+After=plangos.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/plangos-test-probe
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    IN systemctl enable plangos-test-probe.service
+fi
+
+# 9. hardening, last (harden/README.md)
+say "before hardening: packages $(IN dpkg-query -W -f '.\n' | wc -l), root $(du -sxm "$M" | cut -f1) MB"
+# settings: resolved without LLMNR/mDNS, kernel knobs, modules nothing on a server needs
+printf '[Resolve]\nLLMNR=no\nMulticastDNS=no\n' > "$M/etc/systemd/resolved.conf.d/90-plangos.conf"
+cat > "$M/etc/sysctl.d/90-plangos.conf" <<'EOF'
+kernel.sysrq = 0
+kernel.kptr_restrict = 2
+kernel.dmesg_restrict = 1
+kernel.unprivileged_bpf_disabled = 1
+net.core.bpf_jit_harden = 2
+kernel.yama.ptrace_scope = 2
+fs.protected_hardlinks = 1
+fs.protected_symlinks = 1
+kernel.kexec_load_disabled = 1
+EOF
+cat > "$M/etc/modprobe.d/90-plangos-blacklist.conf" <<'EOF'
+# plangOS cloud: nothing here uses these
+install usb-storage /bin/false
+install firewire-core /bin/false
+install firewire-ohci /bin/false
+install firewire-sbp2 /bin/false
+install bluetooth /bin/false
+install btusb /bin/false
+EOF
+# the machine updates itself (Ingi 2026-12-10): apt, dpkg and unattended-upgrades stay, with python3 that it runs on.
+# Timers for a person at a shell go.
+for t in apt-listchanges.timer man-db.timer; do
+    ln -sf /dev/null "$M/etc/systemd/system/$t"
+done
+if [ -z "$KEEPTOOLS" ]; then
+    # packages: only those installed; first a simulation, and nothing we must keep may go with them
+    UPDATES="apt dpkg unattended-upgrades python3 python3-minimal python3.13 python3.13-minimal"
+    KEEP="dash bash coreutils util-linux systemd systemd-sysv udev dbus iproute2 procps kbd console-setup console-setup-linux
+          ca-certificates libssl3t64 libicu76 systemd-resolved systemd-timesyncd libpam-systemd perl-base login passwd
+          mount linux-image-cloud-amd64 grub-efi-amd64-signed shim-signed initramfs-tools $UPDATES"
+    WANT=$(sed 's/#.*//' "$HARDEN/remove-packages.txt" | xargs -n1 | sort -u)
+    SKIPPED=$(for p in $WANT; do echo " $UPDATES " | grep -q " $p " && echo "$p"; done | xargs || true)
+    [ -n "$SKIPPED" ] && say "on remove-packages.txt but kept for self-updates: $SKIPPED"
+    PURGE=$(for p in $WANT; do
+                echo " $UPDATES " | grep -q " $p " && continue
+                IN dpkg-query -W -f '${Status}\n' "$p" 2>/dev/null | grep -q ' installed$' && echo "$p"
+            done | xargs || true)
+    say "purging (on the list and installed): $PURGE"
+    IN apt-mark manual $KEEP >/dev/null 2>&1 || true
+    WOULD=$(IN apt-get -s purge $PURGE | awk '/^Purg /{print $2}')
+    for k in $KEEP; do
+        if echo "$WOULD" | grep -qx "$k"; then echo "STOP: purging the list would also remove '$k' (kept): take its cause off remove-packages.txt"; exit 1; fi
+    done
+    # sudo refuses to go when root has no password (it guards a person who could lose admin rights); here nobody logs in
+    IN env SUDO_FORCE_REMOVE=yes apt-get purge -y -qq $PURGE
+    WOULD=$(IN apt-get -s autoremove --purge | awk '/^Purg /{print $2}')
+    for k in $KEEP; do
+        if echo "$WOULD" | grep -qx "$k"; then echo "STOP: autoremove would remove '$k' (kept)"; exit 1; fi
+    done
+    IN apt-get autoremove --purge -y -qq
+    IN apt-get clean; rm -rf "$M/var/lib/apt/lists/"*
+fi
+# setuid/setgid bits off (the packages are essential: dpkg-statoverride, so an update could not put them back)
+sed 's/#.*//' "$HARDEN/strip-setuid.txt" | xargs -n1 | while read -r f; do
+    [ -e "$M$f" ] || { echo "   (not present: $f)"; continue; }
+    if IN dpkg-statoverride --list "$f" >/dev/null 2>&1; then IN dpkg-statoverride --remove "$f" >/dev/null; fi
+    IN dpkg-statoverride --update --add root root 0755 "$f"
+done
+LEFT=$(find "$M" -xdev -type f \( -perm -4000 -o -perm -2000 \) -printf '/%P\n' 2>/dev/null | xargs)
+say "setuid/setgid left: ${LEFT:-none}"
+say "after hardening: packages $(IN dpkg-query -W -f '.\n' | wc -l), root $(du -sxm "$M" | cut -f1) MB"
+
+# 10. first boot makes its own identity: machine-id, no build leftovers
 : > "$M/etc/machine-id"; rm -f "$M/var/lib/dbus/machine-id"
 rm -f "$M/etc/resolv.conf"; [ -n "$RESOLV_SAVED" ] && mv "$M/etc/resolv.conf.plangos-build" "$M/etc/resolv.conf"
 rm -rf "$M/tmp/"* "$M/var/tmp/"* "$M/var/log/"*.log
