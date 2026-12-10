@@ -1,0 +1,26 @@
+# v5 — desktop with the plang bot (Ingi 2026-12-10)
+
+Ingi: desktop; a plang bot app. "Build me a Writer app" (reads Word documents, writes a text file, saves) → the bot asks
+what it must, the person answers, a new plang app appears on the desktop and opens in the same Chromium renderer, very fast,
+everything ready. The bot's first message: "Eigum við að búa til?" (what shall we build?).
+
+## Parts
+1. **Desktop** (os): the Chromium page of the kiosk edition becomes a desktop: app icons, windows, the bot window open at
+   first start. One Chromium; a window is a frame in that page, not a new browser.
+2. **App contract** (os + builder): an app is a folder in the person's apps folder (name, icon, built goals). The desktop
+   starts it as a child `plang` over stdio (same pattern as the screen under the service): `Open` returns the window's
+   HTML; a click/input in the window calls a named goal of the app; the app may call back to update its window.
+3. **Bot** (builder): chat in a window; Claude asks questions, writes goal files, runs `plang build`, reads errors and
+   fixes, then tells the desktop to add and open the app. Word reading = unzip + XML (Compression, Xml modules).
+4. **Limits**: bot-made apps run as the unprivileged user, never root; files outside their own folder go through plang's
+   permission question; the admin's service is not reachable from them.
+
+## Needs
+- Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
+  MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
+- Network for those two services.
+
+## Order
+1. App contract + desktop with one hand-written app (fast open measured).
+2. Bot that builds a trivial app, then the Writer.
+3. VM round with screenshots.
