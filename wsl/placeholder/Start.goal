@@ -1,7 +1,7 @@
 Start
 / A stand-in for the plang bot until builder's bot app takes its place at /: it shows the desktop page and answers the
 / daemon's questions in the bot window. (kioskMode false: it is a window on Windows' desktop.)
-- navigate to url "file:///ui/home.html" (method NavigateToUrl, url is required), headless: false, kioskMode: false, profileName: "/.db/desktop", use browser "//usr/bin/chromium", argumentOptions: {"--ozone-platform": "wayland", "--disable-gpu": "", "--no-first-run": "", "--noerrdialogs": ""}, close after idle minutes: 70000
+- navigate to url "file:///ui/home.html" (method NavigateToUrl, url is required), headless: false, kioskMode: false, profileName: "/.db/desktop", use browser "//usr/bin/chromium", argumentOptions: {"--app": "file:///ui/home.html", "--start-maximized": "", "--ozone-platform": "wayland","--disable-gpu": "", "--no-first-run": "", "--noerrdialogs": ""}, close after idle minutes: 70000
 - [terminal] start listening on stdio, on incoming call Allow
 
 Allow

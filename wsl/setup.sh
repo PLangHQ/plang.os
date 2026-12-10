@@ -50,7 +50,6 @@ Wants=network-online.target
 [Service]
 WorkingDirectory=/system/service
 Environment=DOTNET_ROOT=/opt/plang/dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1
-ExecStartPre=-/usr/bin/systemctl reset-failed plangos-desktop
 ExecStart=/opt/plang/runtime/plang
 Restart=always
 RestartSec=3
@@ -68,8 +67,6 @@ enabled=false
 [interop]
 enabled=false
 appendWindowsPath=false
-[user]
-default=bot
 EOF
 rm -rf "$P"
 echo "plangOS is set up."
