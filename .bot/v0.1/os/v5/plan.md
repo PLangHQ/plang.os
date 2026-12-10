@@ -47,6 +47,11 @@ To test before building: `plang build` at the machine root must not collect othe
 app's own files (/Start.goal, /app, /.build, /.db), not the rest of the disk. A missing key is a setting error, and an
 event should catch it (one place, which gets the key from the admin), not handling in every goal.
 
+**Root work (Ingi 2026-12-10):** the daemon starts the bot with `terminal ..., on output call ParseGoal`, so the bot can
+send an ask to root to run a shell command. (os suggestion: plang's `call goal X in parent` + `on incoming call` is that
+same road, typed and signed; the daemon asks the person before running anything.)
+Runtime fix for starting at `/` (PLangFileSystem.cs:309): Ingi said yes to asking coder.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
