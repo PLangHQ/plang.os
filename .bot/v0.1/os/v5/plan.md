@@ -94,6 +94,9 @@ with `--goal=` (a plain build at `/` takes every other readable .goal).
 Claude Code (`claude -p`, stream-json) rather than the Messages API over http, so the machine needs the claude binary
 and its login/key.
 
+**The key requirement (Ingi 2026-12-10):** the bot can change itself: it has write access to all its own files in `/`.
+Nothing of the bot's own is root-owned or read-only to it (that includes the desktop page).
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
