@@ -37,3 +37,11 @@ both files. Tested: real service, real iroh, a local http server as the provider
 without a question, remove not re-admitted (1 announce over 70 s). Not tested: a real provider; junk user data (a failed
 parse also deletes userdata-url.txt: no retry); AWS (needs a token first) and Azure (base64, header) variants; a provider
 that serves the text as octet-stream (arrives as base64: not decoded).
+
+## Hardening (2026-12-10; Ingi: remove what is not needed in every edition; apt, dpkg, unattended-upgrades and its runtime stay: the machine updates itself)
+Lists in harden/ (remove-packages.txt, strip-setuid.txt, README). Cloud image (cloud/build-image.sh, host): packages 292 -> 211,
+root 981 -> 832 MB, setuid/setgid 14 -> 0, only plang's iroh UDP listening. PC install (Stage-Debian.ps1 end of late.sh): 452 -> 444
+packages (base already small), setuid left chrome-sandbox + crontab. Two bugs of mine found by VM rounds, both silent in the
+installer's busybox: `xargs` missing, and `in-target` sends its output to the installer log (use `chroot $T` to capture). Both now
+warn when the list ends up empty. Left: terminal edition still installs chromium+cage (drop them: removes the last setuid);
+dnsmasq listening on wlan0:67 after Wi-Fi joined; self-update by signed image (todo.md); real provider test.
