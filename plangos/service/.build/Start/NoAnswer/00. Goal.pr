@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 140,
+      "LineNumber": 158,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "37d198a1aaa0af21900c8a0dabe0392fb0e8c06daa6399fcab439ae91323cbfa",
+      "Hash": "9b3ee214378436f968600d6b615e677943aa14949acfca58c582a33ee5d5c983",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -49,7 +49,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "1d59b6ac40a4e5ff5563a35a434468170f35e6fddbb2970d63f50b61cca51a88",
+  "Hash": "a15d245b4a83ecba67124c7f482d9b98a3836e8145955f8035cb0220fafe0769",
   "IncomingVariablesRequired": {
     "%answer%": "This variable holds the response value, which should be set to 'no'."
   },

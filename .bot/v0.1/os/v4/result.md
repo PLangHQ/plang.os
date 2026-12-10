@@ -28,3 +28,12 @@ Passed: the machine announced (00:22), the admin app listed it and it was admitt
 welcome screen with the admin's key, never "Accept as admin?"; Sh as root worked (journal and `ls` in
 /shared/os/terminal-test/preset/sh-output.txt); after `systemctl reboot` through Sh the admin was still admin, no second
 announce; LUKS unlocked by the chip. Admin app: builder's, /shared/os-admin (not mine). Ctrl-Alt-Del did nothing on the console.
+
+## Cloud user data (2026-12-10)
+A machine with `userdata-url.txt` (cloud image only; the file holds the provider's user-data address, e.g. Hetzner
+`http://169.254.169.254/hetzner/v1/userdata`) and no admin-preset.json fetches it every 30 s (5 s timeout) until it has an
+admin; text that reads as admin-preset.json (with `address`) is kept as that file, anything else is dropped. `remove` forgets
+both files. Tested: real service, real iroh, a local http server as the provider (text/plain): fetched, announced, admitted
+without a question, remove not re-admitted (1 announce over 70 s). Not tested: a real provider; junk user data (a failed
+parse also deletes userdata-url.txt: no retry); AWS (needs a token first) and Azure (base64, header) variants; a provider
+that serves the text as octet-stream (arrives as base64: not decoded).

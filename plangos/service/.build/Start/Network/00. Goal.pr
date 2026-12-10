@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 43,
+      "LineNumber": 61,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "06e78fb80355eaecd655e3014da9fe8ca5e77fc95cbf9a174bbe8a137cb3bfa8",
+      "Hash": "f3b182260090a30e4246f126c079c24c0e2c5d8069956007f9f0b17d02a2b58c",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -56,10 +56,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 1,
-      "LineNumber": 44,
+      "LineNumber": 62,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "0995ee832225e43a68ed18f0dd1fdcaa7c7ded98f8be2c8285d1a08911d2d64a",
+      "Hash": "05e25dfe5b31f58e3613ca23246c77612bc8b4ea5963ca12e770b2faf068973b",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -80,7 +80,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "f356d02ef563715b08b4225f5f3b6de9f33a454e5649dd3b2706caa732bb31b8",
+  "Hash": "a350630ed17e4bd5c929f2a3bd810876abfcd68bed7da5c77d19888790a2a456",
   "IncomingVariablesRequired": {
     "%wifiError%": "This variable should be set to an empty string to indicate that there are no Wi-Fi errors before calling the NetworkRound goal."
   },

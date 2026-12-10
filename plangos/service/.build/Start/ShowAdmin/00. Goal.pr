@@ -25,10 +25,10 @@
       "CacheHandler": null,
       "CancellationHandler": null,
       "Number": 0,
-      "LineNumber": 137,
+      "LineNumber": 155,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "3a0029e1065608e579f04e9ffd89be06ca65b159578dad2db1b8da7644bf42af",
+      "Hash": "24a3952b28e0a98b6460c44f26e7177d4dc6dc0a0fc550768fb53ae6f2615cc5",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -49,7 +49,7 @@
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "bea26b818a70e056672f5f101f2dc006d86aaf823e73415adf816808ca41f2e6",
+  "Hash": "e19031b9a0e0331506b9038c9af87c8eb28c5fc84f763e611393d260899b602a",
   "IncomingVariablesRequired": {
     "%app.screen%": "The screen interface where the admin information will be displayed.",
     "%admin%": "The identity of the current admin that is being shown on the screen."

@@ -18,7 +18,10 @@ PresetAdmin
 / a machine nobody sits at (a server, a Pi) is installed with its admin's identity and iroh address (admin-preset.json,
 / public values). It calls the admin and says its own address, again every half minute until there is an admin; when
 / that identity connects, it is the admin without a question (there is nobody to ask).
+/ A cloud server has no installer to give it the preset: userdata-url.txt (in the cloud image only) holds the address of the
+/ provider's user-data service, and what the owner put there is the same admin-preset.json text.
 - if file admin-preset.json exists then call goal DialPreset
+- if file userdata-url.txt exists then call goal DialPreset
 
 DialPreset
 - every 30 seconds, call goal DialAdmin
@@ -29,7 +32,22 @@ DialAdmin
 - if %admin% is empty then call goal TellAdmin
 
 TellAdmin
+- if file admin-preset.json does not exist then call goal FetchUserData
 - if file admin-preset.json exists then call goal TellPreset
+
+FetchUserData
+- if file userdata-url.txt exists then call goal GetUserData
+
+GetUserData
+- read userdata-url.txt, write to %url%
+- get %url.Trim()%, timeout 5 seconds, on error ignore, write to %data%
+- if %data% is not empty then call goal KeepUserData
+
+KeepUserData
+/ only what reads as an admin-preset.json is kept: user data may hold anything else (a cloud-init script)
+- write %data% to admin-preset.json
+- read admin-preset.json, write to %kept%, on error call goal ForgetPreset
+- if %kept.address% is empty then call goal ForgetPreset
 
 TellPreset
 - read admin-preset.json, write to %preset%
@@ -152,7 +170,9 @@ Revoke
 - call goal ShowAddress
 
 ForgetPreset
+/ the user-data address goes too, or the same user data would make the same admin again at the next try
 - delete file admin-preset.json, on error ignore
+- delete file userdata-url.txt, on error ignore
 
 Ping
 - set %answer% = "plangOS"
