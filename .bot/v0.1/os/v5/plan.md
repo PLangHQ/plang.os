@@ -107,6 +107,10 @@ desktop), only for a screen with "rootRequests": true. Left: watchdog restoring 
 **Confirm (Ingi 2026-12-10, "já" in builder's window):** a plain GUI window in the bot's desktop; yes only on a click.
 Known: the bot could answer it, and pairing, itself; accepted for now (later option: the admin's phone).
 
+**On Windows (Ingi 2026-12-10: "wsl; the user gets a ps1 to run"):** wsl/plangos.ps1 + setup.sh make a WSL distro
+"plangOS" (no C:, no Windows programs): bot app at /, daemon in /system/service, desktop window through WSLg. A stand-in
+desktop (wsl/placeholder) until builder's bot is built. Package: wsl/build-package.sh. Under test by host; not yet run.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
