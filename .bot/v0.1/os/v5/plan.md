@@ -82,6 +82,9 @@ asks every time (a path inside the bot's folder can be a link to /etc, which roo
 it is not a security boundary; the boundary is the daemon (checks identity and key name, asks the person). Handlers get a
 distinct path, `/events/plangos/...`, against accidents. No reserved `/system/`.
 
+**Decided (Ingi 2026-12-10):** the daemon app is in `/system/service`, not hidden. Consequence to solve: the root
+build takes goals under `/system/` into `/.build` today (coder item with "a build at / collects other folders").
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
