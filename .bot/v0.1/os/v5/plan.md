@@ -25,6 +25,9 @@ Because the bot app runs at `/`, it can change itself (its own goals, the deskto
 Proposed safety net (not yet confirmed by Ingi): before a change to itself, keep the working version; the new one must
 build and start, else go back to the old; the admin's way in (the iroh service) stays able to repair the machine.
 
+**Confirmed** (Ingi 2026-12-10, "já og F4 í terminal"): the safety net above, and F4 on the desktop gives a terminal
+(plang prompt or a shell: asked, not yet answered).
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
