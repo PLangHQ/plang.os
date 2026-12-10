@@ -77,6 +77,11 @@ daemon app in `/.system/` (hidden folders are not built); an empty root-owned `/
 runtime's goals (no runtime change needed; to test); the Keys event stays in the installation's `system/`. `CreateFile`
 asks every time (a path inside the bot's folder can be a link to /etc, which root would follow).
 
+**Tested by builder:** an empty root-owned `/system/` protects nothing (the shadow path is `/events/...` or
+`/.build/events/...`, which the bot owns). os agrees with builder: the key handler runs with the bot's rights anyway, so
+it is not a security boundary; the boundary is the daemon (checks identity and key name, asks the person). Handlers get a
+distinct path, `/events/plangos/...`, against accidents. No reserved `/system/`.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
