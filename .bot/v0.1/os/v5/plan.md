@@ -121,6 +121,10 @@ key or subscription. The installer records only the choice; the secret is typed 
 PowerShell. API key → ANTHROPIC_API_KEY, subscription (`claude setup-token`) → CLAUDE_CODE_OAUTH_TOKEN. To do once host's
 test is done: the question in plangos.ps1, the claude binary in the package, the third field in the keys window.
 
+**Keys from the vault (Ingi 2026-12-10: "flott gerum þetta"):** only on Ingi's own machine. plangos.ps1 -Vault <endpoint>
+→ env SECRETS_ENDPOINT; the bot (builder) fetches missing keys with its OWN identity (secrets-bots Connect/Fetch/Request),
+Ingi says yes in Robbi, else the keys window. No vault address in the app or the package. A reinstall is a new identity.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
