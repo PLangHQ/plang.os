@@ -27,6 +27,16 @@ build and start, else go back to the old; the admin's way in (the iroh service) 
 
 **Confirmed** (Ingi 2026-12-10): the safety net above. F4/terminal on the desktop: dropped (Ingi: "sleppum F4").
 
+## How it starts (Ingi 2026-12-10, his sketch)
+A daemon starts at boot, and its Start goal starts plang at the machine's root, without waiting:
+
+    Start
+    - run terminal plang, working dir:/, write to %plang%, don't wait
+
+So the daemon stands outside the bot app (`/Start.goal`): it can restart it, and roll a bad self-change back. Proposed:
+the daemon is today's root service (the admin's way in); in its source the machine's root is written `//` (one `/` is
+the service's own app folder).
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
