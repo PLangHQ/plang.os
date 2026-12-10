@@ -71,6 +71,12 @@ ask. The bot still writes its own files itself; RunAsRoot stays for what no goal
 Ingi: the built-in (runtime) version should win when it is loaded: `/system/` adds goals, it does not replace built-in
 ones. To check with builder: which wins in plang today, and that the bot's build leaves `/system/` alone.
 
+**builder's test (section 5f of the proposal), corrects the above:** today the APP's goal wins over the runtime's, even
+when a runtime event binding calls it; the root build takes goals in `/system/` into `/.build`. Proposed, not yet agreed:
+daemon app in `/.system/` (hidden folders are not built); an empty root-owned `/system/` so the bot cannot shadow the
+runtime's goals (no runtime change needed; to test); the Keys event stays in the installation's `system/`. `CreateFile`
+asks every time (a path inside the bot's folder can be a link to /etc, which root would follow).
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
