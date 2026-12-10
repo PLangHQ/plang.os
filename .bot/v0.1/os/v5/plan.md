@@ -129,6 +129,10 @@ Ingi says yes in Robbi, else the keys window. No vault address in the app or the
 `[llm] run agent` (OpenAI). Supersedes the claude binary, the Anthropic key and the login choice above. Test: the Writer
 app, asked for in the chat, built and opened. If it does not hold, the claude version still exists.
 
+**Browser and email apps (via host 2026-12-10, Ingi approved):** builder builds them; built copies in
+/shared/plangos-apps/<name>/. Browser = its own Chromium process and profile, sandbox on, never inside the desktop page.
+Email = an ordinary app window; mail content is hostile input.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
