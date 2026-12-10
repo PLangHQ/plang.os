@@ -133,6 +133,10 @@ app, asked for in the chat, built and opened. If it does not hold, the claude ve
 /shared/plangos-apps/<name>/. Browser = its own Chromium process and profile, sandbox on, never inside the desktop page.
 Email = an ordinary app window; mail content is hostile input.
 
+**Mail rule (Ingi 2026-12-10: "the bot should be able to read the mail, but the mail not /"):** the email app runs as
+its own Linux user, started by the daemon, no write access to /; calls go bot → daemon → mail. The bot may read mail
+(marked untrusted; sending needs the person's yes). Risk told to Ingi: mail text can steer the agent.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
