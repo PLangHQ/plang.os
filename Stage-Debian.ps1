@@ -822,10 +822,12 @@ WANT=$(sed 's/#.*//' /hd-media/harden/remove-packages.txt | tr -s ' \t\n' '\n' |
 PURGE=""
 for p in $WANT; do
     case " $UPDATES " in *" $p "*) continue ;; esac
-    in-target dpkg-query -W -f '${Status}\n' "$p" 2>/dev/null | grep -q ' installed$' && PURGE="$PURGE $p"
+    # chroot, not in-target: in-target sends what the command prints to the installer's log, so a pipe or $( ) would see nothing
+    chroot $T dpkg-query -W -f '${Status}\n' "$p" 2>/dev/null | grep -q ' installed$' && PURGE="$PURGE $p"
 done
+[ -n "$PURGE" ] || say "WARNING: hardening: none of the packages on the list is installed (or the query failed)"
 in-target apt-mark manual $KEEP >/dev/null 2>&1
-WOULD=$(in-target apt-get -s purge $PURGE | sed -n 's/^Purg \([^ ]*\).*/\1/p')
+WOULD=$(chroot $T apt-get -s purge $PURGE | sed -n 's/^Purg \([^ ]*\).*/\1/p')
 BAD=""
 for k in $KEEP; do echo "$WOULD" | grep -qx "$k" && BAD="$BAD $k"; done
 if [ -n "$BAD" ]; then
@@ -833,7 +835,7 @@ if [ -n "$BAD" ]; then
 else
     # sudo refuses to go when root has no password (it guards a person who could lose admin rights); nobody logs in here
     in-target env SUDO_FORCE_REMOVE=yes DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq $PURGE || say "WARNING: purging failed"
-    WOULD=$(in-target apt-get -s autoremove --purge | sed -n 's/^Purg \([^ ]*\).*/\1/p')
+    WOULD=$(chroot $T apt-get -s autoremove --purge | sed -n 's/^Purg \([^ ]*\).*/\1/p')
     for k in $KEEP; do echo "$WOULD" | grep -qx "$k" && BAD="$BAD $k"; done
     if [ -n "$BAD" ]; then say "WARNING: autoremove skipped: it would also remove$BAD"; sleep 20
     else in-target env DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge -y -qq; fi
