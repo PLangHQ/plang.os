@@ -17,6 +17,9 @@ everything ready. The bot's first message: "Eigum við að búa til?" (what shal
    is plang's own permission question (answered at the console), not a Linux user. Consequence to keep in mind: code
    Claude writes can reach the whole machine if a permission is granted.
 
+## Where apps live (Ingi 2026-12-10)
+A bot-made app is created under `/app/<name>` on the box (`/app/writer`), under the root app whose `/Start.goal` is the bot.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
