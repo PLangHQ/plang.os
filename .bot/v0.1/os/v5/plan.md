@@ -12,8 +12,10 @@ everything ready. The bot's first message: "Eigum við að búa til?" (what shal
    HTML; a click/input in the window calls a named goal of the app; the app may call back to update its window.
 3. **Bot** (builder): chat in a window; Claude asks questions, writes goal files, runs `plang build`, reads errors and
    fixes, then tells the desktop to add and open the app. Word reading = unzip + XML (Compression, Xml modules).
-4. **Limits**: bot-made apps run as the unprivileged user, never root; files outside their own folder go through plang's
-   permission question; the admin's service is not reachable from them.
+4. **Who is who** (Ingi 2026-12-10): root is called **system**. `/Start.goal` on the Linux box starts the plang bot.
+   "console => system = user": the person at the console is system. The bot and its apps run as system; the boundary
+   is plang's own permission question (answered at the console), not a Linux user. Consequence to keep in mind: code
+   Claude writes can reach the whole machine if a permission is granted.
 
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
