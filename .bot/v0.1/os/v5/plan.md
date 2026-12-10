@@ -52,6 +52,11 @@ send an ask to root to run a shell command. (os suggestion: plang's `call goal X
 same road, typed and signed; the daemon asks the person before running anything.)
 Runtime fix for starting at `/` (PLangFileSystem.cs:309): Ingi said yes to asking coder.
 
+**Rule (Ingi 2026-12-10):** "the bot must be able to change everything; system folders need permission". The bot (normal
+user) changes itself, the desktop and apps freely; system folders go through the daemon, which asks the person. The
+permission window is the daemon's own, not part of the bot's page; to test: the bot cannot click it (else: the daemon's
+own console).
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
