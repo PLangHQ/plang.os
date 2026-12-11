@@ -124,7 +124,8 @@ ExecStart=/opt/plang/runtime/plang
 # the desktop is a unit of its own and outlives the daemon: while it is there, a new daemon cannot start one
 ExecStartPre=-/usr/bin/systemctl stop plangos-desktop.service
 ExecStopPost=-/usr/bin/systemctl stop plangos-desktop.service
-Restart=always
+# a failure is started again; closing the desktop's window ends plangOS and it stays ended (the shortcut starts it)
+Restart=on-failure
 RestartSec=3
 
 [Install]

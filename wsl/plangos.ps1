@@ -129,8 +129,10 @@ if ($Update) {
 # the icon comes out of the package (also on a later run of a newer script over an installed plangOS)
 if (-not (Test-Path -LiteralPath $ico) -and (Test-Path -LiteralPath $Package)) { tar.exe -xzf $Package -C $home_ ./plangos.ico }
 
-# the distro runs as long as one program in it does: this one, hidden, until `wsl --terminate`
-Set-Content -LiteralPath $open -Value "Start-Process -WindowStyle Hidden -FilePath wsl.exe -ArgumentList '-d', '$Name', '--exec', '/usr/bin/sleep', 'infinity'"
+# the distro runs as long as one program in it does: this one, hidden, until `wsl --terminate`. It also starts plangOS
+# (the service), which ended when the person closed its window: starting a service that runs does nothing
+$inside = "systemctl start plangos || { sleep 3; systemctl start plangos; }; exec /usr/bin/sleep infinity"
+Set-Content -LiteralPath $open -Value "Start-Process -WindowStyle Hidden -FilePath wsl.exe -ArgumentList '-d', '$Name', '-u', 'root', '--exec', '/bin/sh', '-c', '$inside'"
 
 # icons on the desktop and in the Start menu. Someone else's plangOS.lnk stays as it is
 # a second install (another -Name) gets none: two plangOS icons only confuse
