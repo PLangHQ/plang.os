@@ -48,7 +48,7 @@ cat > /system/service/screen.json <<EOF
 {
   "command": "/usr/bin/systemd-run",
   "parameters": ["--quiet", "--pipe", "--wait", "--collect", "--unit=plangos-desktop",
-    "--property=WorkingDirectory=/", "--property=StandardError=journal", "--setenv=HOME=/root",
+    "--property=WorkingDirectory=/", "--property=UMask=0077","--property=StandardError=journal", "--setenv=HOME=/root",
     "--setenv=DISPLAY=:0", "--setenv=WAYLAND_DISPLAY=wayland-0", "--setenv=XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir",
     "--setenv=DOTNET_ROOT=/opt/plang/dotnet", "--setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1",
     "--setenv=LANG=C.UTF-8", "--setenv=WSL_DISTRO_NAME=${WSL_DISTRO_NAME:-plangOS}", "--setenv=BOTAPP_PLANG=/opt/plang/runtime/plang",
