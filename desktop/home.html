@@ -10,13 +10,15 @@
   @font-face { font-family: Raleway; font-weight: 800; src: url(raleway-800.ttf); }
   html, body { margin: 0; height: 100%; overflow: hidden; font: 17px/1.5 Raleway, sans-serif; font-variant-numeric: lining-nums;
                color: #1d2430; user-select: none; }
-  body { background: #31465c url(wallpaper.jpg) center/cover; }
+  body { background: #e6ebed url(wallpaper.svg) center bottom/cover; }
+  /* the puffin sits in the corner, behind the windows */
+  body::after { content: ''; position: fixed; right: 26px; bottom: 10px; width: 170px; height: 170px; background: url(plang.png) center/contain no-repeat; pointer-events: none; }
   svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; border: 0; background: none; padding: 0; }
 
   .window { position: absolute; display: flex; flex-direction: column; background: #fff; border-radius: 10px; overflow: hidden;
-            box-shadow: 0 30px 80px #0610207a, 0 3px 10px #06102033; min-width: 340px; min-height: 240px; resize: both; }
+            box-shadow: 0 18px 50px #2b333b24, 0 2px 8px #2b333b14; min-width: 340px; min-height: 240px; resize: both; }
   .window[hidden] { display: none; }
   .window header { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px 0 18px; border-bottom: 1px solid #edf0f4; cursor: move; flex: none; }
   .window header span { flex: 1; font-weight: 800; }
@@ -55,15 +57,14 @@
   .empty { margin: auto; text-align: center; color: #8a93a0; }
 
   #dock { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px 10px;
-          border-radius: 14px; background: #ffffffe8; box-shadow: 0 12px 36px #06102066; z-index: 100000; }
+          border-radius: 14px; background: #ffffffe8; box-shadow: 0 8px 28px #2b333b1f; z-index: 100000; }
   #dock button { width: 96px; padding: 4px 0; border-radius: 10px; font-size: 13px; font-weight: 600; line-height: 18px; }
   #dock button:hover, #dock button.on { background: #1d243012; }
   #dock i { display: flex; width: 48px; height: 48px; margin: 0 auto 4px; align-items: center; justify-content: center; border-radius: 12px;
             color: #fff; background: #5b6b82; font-style: normal; font-size: 24px; }
   #dock img { width: 42px; height: 42px; }
-  #corner { position: fixed; right: 20px; top: 14px; display: flex; align-items: center; gap: 18px; color: #fff; font-weight: 600; font-size: 18px;
-            text-shadow: 0 1px 6px #0009; }
-  #corner svg, #corner button { filter: drop-shadow(0 1px 4px #0009); color: #fff; }
+  #corner { position: fixed; right: 20px; top: 14px; display: flex; align-items: center; gap: 18px; color: #4a545e; font-weight: 600; font-size: 18px; }
+  #corner button { color: #4a545e; }
   #net.off { color: #ffb45e; }
 </style>
 
