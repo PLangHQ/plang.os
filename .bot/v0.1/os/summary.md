@@ -11,13 +11,14 @@ RunAsSystem/CreateFile without asking. Only chromium runs as user `web`, through
 web the folders plang made, drops --no-sandbox). Bot app, browser and email apps are builder-v1's
 (/shared/builder-v1/plang-bot/app, /shared/plangos-apps/); this repo only packages them.
 
-**State:** host-tested on Windows: desktop opens, browser works, keys from the vault, "Writer" built and opened (8-11 min).
-Latest package /shared/os/wsl/plangos-wsl.tar.gz (eab4d122…, runtime 0.1.19.223) is not yet host-tested.
+**State (night of 2026-12-11):** package /shared/os/wsl/plangos-wsl.tar.gz 4a95154496ede5e6 (runtime 0.1.19.226) passes
+host's Windows tests in plangOS-test (copy-over, not a clean install): to-do app from a template in ~1 min 40 s, app
+windows beside the chat at 1920 wide, daemon restart fixed (the unit stops the old desktop first).
 
-**Next:** package builder's bot with Ask/Wifi (admin pairing from the desktop) when delivered; builder is told about:
-bot said it asked permission and acted anyway, English reply, duplicate vault message, build time. Vault requests from a
-bot outside our containers post no Robbi question by themselves (plang-me posted them; he noted it for Ingi). Daemon
-watchdog/rollback not built.
+**Open:** from-scratch (no template) app being tested; á é @ with a real keyboard (needs Ingi); Wifi and admin-pairing
+windows untested; browser's start page keeps its own address field; mail never used with an account; vault requests from
+a bot outside our containers post no Robbi question by themselves (plang-me posted them); daemon watchdog/rollback not
+built.
 
 **Code example** (wrapper in wsl/setup.sh):
 ```
