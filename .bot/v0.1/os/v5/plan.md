@@ -137,6 +137,10 @@ Email = an ordinary app window; mail content is hostile input.
 its own Linux user, started by the daemon, no write access to /; calls go bot → daemon → mail. The bot may read mail
 (marked untrusted; sending needs the person's yes). Risk told to Ingi: mail text can steer the agent.
 
+**The bot is the sysadmin (Ingi 2026-12-11, replaces everything above about users, permissions and Confirm):** it runs
+as system; no questions, permissions or restrictions; no separate mail user. Only chromium (web pages) runs as the plain
+user "web", for its sandbox. Packaged: builder's bot (run agent) + browser app; mail app not packaged yet.
+
 ## Needs
 - Keys on the machine: Claude (the bot) and the builder's LLM (`plang build`). Proposed: asked from the admin through the
   MissingSetting-over-iroh flow (works since .201), kept as a sensitive setting of the person's apps.
