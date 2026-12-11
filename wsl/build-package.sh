@@ -17,7 +17,7 @@ mkdir -p "$W/out"
 tar -xzf "$W/plang.tar.gz" -C "$W/out" ./runtime ./dotnet
 cp -r "$HERE/../plangos/service" "$W/out/service"
 cp -r "$BOT" "$W/out/bot"
-[ -f "$W/out/bot/ui/home.html" ] || { echo "$BOT has no desktop page (ui/home.html)" >&2; exit 1; }
+[ -f "$W/out/bot/screen/home.html" ] || [ -f "$W/out/bot/ui/home.html" ] || { echo "$BOT has no desktop page (screen/home.html or ui/home.html)" >&2; exit 1; }
 # apps that come with the desktop, built, from the folders named after the output: <name> -> app/<name>
 for a in "${@:4}"; do
     [ -d "$a/.build" ] && [ -f "$a/app.json" ] || { echo "$a is not a built app" >&2; exit 1; }
