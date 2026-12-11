@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build-package.sh <plang release> <bot app folder, built> [out.tar.gz] - what plangos.ps1 installs: setup.sh, the plang
+# build-package.sh <plang release> <bot app folder, built> [out.tar.gz [app folder...]] - what plangos.ps1 installs: setup.sh, the plang
 # runtime and .NET, the daemon (plangos/service) and the bot app that goes to /.
 set -euo pipefail
 RELEASE=$(realpath "${1:?assembled plang release folder}")
@@ -17,8 +17,13 @@ mkdir -p "$W/out"
 tar -xzf "$W/plang.tar.gz" -C "$W/out" ./runtime ./dotnet
 cp -r "$HERE/../plangos/service" "$W/out/service"
 cp -r "$BOT" "$W/out/bot"
-cp "$HERE/../desktop/home.html" "$HERE/../desktop/plang.png" "$HERE/../desktop/wallpaper.jpg" "$HERE"/../desktop/raleway* "$W/out/bot/ui/"   # the desktop's page
+[ -f "$W/out/bot/ui/home.html" ] || { echo "$BOT has no desktop page (ui/home.html)" >&2; exit 1; }
+# apps that come with the desktop, built, from the folders named after the output: <name> -> app/<name>
+for a in "${@:4}"; do
+    [ -d "$a/.build" ] && [ -f "$a/app.json" ] || { echo "$a is not a built app" >&2; exit 1; }
+    mkdir -p "$W/out/apps" && cp -r "$a" "$W/out/apps/$(basename "$a")"
+done
 cp "$HERE/setup.sh" "$W/out/"
-find "$W/out/service" "$W/out/bot" \( -name .db -o -name .data \) -type d -prune -exec rm -rf {} +
+find "$W/out" \( -name .db -o -name .data \) -type d -prune -exec rm -rf {} +
 tar -C "$W/out" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - . | gzip -9n > "$OUT"
 echo "$OUT ($(du -h "$OUT" | cut -f1))"

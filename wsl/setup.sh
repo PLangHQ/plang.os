@@ -1,8 +1,10 @@
 #!/bin/bash
-# setup.sh <unpacked package> - run once, as system, inside the fresh Debian distro. Lays plangOS out as on a real
+# setup.sh <unpacked package> [vault endpoint] - run once, as system, inside the fresh Debian distro. Lays plangOS out as on a real
 # machine: the bot app at / (owned by the user "bot", who may change all of it), the daemon in /system/service.
 set -euo pipefail
 P=${1:?the unpacked package}
+VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address. Nothing of a vault is in the package
+[ -z "$VAULT" ] || [[ $VAULT =~ ^[0-9a-f]{64}$ ]] || { echo "not a vault address: $VAULT" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || { echo "run as system" >&2; exit 1; }
 
 export DEBIAN_FRONTEND=noninteractive
@@ -20,13 +22,18 @@ chmod 755 /opt/plang /opt/plang/runtime/plang
 # the daemon: system's folder, which bot cannot read
 mkdir -p /system/service
 cp -r "$P/service"/. /system/service/
-cat > /system/service/screen.json <<'EOF'
+# C.UTF-8: Icelandic file names and typing (dead keys). The distro name: apps need to know they run under WSL
+VAULT_ENV=
+[ -z "$VAULT" ] || VAULT_ENV="\"--setenv=SECRETS_ENDPOINT=$VAULT\", "
+cat > /system/service/screen.json <<EOF
 {
   "command": "/usr/bin/systemd-run",
   "parameters": ["--quiet", "--pipe", "--wait", "--collect", "--unit=plangos-desktop", "--uid=bot",
     "--property=WorkingDirectory=/", "--property=StandardError=journal", "--setenv=HOME=/home/bot",
     "--setenv=DISPLAY=:0", "--setenv=WAYLAND_DISPLAY=wayland-0", "--setenv=XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir",
     "--setenv=DOTNET_ROOT=/opt/plang/dotnet", "--setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1",
+    "--setenv=LANG=C.UTF-8", "--setenv=WSL_DISTRO_NAME=${WSL_DISTRO_NAME:-plangOS}", "--setenv=BOTAPP_PLANG=/opt/plang/runtime/plang",
+    $VAULT_ENV
     "/opt/plang/runtime/plang", "--llmservice=openai"],
   "folder": "//system/service",
   "systemRequests": true
@@ -36,7 +43,9 @@ chmod 700 /system /system/service
 
 # the bot's app at /: its own files are its own. The sticky bit keeps it from renaming or removing system's folders
 cp -r "$P/bot"/. /
-mkdir -p /app /.db /.build
+mkdir -p /app /.db /.build /home/bot/Downloads
+[ -d "$P/apps" ] && cp -r "$P/apps"/. /app/
+chown -R bot:bot /home/bot
 for f in $(ls -A "$P/bot") app .db .build; do chown -R bot:bot "/$f"; done
 chgrp bot /
 chmod 1775 /

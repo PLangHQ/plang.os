@@ -56,7 +56,14 @@ if (-not $distro) {
     if (-not $distro -or -not (Test-Ours $distro)) { throw "WSL did not register $Name in $location; nothing more is done." }
     $full = (Resolve-Path -LiteralPath $Package).Path
     $linux = '/mnt/' + $full.Substring(0, 1).ToLower() + $full.Substring(2).Replace('\', '/')
-    Invoke-Wsl -d $Name -u root -- bash -c "mkdir -p /tmp/plangos && tar -xzf '$linux' -C /tmp/plangos && bash /tmp/plangos/setup.sh /tmp/plangos"
+    # vault.txt beside this script (not part of any package): this machine fetches its keys from that vault
+    $vault = ''
+    $vaultFile = Join-Path $PSScriptRoot 'vault.txt'
+    if (Test-Path -LiteralPath $vaultFile) {
+        $vault = (Get-Content -LiteralPath $vaultFile -Raw).Trim()
+        if ($vault -notmatch '^[0-9a-f]{64}$') { throw "$vaultFile does not hold a vault address." }
+    }
+    Invoke-Wsl -d $Name -u root -- bash -c "mkdir -p /tmp/plangos && tar -xzf '$linux' -C /tmp/plangos && bash /tmp/plangos/setup.sh /tmp/plangos $vault"
     # wsl.conf (written by setup.sh: no C:, no Windows programs, systemd) counts from the next start
     Invoke-Wsl --terminate $Name
     Set-Content -LiteralPath $done -Value (Get-Date -Format o)
