@@ -1,29 +1,39 @@
-# os — summary (v5)
+# os summary — v0.1, session of 2026-12-11 (version v5, continued)
 
-**Version:** v5 (v4 = terminal edition + admin preset; see the version folders)
+## What this is
+plangOS on Ingi's Windows PC through WSL (`wsl/plangos.ps1`, `wsl/setup.sh`, `wsl/build-package.sh`). The package is a tar
+with the plang runtime, the bot app (builder's source, /shared/builder-v1/plang-bot/app) and the apps; Ingi has one install only
+(`plang-desktop`, decided 12-11: no test distros). Host (a separate bot) updates it with `plangos.ps1 -Update`.
 
-**What this is:** plangOS desktop with the plang bot: the person says "make a Writer app", the bot asks, builds a plang
-app and opens it. Runs on Windows through WSL (`wsl/plangos.ps1`).
+## State at the end of this session
+Live on plang-desktop: package `8ee89967…` (runtime 0.1.19.250). Previous packages for rollback: `/shared/os/wsl/previous/`.
+- The desktop is a Windows window (puffin icon in the taskbar); the browser Vafri is a view INSIDE it (plang web view, Chromium as
+  user `web`, `/.screen` made by setup.sh). Closing the window ends plangOS; the Start-menu shortcut (open.ps1: `systemctl start plangos`) starts it.
+- Apps open in the bot's process (`run app`): window at the click, content 0.06–0.4 s (Writer measured by the bot's own `/.timing/open.log`).
+  An app reaching a folder outside itself needs it in its app.json `"access"` list; setup.sh adds it from folder.txt once.
+- Bot runs `gpt-6.1-terra`, reasoning low (screen.json). Felt (puffin-style) icons, fog-over-water background, plang skill in docs/plang.
+- Updates keep every database; the bot's own changes to pages/texts/json are carried onto the new files (`wsl/self-diff.sh`, `self-carry.sh`);
+  changes to .goal/.cs are NOT carried, so before every update: `sh /system/self-diff` must be empty or already in the source.
+- Old browser profiles are moved to `/system/backup/browser-profiles` (never deleted). Ingi decided: do NOT move the login cookies; do NOT change the Gjaldeyrir icon.
 
-**What was done:** desktop design (desktop/), WSL installer (wsl/plangos.ps1, setup.sh, build-package.sh). Ingi's ruling:
-the bot is the sysadmin: runs as system, no permission questions or restrictions; the daemon (plangos/service) runs
-RunAsSystem/CreateFile without asking. Only chromium runs as user `web`, through /usr/local/bin/plangos-chromium (gives
-web the folders plang made, drops --no-sandbox). Bot app, browser and email apps are builder-v1's
-(/shared/builder-v1/plang-bot/app, /shared/plangos-apps/); this repo only packages them.
+## Open
+- Sound in videos on WSLg is untested (nobody could listen): Ingi to try. Mail with a real account, Wi-Fi/admin windows untested.
+- Ingi may want the "private apps" guard (mail closed to the bot); not decided.
+- Runtime regression .236–.242 (child process of an app hanging) never reproduced by coder; irrelevant while Vafri has no child.
 
-**State (night of 2026-12-11):** package /shared/os/wsl/plangos-wsl.tar.gz 4a95154496ede5e6 (runtime 0.1.19.226) passes
-host's Windows tests in plangOS-test (copy-over, not a clean install): to-do app from a template in ~1 min 40 s, app
-windows beside the chat at 1920 wide, daemon restart fixed (the unit stops the old desktop first).
+## Lessons (also in memory)
+- Never update over a non-empty self-diff (lost the hamburger and tool details once); never delete a person's data in setup.sh (almost lost browser logins).
+- Test every app with its real folder/settings, and measure when CONTENT arrives, not the placeholder (apps were broken 2.5 h).
+- `UMask=0077` of the service made `/.screen` unreachable for `web`: setup.sh pre-creates it.
 
-A from-scratch app (currency converter, no template) works: 7 min, 35 reasoning rounds of a 45 cap.
-
-**Open:** á é @ with a real keyboard (needs Ingi); Wifi and admin-pairing
-windows untested; browser's start page keeps its own address field; mail never used with an account; vault requests from
-a bot outside our containers post no Robbi question by themselves (plang-me posted them); daemon watchdog/rollback not
-built.
-
-**Code example** (wrapper in wsl/setup.sh):
-```
---no-sandbox) continue ;;
---user-data-dir=*) d=${a#*=}; mkdir -p "$d"; [ "$(stat -c %U "$d")" = web ] || chown -R web:web "$d" ;;
+## Code example (setup.sh: the folder an app reaches outside itself goes into its app.json)
+```sh
+for a in /app/*/; do
+    [ -f "$a/app.json" ] && [ -f "$a/folder.txt" ] && [ -f "$a/Start.goal" ] || continue
+    grep -q 'give access to' "$a/Start.goal" || continue
+    grep -q '"access"' "$a/app.json" && continue
+    dir=$(head -n 1 "$a/folder.txt" | tr -d '\r')
+    case $dir in ''|*\"*|*\\*|*..*|*'&'*|*'#'*) continue ;; esac
+    sed -i "s#}[[:space:]]*\$#,\"access\":[\"$dir\"]}#" "$a/app.json"
+done
 ```
