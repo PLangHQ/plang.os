@@ -1,5 +1,6 @@
 # plangos.ps1 - plangOS's desktop on this Windows PC, as its own WSL distro. Run it, and a desktop window opens.
 #   powershell -ExecutionPolicy Bypass -File plangos.ps1            install (first time), then start
+#   powershell -ExecutionPolicy Bypass -File plangos.ps1 -Update    new plang, bot and apps; chat, keys and built apps stay
 #   powershell -ExecutionPolicy Bypass -File plangos.ps1 -Remove    take the distro and the shortcut away again
 # Nothing else on the PC changes. The distro cannot see C: and cannot start Windows programs.
 # Beside this script: plangos-wsl.tar.gz (made by build-package.sh).
@@ -8,7 +9,8 @@
 param(
     [string]$Package = '',
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$Name = 'plang-desktop',
-    [switch]$Remove
+    [switch]$Remove,
+    [switch]$Update
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Package) { $Package = Join-Path $PSScriptRoot 'plangos-wsl.tar.gz' }
@@ -50,6 +52,14 @@ function Test-Ours($distro) {
     $base = ($distro.BasePath -replace '^\\\\\?\\', '').TrimEnd('\')
     $base -eq [IO.Path]::GetFullPath($location).TrimEnd('\')
 }
+# vault.txt beside this script (not part of any package): this machine fetches its keys from that vault
+function Get-Vault {
+    $file = Join-Path $PSScriptRoot 'vault.txt'
+    if (-not (Test-Path -LiteralPath $file)) { return '' }
+    $vault = (Get-Content -LiteralPath $file -Raw).Trim()
+    if ($vault -notmatch '^[0-9a-f]{64}$') { throw "$file does not hold a vault address." }
+    $vault
+}
 function Invoke-Wsl { wsl.exe @args; if ($LASTEXITCODE) { throw "wsl $($args -join ' ') failed ($LASTEXITCODE)" } }
 
 if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
@@ -77,6 +87,8 @@ if ($Remove) {
 if ($distro -and -not (Test-Path -LiteralPath $done)) {
     throw "$Name was not set up to the end last time. Remove it and run again: -Remove (with the same -Name)."
 }
+# nothing to update on a first install
+if (-not $distro) { $Update = $false }
 if (-not $distro) {
     if (-not (Test-Path -LiteralPath $Package)) { throw "$Package is missing (it belongs next to this script)." }
     Write-Host "Installing plangOS (Debian, then plang). A few minutes."
@@ -90,17 +102,23 @@ if (-not $distro) {
     if (-not $distro -or -not (Test-Ours $distro)) { throw "WSL did not register $Name in $location; nothing more is done." }
     $full = (Resolve-Path -LiteralPath $Package).Path
     $linux = '/mnt/' + $full.Substring(0, 1).ToLower() + $full.Substring(2).Replace('\', '/')
-    # vault.txt beside this script (not part of any package): this machine fetches its keys from that vault
-    $vault = ''
-    $vaultFile = Join-Path $PSScriptRoot 'vault.txt'
-    if (Test-Path -LiteralPath $vaultFile) {
-        $vault = (Get-Content -LiteralPath $vaultFile -Raw).Trim()
-        if ($vault -notmatch '^[0-9a-f]{64}$') { throw "$vaultFile does not hold a vault address." }
-    }
+    $vault = Get-Vault
     Invoke-Wsl -d $Name -u root -- bash -c "mkdir -p /tmp/plangos && tar -xzf '$linux' -C /tmp/plangos && bash /tmp/plangos/setup.sh /tmp/plangos $vault"
     # wsl.conf (written by setup.sh: no C:, no Windows programs, systemd) counts from the next start
     Invoke-Wsl --terminate $Name
     Set-Content -LiteralPath $done -Value (Get-Date -Format o)
+}
+
+if ($Update) {
+    if (-not (Test-Path -LiteralPath $Package)) { throw "$Package is missing (it belongs next to this script)." }
+    $vault = Get-Vault
+    Write-Host 'Updating plangOS. Chat, keys and built apps stay.'
+    # the distro cannot see C:, so the package is copied into it
+    Invoke-Wsl -d $Name -u root -- true
+    Copy-Item -LiteralPath (Resolve-Path -LiteralPath $Package).Path -Destination "\\wsl.localhost\$Name\var\tmp\plangos-wsl.tar.gz" -Force
+    Invoke-Wsl -d $Name -u root -- bash -c "rm -rf /var/tmp/plangos && mkdir -p /var/tmp/plangos && tar -xzf /var/tmp/plangos-wsl.tar.gz -C /var/tmp/plangos && bash /var/tmp/plangos/setup.sh /var/tmp/plangos $vault && rm -rf /var/tmp/plangos /var/tmp/plangos-wsl.tar.gz"
+    Invoke-Wsl --terminate $Name
+    Remove-Item -LiteralPath $ico -ErrorAction SilentlyContinue
 }
 
 # the icon comes out of the package (also on a later run of a newer script over an installed plangOS)

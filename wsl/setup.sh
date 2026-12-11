@@ -34,6 +34,9 @@ exec setpriv --reuid=web --regid=web --init-groups /usr/bin/chromium "$@"
 WRAP
 chmod 755 /usr/local/bin/plangos-chromium
 
+# over an earlier install this is an update: stop, replace plang, keep every .db
+systemctl stop plangos plangos-desktop 2>/dev/null || true
+rm -rf /opt/plang/runtime /opt/plang/dotnet
 mkdir -p /opt/plang
 cp -r "$P/runtime" "$P/dotnet" /opt/plang/
 chmod 755 /opt/plang /opt/plang/runtime/plang
@@ -61,7 +64,18 @@ cat > /system/service/screen.json <<EOF
 EOF
 chmod 700 /system /system/service
 
-# the bot's app at /
+# the bot's app at /. On an update the files it had are saved first (it may have changed itself), and those the new
+# version no longer has are removed: a leftover stops its self-change check
+new=$(cd "$P/bot" && find . -type f | sort)
+if [ -e /Start.goal ]; then
+    had=$(cat /system/bot.files 2>/dev/null || printf '%s\n' ./KeepHistory.goal ./TrimHistory.cs ./TrimHistory.dll ./StripImages.cs ./StripImages.dll ./prompt.md)
+    mkdir -p /system/backup
+    printf '%s\n' "$had" "$new" | sort -u | (cd / && while read -r f; do [ -f "$f" ] && echo "$f"; done; true) |
+        tar -C / -czf "/system/backup/bot-$(date +%Y%m%d-%H%M%S).tar.gz" -T -
+    comm -23 <(printf '%s\n' "$had" | sort) <(printf '%s\n' "$new") | (cd / && xargs -r -d '\n' rm -f)
+    rm -rf /.build/KeepHistory
+fi
+printf '%s\n' "$new" > /system/bot.files
 cp -r "$P/bot"/. /
 mkdir -p /app /.db /.build
 [ -d "$P/apps" ] && cp -r "$P/apps"/. /app/
