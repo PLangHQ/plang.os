@@ -1,24 +1,26 @@
-# os — summary (v4)
+# os — summary (v5)
 
-**Version:** v4 (v3 = terminal edition screens; v2 = earlier work, see v2/v3 folders)
+**Version:** v5 (v4 = terminal edition + admin preset; see the version folders)
 
-**What this is:** plangOS terminal edition (plang writes on the console, no browser) plus the *admin preset*: a machine nobody
-sits at (server, Pi) is installed with its admin's identity and iroh address, calls the admin, and admits that identity with
-no question.
+**What this is:** plangOS desktop with the plang bot: the person says "make a Writer app", the bot asks, builds a plang
+app and opens it. Runs on Windows through WSL (`wsl/plangos.ps1`).
 
-**What was done:** terminal screens (QR card left-aligned with blank lines, one-line address, puffin logo, custom console
-font) in plangos/terminal; admin preset in plangos/service/Start.goal (PresetAdmin, DialAdmin, TellPreset, AdmitOrAsk,
-CheckPreset, ForgetPreset; `every 30 seconds` needs `start scheduler`); Stage-Debian.ps1 `-AdminIdentity/-AdminAddress`
-(not run: no PowerShell here); test/render.py VM_ADMIN_IDENTITY/VM_ADMIN_ADDRESS. Admin app built by builder-v1 in
-/shared/os-admin (Announce, List, Ping, Sh). VM round with host passed (see v4/result.md). Packages:
-/shared/os/terminal-test/next3 (sha 887a5589…).
+**What was done:** desktop design (desktop/), WSL installer (wsl/plangos.ps1, setup.sh, build-package.sh). Ingi's ruling:
+the bot is the sysadmin: runs as system, no permission questions or restrictions; the daemon (plangos/service) runs
+RunAsSystem/CreateFile without asking. Only chromium runs as user `web`, through /usr/local/bin/plangos-chromium (gives
+web the folders plang made, drops --no-sandbox). Bot app, browser and email apps are builder-v1's
+(/shared/builder-v1/plang-bot/app, /shared/plangos-apps/); this repo only packages them.
 
-**Not done / next:** cloud image and user-data admin; person-at-terminal commands; bot app; payload swap only when Ingi says;
-identicon idea in /shared/os/todo.md; Stage-Debian.ps1 -Admin* untested on Windows; where the admin app lives (Ingi: dev mode).
+**State:** host-tested on Windows: desktop opens, browser works, keys from the vault, "Writer" built and opened (8-11 min).
+Latest package /shared/os/wsl/plangos-wsl.tar.gz (eab4d122…, runtime 0.1.19.223) is not yet host-tested.
 
-**Code example:**
+**Next:** package builder's bot with Ask/Wifi (admin pairing from the desktop) when delivered; builder is told about:
+bot said it asked permission and acted anyway, English reply, duplicate vault message, build time. Vault requests from a
+bot outside our containers post no Robbi question by themselves (plang-me posted them; he noted it for Ingi). Daemon
+watchdog/rollback not built.
+
+**Code example** (wrapper in wsl/setup.sh):
 ```
-DialAdmin
-- call goal LoadAdmin
-- if %admin% is empty then call goal TellAdmin
+--no-sandbox) continue ;;
+--user-data-dir=*) d=${a#*=}; mkdir -p "$d"; [ "$(stat -c %U "$d")" = web ] || chown -R web:web "$d" ;;
 ```
