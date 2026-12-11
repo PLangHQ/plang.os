@@ -133,8 +133,9 @@ if (-not (Test-Path -LiteralPath $ico) -and (Test-Path -LiteralPath $Package)) {
 Set-Content -LiteralPath $open -Value "Start-Process -WindowStyle Hidden -FilePath wsl.exe -ArgumentList '-d', '$Name', '--exec', '/usr/bin/sleep', 'infinity'"
 
 # icons on the desktop and in the Start menu. Someone else's plangOS.lnk stays as it is
-foreach ($folder in $folders) {
-    $path = Join-Path $folder $(if ($main) { 'plangOS.lnk' } else { "plangOS ($Name).lnk" })
+# a second install (another -Name) gets none: two plangOS icons only confuse
+foreach ($folder in $(if ($main) { $folders })) {
+    $path = Join-Path $folder 'plangOS.lnk'
     if ((Test-Path -LiteralPath $path) -and -not (Test-OurShortcut $path)) { $path = Join-Path $folder "plangOS ($Name).lnk" }
     $s = $shell.CreateShortcut($path)
     $s.TargetPath = 'powershell.exe'

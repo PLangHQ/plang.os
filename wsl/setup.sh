@@ -21,18 +21,28 @@ export HOME=/home/web
 # plang starts it as system: the folders it made for the browser go to web, and --no-sandbox (playwright's own) is
 # dropped, so pages are rendered inside chromium's sandbox
 n=$#
+desktop=
 while [ $n -gt 0 ]; do
     a=$1; shift; n=$((n-1))
     case $a in
         --no-sandbox) continue ;;
+        --user-data-dir=/.db/desktop) desktop=--class=plangos ;;
         --user-data-dir=*) d=${a#*=}; mkdir -p "$d"; [ "$(stat -c %U "$d")" = web ] || chown -R web:web "$d" ;;
     esac
     set -- "$@" "$a"
 done
 for d in /tmp/playwright-artifacts-*; do [ -d "$d" ] && chown web "$d"; done
+[ -n "$desktop" ] && set -- "$desktop" "$@"
 exec setpriv --reuid=web --regid=web --init-groups /usr/bin/chromium "$@"
 WRAP
 chmod 755 /usr/local/bin/plangos-chromium
+# the taskbar shows the icon of the .desktop file named as the window's class (--class=plangos above). Neither it
+# nor chromium's own gets a Start menu entry of its own: plangos.ps1 makes the shortcuts
+mkdir -p /usr/share/pixmaps /usr/share/applications
+cp "$P/bot/ui/plang.png" /usr/share/pixmaps/plangos.png
+printf '[Desktop Entry]\nType=Application\nName=plangOS\nIcon=/usr/share/pixmaps/plangos.png\nExec=/bin/true\nStartupWMClass=plangos\nNoDisplay=true\n' > /usr/share/applications/plangos.desktop
+[ ! -f /usr/share/applications/chromium.desktop ] || grep -q '^NoDisplay=true' /usr/share/applications/chromium.desktop ||
+    sed -i '/^\[Desktop Entry\]/a NoDisplay=true' /usr/share/applications/chromium.desktop
 
 # over an earlier install this is an update: stop, replace plang, keep every .db
 systemctl stop plangos plangos-desktop 2>/dev/null || true
