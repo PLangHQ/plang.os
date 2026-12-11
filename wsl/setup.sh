@@ -89,12 +89,16 @@ mkdir -p /app /.db /.build
 # else's files are open to web: the folders on the way are only searched, and every database is system's alone
 chmod 755 /
 mkdir -p /app/browser/download /home/web
-rm -rf /.db/desktop /app/browser/extension
+rm -rf /app/browser/extension
+# the old browser kept the person's logins in a chromium profile: those are never deleted, they are moved to the backup
+mkdir -p /system/backup/browser-profiles
+[ ! -d /.db/desktop ] || mv /.db/desktop "/system/backup/browser-profiles/desktop-$(date +%Y%m%d-%H%M%S)"
 # an update from the browser with a window/ child: its downloads move to download/, the child and its data go
 if [ -d /app/browser/window ]; then
     [ ! -L /app/browser/download ] || rm -f /app/browser/download
     mkdir -p /app/browser/download
     [ ! -d /app/browser/window/download ] || cp -a /app/browser/window/download/. /app/browser/download/
+    [ ! -d /app/browser/window/.profile ] || mv /app/browser/window/.profile "/system/backup/browser-profiles/window-$(date +%Y%m%d-%H%M%S)"
     rm -rf /app/browser/window
 fi
 chown -R web:web /app/browser/download /home/web
