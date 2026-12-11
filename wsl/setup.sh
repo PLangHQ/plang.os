@@ -79,10 +79,18 @@ printf '%s\n' "$new" > /system/bot.files
 cp -r "$P/bot"/. /
 mkdir -p /app /.db /.build
 [ -d "$P/apps" ] && cp -r "$P/apps"/. /app/
-# the two chromium profiles are written by web
-mkdir -p /.db/desktop /app/browser/.profile /home/web/Downloads
+# the desktop's chromium profile is written by web (the browser app makes and gives away its own folders)
+mkdir -p /.db/desktop /home/web/Downloads
 chmod 711 /.db
-chown -R web:web /.db/desktop /app/browser/.profile /home/web
+chown -R web:web /.db/desktop /home/web
+# an update from the browser before this one: downloads move to window/download, which download then links to
+if [ -d /app/browser/download ] && [ ! -L /app/browser/download ]; then
+    mkdir -p /app/browser/window/download
+    cp -a /app/browser/download/. /app/browser/window/download/
+    rm -rf /app/browser/download
+    ln -s window/download /app/browser/download
+fi
+rm -rf /app/browser/extension
 
 cat > /etc/systemd/system/plangos.service <<'EOF'
 [Unit]
