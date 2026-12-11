@@ -39,7 +39,7 @@ if ($distro -and -not (Test-Ours $distro)) {
 if ($Remove) {
     if ($distro) { Invoke-Wsl --unregister $Name }
     Remove-Item -LiteralPath $shortcut, $done -ErrorAction SilentlyContinue
-    Write-Host "$Name is removed."
+    Write-Host "plangOS is removed ($Name)."
     return
 }
 
@@ -48,7 +48,7 @@ if ($distro -and -not (Test-Path -LiteralPath $done)) {
 }
 if (-not $distro) {
     if (-not (Test-Path -LiteralPath $Package)) { throw "$Package is missing (it belongs next to this script)." }
-    Write-Host "Installing $Name (Debian, then plang). A few minutes."
+    Write-Host "Installing plangOS (Debian, then plang). A few minutes."
     New-Item -ItemType Directory -Force -Path $home_ | Out-Null
     # --name and --location need a current WSL: wsl --update
     Invoke-Wsl --install -d Debian --name $Name --location $location --no-launch
@@ -77,4 +77,4 @@ if (-not $distro) {
 
 # the distro runs as long as one program in it does: this one, hidden, until `wsl --terminate`
 Start-Process -WindowStyle Hidden -FilePath wsl.exe -ArgumentList '-d', $Name, '--exec', '/usr/bin/sleep', 'infinity'
-Write-Host "$Name is starting: its desktop window opens by itself (also in the Start menu: $Name)."
+Write-Host "plangOS is starting: its desktop window opens by itself (also in the Start menu: $Name)."
