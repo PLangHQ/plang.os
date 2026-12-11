@@ -20,6 +20,8 @@ $ico = Join-Path $home_ 'plangos.ico'
 $open = Join-Path $home_ 'open.ps1'
 $run = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$open`""
 $scheme = 'HKCU:\Software\Classes\plang'
+# a second install, under another -Name, takes neither the plain name plangOS nor plang://
+$main = $Name -eq 'plang-desktop'
 $folders = [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')
 
 $shell = New-Object -ComObject WScript.Shell
@@ -109,7 +111,7 @@ Set-Content -LiteralPath $open -Value "Start-Process -WindowStyle Hidden -FilePa
 
 # icons on the desktop and in the Start menu. Someone else's plangOS.lnk stays as it is
 foreach ($folder in $folders) {
-    $path = Join-Path $folder 'plangOS.lnk'
+    $path = Join-Path $folder $(if ($main) { 'plangOS.lnk' } else { "plangOS ($Name).lnk" })
     if ((Test-Path -LiteralPath $path) -and -not (Test-OurShortcut $path)) { $path = Join-Path $folder "plangOS ($Name).lnk" }
     $s = $shell.CreateShortcut($path)
     $s.TargetPath = 'powershell.exe'
@@ -122,7 +124,8 @@ foreach ($folder in $folders) {
 Remove-OldShortcut
 
 # plang:// opens plangOS, for this user. What follows plang:// is not read
-if ((Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\plang') -and -not (Test-OurScheme)) {
+if (-not $main) {
+} elseif ((Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\plang') -and -not (Test-OurScheme)) {
     Write-Host 'plang:// already opens another program on this PC: left as it is.'
 } else {
     New-Item -Path "$scheme\shell\open\command" -Force | Out-Null
