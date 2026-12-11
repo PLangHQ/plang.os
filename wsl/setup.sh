@@ -18,6 +18,18 @@ id web >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /usr/sbin/nol
 cat > /usr/local/bin/plangos-chromium <<'WRAP'
 #!/bin/sh
 export HOME=/home/web
+# plang starts it as system: the folders it made for the browser go to web, and --no-sandbox (playwright's own) is
+# dropped, so pages are rendered inside chromium's sandbox
+n=$#
+while [ $n -gt 0 ]; do
+    a=$1; shift; n=$((n-1))
+    case $a in
+        --no-sandbox) continue ;;
+        --user-data-dir=*) d=${a#*=}; mkdir -p "$d"; [ "$(stat -c %U "$d")" = web ] || chown -R web:web "$d" ;;
+    esac
+    set -- "$@" "$a"
+done
+for d in /tmp/playwright-artifacts-*; do [ -d "$d" ] && chown web "$d"; done
 exec setpriv --reuid=web --regid=web --init-groups /usr/bin/chromium "$@"
 WRAP
 chmod 755 /usr/local/bin/plangos-chromium
