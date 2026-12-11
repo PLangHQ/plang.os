@@ -80,6 +80,9 @@ Wants=network-online.target
 WorkingDirectory=/system/service
 Environment=DOTNET_ROOT=/opt/plang/dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1
 ExecStart=/opt/plang/runtime/plang
+# the desktop is a unit of its own and outlives the daemon: while it is there, a new daemon cannot start one
+ExecStartPre=-/usr/bin/systemctl stop plangos-desktop.service
+ExecStopPost=-/usr/bin/systemctl stop plangos-desktop.service
 Restart=always
 RestartSec=3
 
