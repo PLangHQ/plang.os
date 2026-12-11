@@ -99,6 +99,12 @@ if [ -d /app/browser/window ]; then
 fi
 chown -R web:web /app/browser/download /home/web
 chmod 700 /.db
+# /.screen is where the runtime keeps the browser it runs as web: the service starts with UMask 0077, so it would make the folder
+# system's alone and web could not reach its own data in it. Made here, searchable by web, its data web's alone
+mkdir -p /.screen/browser /.screen/downloads
+chmod 711 /.screen
+chown -R web:web /.screen/browser /.screen/downloads
+chmod 700 /.screen/browser /.screen/downloads
 find /app -maxdepth 2 -name .db -type d -exec chmod 700 {} +
 
 cat > /etc/systemd/system/plangos.service <<'EOF'
