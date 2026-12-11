@@ -12,10 +12,31 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Package) { $Package = Join-Path $PSScriptRoot 'plangos-wsl.tar.gz' }
-$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) "$Name.lnk"
 $home_ = Join-Path $env:LOCALAPPDATA "plang-desktop\$Name"
 $location = Join-Path $home_ 'distro'
 $done = Join-Path $home_ 'installed'
+$ico = Join-Path $home_ 'plangos.ico'
+# what the icons and plang:// run: it only starts plangOS and takes no parameters, so nothing in a link reaches anything
+$open = Join-Path $home_ 'open.ps1'
+$run = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$open`""
+$scheme = 'HKCU:\Software\Classes\plang'
+$folders = [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')
+
+$shell = New-Object -ComObject WScript.Shell
+# a shortcut or a plang:// handler is ours only if it runs this install's open.ps1
+function Test-OurShortcut($path) { (Test-Path -LiteralPath $path) -and $shell.CreateShortcut($path).Arguments -eq $run }
+function Test-OurScheme {
+    $command = Get-ItemProperty -LiteralPath "$scheme\shell\open\command" -ErrorAction SilentlyContinue
+    $command -and $command.'(default)' -eq "powershell.exe $run"
+}
+# the shortcut of an earlier version of this script
+function Remove-OldShortcut {
+    $old = Join-Path $folders[1] "$Name.lnk"
+    if (Test-Path -LiteralPath $old) {
+        $s = $shell.CreateShortcut($old)
+        if ($s.Description -eq 'plangOS desktop' -and $s.Arguments -like "*plangos.ps1`" -Name $Name") { Remove-Item -LiteralPath $old }
+    }
+}
 
 # what WSL has under this name (read from its registry list: nothing is started), or nothing
 function Get-Registered {
@@ -38,7 +59,15 @@ if ($distro -and -not (Test-Ours $distro)) {
 }
 if ($Remove) {
     if ($distro) { Invoke-Wsl --unregister $Name }
-    Remove-Item -LiteralPath $shortcut, $done -ErrorAction SilentlyContinue
+    foreach ($folder in $folders) {
+        foreach ($file in 'plangOS.lnk', "plangOS ($Name).lnk") {
+            $path = Join-Path $folder $file
+            if (Test-OurShortcut $path) { Remove-Item -LiteralPath $path }
+        }
+    }
+    Remove-OldShortcut
+    if (Test-OurScheme) { Remove-Item -LiteralPath $scheme -Recurse }
+    Remove-Item -LiteralPath $done, $open, $ico -ErrorAction SilentlyContinue
     Write-Host "plangOS is removed ($Name)."
     return
 }
@@ -51,7 +80,10 @@ if (-not $distro) {
     Write-Host "Installing plangOS (Debian, then plang). A few minutes."
     New-Item -ItemType Directory -Force -Path $home_ | Out-Null
     # --name and --location need a current WSL: wsl --update
-    Invoke-Wsl --install -d Debian --name $Name --location $location --no-launch
+    # wsl's own "Distribution successfully installed, launch it with ..." would read as the person's turn: hidden
+    Write-Host 'Getting Debian ...'
+    Invoke-Wsl --install -d Debian --name $Name --location $location --no-launch | Out-Null
+    Write-Host 'Setting up plangOS. Nothing to do: its window opens by itself when this is done.'
     $distro = Get-Registered
     if (-not $distro -or -not (Test-Ours $distro)) { throw "WSL did not register $Name in $location; nothing more is done." }
     $full = (Resolve-Path -LiteralPath $Package).Path
@@ -67,14 +99,42 @@ if (-not $distro) {
     # wsl.conf (written by setup.sh: no C:, no Windows programs, systemd) counts from the next start
     Invoke-Wsl --terminate $Name
     Set-Content -LiteralPath $done -Value (Get-Date -Format o)
-
-    $s = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
-    $s.TargetPath = 'powershell.exe'
-    $s.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Name $Name"
-    $s.Description = 'plangOS desktop'
-    $s.Save()
 }
 
+# the icon comes out of the package (also on a later run of a newer script over an installed plangOS)
+if (-not (Test-Path -LiteralPath $ico) -and (Test-Path -LiteralPath $Package)) { tar.exe -xzf $Package -C $home_ ./plangos.ico }
+
 # the distro runs as long as one program in it does: this one, hidden, until `wsl --terminate`
-Start-Process -WindowStyle Hidden -FilePath wsl.exe -ArgumentList '-d', $Name, '--exec', '/usr/bin/sleep', 'infinity'
-Write-Host "plangOS is starting: its desktop window opens by itself (also in the Start menu: $Name)."
+Set-Content -LiteralPath $open -Value "Start-Process -WindowStyle Hidden -FilePath wsl.exe -ArgumentList '-d', '$Name', '--exec', '/usr/bin/sleep', 'infinity'"
+
+# icons on the desktop and in the Start menu. Someone else's plangOS.lnk stays as it is
+foreach ($folder in $folders) {
+    $path = Join-Path $folder 'plangOS.lnk'
+    if ((Test-Path -LiteralPath $path) -and -not (Test-OurShortcut $path)) { $path = Join-Path $folder "plangOS ($Name).lnk" }
+    $s = $shell.CreateShortcut($path)
+    $s.TargetPath = 'powershell.exe'
+    $s.Arguments = $run
+    $s.Description = 'plangOS'
+    $s.WindowStyle = 7   # minimised: powershell's window does not flash up
+    if (Test-Path -LiteralPath $ico) { $s.IconLocation = "$ico,0" }
+    $s.Save()
+}
+Remove-OldShortcut
+
+# plang:// opens plangOS, for this user. What follows plang:// is not read
+if ((Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\plang') -and -not (Test-OurScheme)) {
+    Write-Host 'plang:// already opens another program on this PC: left as it is.'
+} else {
+    New-Item -Path "$scheme\shell\open\command" -Force | Out-Null
+    Set-ItemProperty -LiteralPath $scheme -Name '(default)' -Value 'URL:plang'
+    Set-ItemProperty -LiteralPath $scheme -Name 'URL Protocol' -Value ''
+    Set-ItemProperty -LiteralPath "$scheme\shell\open\command" -Name '(default)' -Value "powershell.exe $run"
+    if (Test-Path -LiteralPath $ico) {
+        New-Item -Path "$scheme\DefaultIcon" -Force | Out-Null
+        Set-ItemProperty -LiteralPath "$scheme\DefaultIcon" -Name '(default)' -Value "$ico,0"
+    }
+}
+
+& $open
+Write-Host 'plangOS is starting: its desktop window opens by itself. Next time: the plangOS icon on the desktop.'
+Write-Host 'To keep it on the taskbar: find plangOS in the Start menu, right-click it, "Pin to taskbar".'
