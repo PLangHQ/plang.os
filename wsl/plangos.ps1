@@ -70,7 +70,12 @@ if ($distro -and -not (Test-Ours $distro)) {
     throw "WSL already has a distro called '$($distro.DistributionName)' (in $($distro.BasePath)) that this script did not make. It is left alone. Run again with another name: -Name <name>."
 }
 if ($Remove) {
-    if ($distro) { Invoke-Wsl --unregister $Name }
+    if ($distro) {
+        Write-Host "This deletes plangOS ($Name) with its chat, its apps, what it has learned and its key approvals."
+        Write-Host 'To get a new version and keep them: -Update.'
+        if ((Read-Host 'Type yes to delete') -ne 'yes') { Write-Host 'Nothing was removed.'; return }
+        Invoke-Wsl --unregister $Name
+    }
     foreach ($folder in $folders) {
         foreach ($file in 'plangOS.lnk', "plangOS ($Name).lnk") {
             $path = Join-Path $folder $file
