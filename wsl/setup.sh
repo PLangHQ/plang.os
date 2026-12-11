@@ -9,7 +9,7 @@ VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 fonts-dejavu-core fonts-liberation fonts-noto-color-emoji >/dev/null
+apt-get install -y -qq --no-install-recommends chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji >/dev/null
 
 # the plang bot is the system administrator: it runs as system. Web pages do not: chromium renders them as the user
 # web, with its own sandbox (it has none as system). uid 1000: WSLg's display belongs to it
@@ -82,7 +82,11 @@ if [ -e /Start.goal ]; then
     had=$(cat /system/bot.files 2>/dev/null || printf '%s\n' ./KeepHistory.goal ./TrimHistory.cs ./TrimHistory.dll ./StripImages.cs ./StripImages.dll ./prompt.md)
     mkdir -p /system/backup
     # what the bot changed in itself, before this version replaces it
-    [ ! -d /system/shipped ] || sh /system/self-diff > "/system/backup/self-$(date +%Y%m%d-%H%M%S).diff"
+    carry=
+    if [ -d /system/shipped ]; then
+        carry="/system/backup/self-$(date +%Y%m%d-%H%M%S).diff"
+        sh /system/self-diff > "$carry"
+    fi
     printf '%s\n' "$had" "$new" | sort -u | (cd / && while read -r f; do [ -f "$f" ] && echo "$f"; done; true) |
         tar -C / -czf "/system/backup/bot-$(date +%Y%m%d-%H%M%S).tar.gz" -T -
     comm -23 <(printf '%s\n' "$had" | sort) <(printf '%s\n' "$new") | (cd / && xargs -r -d '\n' rm -f)
@@ -94,6 +98,8 @@ cp -r "$P/bot"/. /
 rm -rf /system/shipped
 cp -r "$P/bot" /system/shipped
 cp "$P/self-diff.sh" /system/self-diff
+# what the bot changed in itself (pages, texts, json) goes on the new files; goals and code are left to the source
+[ -z "${carry:-}" ] || sh "$P/self-carry.sh" "$carry" /
 mkdir -p /app /.db /.build
 [ -d "$P/apps" ] && cp -r "$P/apps"/. /app/
 # the desktop's chromium profile is written by web (the browser app makes and gives away its own folders)
