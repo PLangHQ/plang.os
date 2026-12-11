@@ -15,7 +15,9 @@ web the folders plang made, drops --no-sandbox). Bot app, browser and email apps
 host's Windows tests in plangOS-test (copy-over, not a clean install): to-do app from a template in ~1 min 40 s, app
 windows beside the chat at 1920 wide, daemon restart fixed (the unit stops the old desktop first).
 
-**Open:** from-scratch (no template) app being tested; á é @ with a real keyboard (needs Ingi); Wifi and admin-pairing
+A from-scratch app (currency converter, no template) works: 7 min, 35 reasoning rounds of a 45 cap.
+
+**Open:** á é @ with a real keyboard (needs Ingi); Wifi and admin-pairing
 windows untested; browser's start page keeps its own address field; mail never used with an account; vault requests from
 a bot outside our containers post no Robbi question by themselves (plang-me posted them); daemon watchdog/rollback not
 built.
