@@ -54,6 +54,10 @@ chmod 755 /opt/plang /opt/plang/runtime/plang
 # the daemon: system's folder
 mkdir -p /system/service
 cp -r "$P/service"/. /system/service/
+# the plang that starts the apps which run programs of their own (Vafri): from 0.1.19.236 to .242 their child hangs, so
+# on a machine that has a .235 next to the runtime (/opt/plang/runtime235) they use it. Remove it when the runtime is fixed
+APPPLANG=/opt/plang/runtime/plang
+[ ! -x /opt/plang/runtime235/plang ] || APPPLANG=/opt/plang/runtime235/plang
 # C.UTF-8: Icelandic file names and typing (dead keys). The distro name: apps need to know they run under WSL
 VAULT_ENV=
 [ -z "$VAULT" ] || VAULT_ENV="\"--setenv=SECRETS_ENDPOINT=$VAULT\", "
@@ -64,7 +68,7 @@ cat > /system/service/screen.json <<EOF
     "--property=WorkingDirectory=/", "--property=UMask=0077","--property=StandardError=journal", "--setenv=HOME=/root",
     "--setenv=DISPLAY=:0", "--setenv=WAYLAND_DISPLAY=wayland-0", "--setenv=XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir",
     "--setenv=DOTNET_ROOT=/opt/plang/dotnet", "--setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1",
-    "--setenv=LANG=C.UTF-8", "--setenv=WSL_DISTRO_NAME=${WSL_DISTRO_NAME:-plangOS}", "--setenv=BOTAPP_PLANG=/opt/plang/runtime/plang",
+    "--setenv=LANG=C.UTF-8", "--setenv=WSL_DISTRO_NAME=${WSL_DISTRO_NAME:-plangOS}", "--setenv=BOTAPP_PLANG=$APPPLANG",
     "--setenv=BOTAPP_MODEL=gpt-6.1-terra", "--setenv=BOTAPP_REASONING=low",
     "--setenv=BOTAPP_WINDOW=1","--setenv=BOTAPP_BROWSER=//usr/local/bin/plangos-chromium","--setenv=PLANGOS_BROWSER=/usr/local/bin/plangos-chromium",
     $VAULT_ENV
