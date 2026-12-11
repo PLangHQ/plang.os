@@ -18,7 +18,7 @@ Live on plang-desktop: package `8ee89967…` (runtime 0.1.19.250). Previous pack
 
 ## Open
 - Sound in videos on WSLg is untested (nobody could listen): Ingi to try. Mail with a real account, Wi-Fi/admin windows untested.
-- Ingi may want the "private apps" guard (mail closed to the bot); not decided.
+- Decided by Ingi: the bot MAY read the mail app (no private-apps guard); it runs from / and reads everything under it.
 - Runtime regression .236–.242 (child process of an app hanging) never reproduced by coder; irrelevant while Vafri has no child.
 
 ## Lessons (also in memory)
