@@ -65,7 +65,8 @@ cat > /system/service/screen.json <<EOF
     "--setenv=DISPLAY=:0", "--setenv=WAYLAND_DISPLAY=wayland-0", "--setenv=XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir",
     "--setenv=DOTNET_ROOT=/opt/plang/dotnet", "--setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1",
     "--setenv=LANG=C.UTF-8", "--setenv=WSL_DISTRO_NAME=${WSL_DISTRO_NAME:-plangOS}", "--setenv=BOTAPP_PLANG=/opt/plang/runtime/plang",
-    "--setenv=BOTAPP_WINDOW=1", "--setenv=BOTAPP_BROWSER=//usr/local/bin/plangos-chromium","--setenv=PLANGOS_BROWSER=/usr/local/bin/plangos-chromium",
+    "--setenv=BOTAPP_MODEL=gpt-6.1-terra", "--setenv=BOTAPP_REASONING=low",
+    "--setenv=BOTAPP_WINDOW=1","--setenv=BOTAPP_BROWSER=//usr/local/bin/plangos-chromium","--setenv=PLANGOS_BROWSER=/usr/local/bin/plangos-chromium",
     $VAULT_ENV
     "/opt/plang/runtime/plang", "--llmservice=openai"],
   "folder": "//system/service",
