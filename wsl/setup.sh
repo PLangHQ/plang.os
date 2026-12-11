@@ -101,6 +101,16 @@ if [ -d /app/browser/window ]; then
     [ ! -d /app/browser/window/.profile ] || mv /app/browser/window/.profile "/system/backup/browser-profiles/window-$(date +%Y%m%d-%H%M%S)"
     rm -rf /app/browser/window
 fi
+# an app that reaches a folder outside itself (its Start has `give access to`, and folder.txt names the folder) gets that folder
+# in the "access" list of its app.json: the bot's own process only lets an app into folders listed there. Once: it stays as it is
+for a in /app/*/; do
+    [ -f "$a/app.json" ] && [ -f "$a/folder.txt" ] && [ -f "$a/Start.goal" ] || continue
+    grep -q 'give access to' "$a/Start.goal" || continue
+    grep -q '"access"' "$a/app.json" && continue
+    dir=$(head -n 1 "$a/folder.txt" | tr -d '\r')
+    case $dir in ''|*\"*|*\\*|*..*|*'&'*|*'#'*) continue ;; esac
+    sed -i "s#}[[:space:]]*\$#,\"access\":[\"$dir\"]}#" "$a/app.json"
+done
 chown -R web:web /app/browser/download /home/web
 chmod 700 /.db
 # /.screen is where the runtime keeps the browser it runs as web: the service starts with UMask 0077, so it would make the folder
