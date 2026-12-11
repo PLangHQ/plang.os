@@ -4,7 +4,7 @@
   "GoalSteps": [
     {
       "Text": "if %request.goal% != \"Revoke\" and %request.goal% != \"CreateFile\" and %request.goal% != \"RunAsSystem\" and %request.goal% != \"PowerOff\" then",
-      "Comment": "plang bot, work as system that the person says yes to",
+      "Comment": "plang bot, work as system",
       "ModuleType": "PLang.Modules.ConditionalModule",
       "Name": "if_request_goal_revoke_and_request",
       "Description": "if %request.goal% != \"Revoke\" and %request.goal% != \"CreateFile\" and %request.goal% != \"RunAsSystem\" and %request.goal% != \"PowerOff\" then",
@@ -14,7 +14,7 @@
       "Indent": 0,
       "Execute": true,
       "RunOnce": false,
-      "Confidence": 1.0,
+      "Confidence": null,
       "Inconsistency": null,
       "Generated": "2026-12-10T21:32:46.8945034+00:00",
       "WaitForExecution": true,
@@ -28,7 +28,7 @@
       "LineNumber": 169,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "7d3de99021a2f48dcecca67d0a552aa17caac30f341459bcb56f3de90d16d5a5",
+      "Hash": "b8d7a72ac7358a8d3c0f2a588c4dc26a1888c486e6405e984d73d2625a24291d",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
@@ -66,7 +66,7 @@
     }
   ],
   "SubGoals": [],
-  "Description": "Allows only approved system actions when the requested goal is permitted. If \\%request.goal\\% is not Revoke, CreateFile, RunAsSystem, or PowerOff, the goal stops by throwing a 403 Not allowed error.",
+  "Description": "Allows the screen action only when the requested goal is Revoke, CreateFile, RunAsSystem, or PowerOff. If \\%request.goal\\% is anything else, the goal throws a 403 Not allowed error.",
   "Visibility": 0,
   "GoalFileName": "Start.goal",
   "PrFileName": "00. Goal.pr",
@@ -76,11 +76,11 @@
   "RelativePrPath": ".build/Start/AllowScreen/00. Goal.pr",
   "RelativePrFolderPath": ".build/Start/AllowScreen",
   "RelativeAppStartupFolderPath": null,
-  "BuilderVersion": "0.1.19.207",
+  "BuilderVersion": "0.1.19.223",
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "61904b8e401ffd360cb9dc3fccfa4547e996a1f71c0c937a4eab79c3d3cee1ed",
+  "Hash": "6432f075132a4d3a6cdf1300ba9f39ad2894041be0488d7f2d007ea5bc333982",
   "IncomingVariablesRequired": {
     "%request.goal%": "the requested goal name"
   },

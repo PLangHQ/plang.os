@@ -1,6 +1,6 @@
 #!/bin/bash
 # setup.sh <unpacked package> [vault endpoint] - run once, as system, inside the fresh Debian distro. Lays plangOS out as on a real
-# machine: the bot app at / (owned by the user "bot", who may change all of it), the daemon in /system/service.
+# machine: the bot app at /, running as system (it may do everything), the daemon in /system/service.
 set -euo pipefail
 P=${1:?the unpacked package}
 VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address. Nothing of a vault is in the package
@@ -11,15 +11,22 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 fonts-dejavu-core fonts-liberation fonts-noto-color-emoji >/dev/null
 
-# uid 1000: WSLg's display belongs to it
-id bot >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /usr/sbin/nologin bot
-[ "$(id -u bot)" = 1000 ] || { echo "the user bot is not uid 1000: WSLg's display would not open to it" >&2; exit 1; }
+# the plang bot is the system administrator: it runs as system. Web pages do not: chromium renders them as the user
+# web, with its own sandbox (it has none as system). uid 1000: WSLg's display belongs to it
+id web >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /usr/sbin/nologin web
+[ "$(id -u web)" = 1000 ] || { echo "the user web is not uid 1000: WSLg's display would not open to it" >&2; exit 1; }
+cat > /usr/local/bin/plangos-chromium <<'WRAP'
+#!/bin/sh
+export HOME=/home/web
+exec setpriv --reuid=web --regid=web --init-groups /usr/bin/chromium "$@"
+WRAP
+chmod 755 /usr/local/bin/plangos-chromium
 
 mkdir -p /opt/plang
 cp -r "$P/runtime" "$P/dotnet" /opt/plang/
 chmod 755 /opt/plang /opt/plang/runtime/plang
 
-# the daemon: system's folder, which bot cannot read
+# the daemon: system's folder
 mkdir -p /system/service
 cp -r "$P/service"/. /system/service/
 # C.UTF-8: Icelandic file names and typing (dead keys). The distro name: apps need to know they run under WSL
@@ -28,11 +35,12 @@ VAULT_ENV=
 cat > /system/service/screen.json <<EOF
 {
   "command": "/usr/bin/systemd-run",
-  "parameters": ["--quiet", "--pipe", "--wait", "--collect", "--unit=plangos-desktop", "--uid=bot",
-    "--property=WorkingDirectory=/", "--property=StandardError=journal", "--setenv=HOME=/home/bot",
+  "parameters": ["--quiet", "--pipe", "--wait", "--collect", "--unit=plangos-desktop",
+    "--property=WorkingDirectory=/", "--property=StandardError=journal", "--setenv=HOME=/root",
     "--setenv=DISPLAY=:0", "--setenv=WAYLAND_DISPLAY=wayland-0", "--setenv=XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir",
     "--setenv=DOTNET_ROOT=/opt/plang/dotnet", "--setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1",
     "--setenv=LANG=C.UTF-8", "--setenv=WSL_DISTRO_NAME=${WSL_DISTRO_NAME:-plangOS}", "--setenv=BOTAPP_PLANG=/opt/plang/runtime/plang",
+    "--setenv=BOTAPP_BROWSER=//usr/local/bin/plangos-chromium", "--setenv=PLANGOS_BROWSER=/usr/local/bin/plangos-chromium",
     $VAULT_ENV
     "/opt/plang/runtime/plang", "--llmservice=openai"],
   "folder": "//system/service",
@@ -41,14 +49,14 @@ cat > /system/service/screen.json <<EOF
 EOF
 chmod 700 /system /system/service
 
-# the bot's app at /: its own files are its own. The sticky bit keeps it from renaming or removing system's folders
+# the bot's app at /
 cp -r "$P/bot"/. /
-mkdir -p /app /.db /.build /home/bot/Downloads
+mkdir -p /app /.db /.build
 [ -d "$P/apps" ] && cp -r "$P/apps"/. /app/
-chown -R bot:bot /home/bot
-for f in $(ls -A "$P/bot") app .db .build; do chown -R bot:bot "/$f"; done
-chgrp bot /
-chmod 1775 /
+# the two chromium profiles are written by web
+mkdir -p /.db/desktop /app/browser/.profile /home/web/Downloads
+chmod 711 /.db
+chown -R web:web /.db/desktop /app/browser/.profile /home/web
 
 cat > /etc/systemd/system/plangos.service <<'EOF'
 [Unit]

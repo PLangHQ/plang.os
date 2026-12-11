@@ -1,57 +1,19 @@
 {
-  "Text": "call goal AskForSystem question=\"Run this as system?\", details=%command%",
+  "Text": "call goal OnlyTheDesktop",
   "ModuleType": "PLang.Modules.CallGoalModule",
   "GenericFunctionType": "PLang.Modules.BaseBuilder+GenericFunction",
   "Function": {
-    "Reasoning": "The user wants to call a goal named 'AskForSystem' with parameters 'question' and 'details'. This matches the RunGoal function which is used to call goals with parameters.",
+    "Reasoning": "The user wants to call a goal named 'OnlyTheDesktop' without any parameters. The appropriate function is RunGoal with the goal name set to 'OnlyTheDesktop' and no parameters.",
     "Name": "RunGoal",
     "Parameters": [
       {
         "Type": "PLang.Models.GoalToCallInfo",
         "Name": "goalInfo",
         "Value": {
-          "Path": ".build/Start/AskForSystem/00. Goal.pr",
-          "Name": "AskForSystem",
-          "Parameters": {
-            "question": "Run this as system?",
-            "details": "%command%"
-          }
+          "Path": ".build/Start/OnlyTheDesktop/00. Goal.pr",
+          "Name": "OnlyTheDesktop",
+          "Parameters": {}
         }
-      },
-      {
-        "Type": "System.Boolean",
-        "Name": "waitForExecution",
-        "Value": true
-      },
-      {
-        "Type": "System.Int32",
-        "Name": "delayWhenNotWaitingInMilliseconds",
-        "Value": 50
-      },
-      {
-        "Type": "System.UInt32",
-        "Name": "waitForXMillisecondsBeforeRunningGoal",
-        "Value": 0
-      },
-      {
-        "Type": "System.Boolean",
-        "Name": "keepMemoryStackOnAsync",
-        "Value": false
-      },
-      {
-        "Type": "System.Boolean",
-        "Name": "isolated",
-        "Value": false
-      },
-      {
-        "Type": "System.Boolean",
-        "Name": "disableSystemGoals",
-        "Value": false
-      },
-      {
-        "Type": "System.Boolean",
-        "Name": "onlyExplicitReturn",
-        "Value": false
       }
     ],
     "ReturnValues": null
@@ -61,39 +23,11 @@
       "goalInfo": {
         "Name": "goalInfo",
         "FullTypeName": "PLang.Models.GoalToCallInfo"
-      },
-      "waitForExecution": {
-        "Name": "waitForExecution",
-        "FullTypeName": "System.Boolean"
-      },
-      "delayWhenNotWaitingInMilliseconds": {
-        "Name": "delayWhenNotWaitingInMilliseconds",
-        "FullTypeName": "System.Int32"
-      },
-      "waitForXMillisecondsBeforeRunningGoal": {
-        "Name": "waitForXMillisecondsBeforeRunningGoal",
-        "FullTypeName": "System.UInt32"
-      },
-      "keepMemoryStackOnAsync": {
-        "Name": "keepMemoryStackOnAsync",
-        "FullTypeName": "System.Boolean"
-      },
-      "isolated": {
-        "Name": "isolated",
-        "FullTypeName": "System.Boolean"
-      },
-      "disableSystemGoals": {
-        "Name": "disableSystemGoals",
-        "FullTypeName": "System.Boolean"
-      },
-      "onlyExplicitReturn": {
-        "Name": "onlyExplicitReturn",
-        "FullTypeName": "System.Boolean"
       }
     },
     "ReturnValues": {}
   },
-  "BuilderVersion": "0.1.19.207",
+  "BuilderVersion": "0.1.19.223",
   "Hash": null,
   "SignedMessage": null,
   "LlmRequest": [
@@ -125,7 +59,7 @@
           "content": [
             {
               "type": "text",
-              "text": "## functions available starts ##\n{\"Description\":\"Call a Goal of this app, e.g. `call goal Process`, `call Visits`. NEVER when the goal name is followed by `in %variable%` (also `in %!app.name%`) or `in parent`, as in `call goal Ask in %!app.screen%, question: \\\"ok?\\\"` or `call goal Status in parent`: that goal is in another app and the step is the terminal module (CallGoalInProcess), whatever the goal and its parameters are named. Otherwise a step that starts with `call goal X` or `call X` belongs here whatever the goal X is named: `call goal ShowError message=\\\"...\\\"` runs the goal ShowError with the parameter message, it does not throw or show an error itself\",\"ExampleInformation\":\"Examples with methods first define an example plang code and then(=>) how it is mapped to parameters\",\"Methods\":[{\"Description\":\"Call/Runs a goal. If backward slash(\\\\) is used by user, change to forward slash(/)\",\"MethodName\":\"RunGoal\",\"Parameters\":[{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"goalInfo\",\"Description\":\"(see Type information in SupportingObjects)\",\"IsRequired\":true},{\"Type\":\"System.Boolean\",\"Name\":\"waitForExecution\",\"DefaultValue\":true,\"IsRequired\":false},{\"Type\":\"System.Int32\",\"Name\":\"delayWhenNotWaitingInMilliseconds\",\"DefaultValue\":50,\"IsRequired\":false},{\"Type\":\"System.UInt32\",\"Name\":\"waitForXMillisecondsBeforeRunningGoal\",\"DefaultValue\":0,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"keepMemoryStackOnAsync\",\"DefaultValue\":false,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"isolated\",\"DefaultValue\":false,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"disableSystemGoals\",\"DefaultValue\":false,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"onlyExplicitReturn\",\"DefaultValue\":false,\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"System.Object\"},\"ReturnRequired\":false,\"Examples\":[\"call goal Process %name% => GoalToCallInfo.Name=Process, GoalToCallInfo.Parameters={\\\"name\\\":\\\"%name%\\\"}\",\"call goal ShowError message=\\\"Code not found\\\" => GoalToCallInfo.Name=ShowError, GoalToCallInfo.Parameters={\\\"message\\\":\\\"Code not found\\\"}\"]}],\"SupportingObjects\":[{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"goalInfo\",\"Description\":\"Name of goal and parameters that is called, e.g. in condition, loops, run goal. Keep Name as user defines it with path\",\"TypeProperties\":[{\"Type\":\"System.String\",\"Name\":\"Name\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"Parameters\",\"Description\":\"The named values handed to the goal being called, and only those: they are what the step writes for that call, e.g. `call goal Chat id=%chatId%` passes id. Each entry's name is written to the LEFT of the = and its value to the RIGHT, so `call goal SignIn next=\\\"/admin/Overview\\\"` is {\\\"next\\\": \\\"/admin/Overview\\\"}: the wrapping quotes are dropped, and the value is never the name written back as %next%. Empty whenever the step names the goal and nothing else, e.g. `on tool call, call ToolUsed`. A variable the step uses for its own work is not passed on just by being in the step\",\"IsRequired\":true}],\"IsRequired\":false}]}\n## functions available ends ##\n## defined variables ##\ncommand (type:System.Object), \n## defined variables ##"
+              "text": "## functions available starts ##\n{\"Description\":\"Call a Goal of this app, e.g. `call goal Process`, `call Visits`. NEVER when the goal name is followed by `in %variable%` (also `in %!app.name%`) or `in parent`, as in `call goal Ask in %!app.screen%, question: \\\"ok?\\\"` or `call goal Status in parent`: that goal is in another app and the step is the terminal module (CallGoalInProcess), whatever the goal and its parameters are named. Otherwise a step that starts with `call goal X` or `call X` belongs here whatever the goal X is named: `call goal ShowError message=\\\"...\\\"` runs the goal ShowError with the parameter message, it does not throw or show an error itself\",\"ExampleInformation\":\"Examples with methods first define an example plang code and then(=>) how it is mapped to parameters\",\"Methods\":[{\"Description\":\"Call/Runs a goal. If backward slash(\\\\) is used by user, change to forward slash(/)\",\"MethodName\":\"RunGoal\",\"Parameters\":[{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"goalInfo\",\"Description\":\"(see Type information in SupportingObjects)\",\"IsRequired\":true},{\"Type\":\"System.Boolean\",\"Name\":\"waitForExecution\",\"DefaultValue\":true,\"IsRequired\":false},{\"Type\":\"System.Int32\",\"Name\":\"delayWhenNotWaitingInMilliseconds\",\"DefaultValue\":50,\"IsRequired\":false},{\"Type\":\"System.UInt32\",\"Name\":\"waitForXMillisecondsBeforeRunningGoal\",\"DefaultValue\":0,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"keepMemoryStackOnAsync\",\"DefaultValue\":false,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"isolated\",\"DefaultValue\":false,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"disableSystemGoals\",\"DefaultValue\":false,\"IsRequired\":false},{\"Type\":\"System.Boolean\",\"Name\":\"onlyExplicitReturn\",\"DefaultValue\":false,\"IsRequired\":false}],\"ReturnValue\":{\"Type\":\"System.Object\"},\"ReturnRequired\":false,\"Examples\":[\"call goal Process %name% => GoalToCallInfo.Name=Process, GoalToCallInfo.Parameters={\\\"name\\\":\\\"%name%\\\"}\",\"call goal ShowError message=\\\"Code not found\\\" => GoalToCallInfo.Name=ShowError, GoalToCallInfo.Parameters={\\\"message\\\":\\\"Code not found\\\"}\"]}],\"SupportingObjects\":[{\"Type\":\"PLang.Models.GoalToCallInfo\",\"Name\":\"goalInfo\",\"Description\":\"Name of goal and parameters that is called, e.g. in condition, loops, run goal. Keep Name as user defines it with path\",\"TypeProperties\":[{\"Type\":\"System.String\",\"Name\":\"Name\",\"IsRequired\":true},{\"Type\":\"System.Collections.Generic.Dictionary`2[System.String,System.Object]\",\"Name\":\"Parameters\",\"Description\":\"The named values handed to the goal being called, and only those: they are what the step writes for that call, e.g. `call goal Chat id=%chatId%` passes id. Each entry's name is written to the LEFT of the = and its value to the RIGHT, so `call goal SignIn next=\\\"/admin/Overview\\\"` is {\\\"next\\\": \\\"/admin/Overview\\\"}: the wrapping quotes are dropped, and the value is never the name written back as %next%. Empty whenever the step names the goal and nothing else, e.g. `on tool call, call ToolUsed`. A variable the step uses for its own work is not passed on just by being in the step\",\"IsRequired\":true}],\"IsRequired\":false}]}\n## functions available ends ##"
             }
           ]
         },
@@ -134,14 +68,14 @@
           "content": [
             {
               "type": "text",
-              "text": "call goal AskForSystem question=\"Run this as system?\", details=%command%"
+              "text": "call goal OnlyTheDesktop"
             }
           ]
         }
       ],
       "type": "PLang.Modules.CallGoalModule.Builder",
       "caching": true,
-      "RawResponse": "{\n  \"Reasoning\": \"The user wants to call a goal named 'AskForSystem' with parameters 'question' and 'details'. This matches the RunGoal function which is used to call goals with parameters.\",\n  \"Name\": \"RunGoal\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Models.GoalToCallInfo\",\n      \"Name\": \"goalInfo\",\n      \"Value\": {\n        \"Name\": \"AskForSystem\",\n        \"Parameters\": {\n          \"question\": \"Run this as system?\",\n          \"details\": \"%command%\"\n        }\n      }\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"waitForExecution\",\n      \"Value\": true\n    },\n    {\n      \"Type\": \"System.Int32\",\n      \"Name\": \"delayWhenNotWaitingInMilliseconds\",\n      \"Value\": 50\n    },\n    {\n      \"Type\": \"System.UInt32\",\n      \"Name\": \"waitForXMillisecondsBeforeRunningGoal\",\n      \"Value\": 0\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"keepMemoryStackOnAsync\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"isolated\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"disableSystemGoals\",\n      \"Value\": false\n    },\n    {\n      \"Type\": \"System.Boolean\",\n      \"Name\": \"onlyExplicitReturn\",\n      \"Value\": false\n    }\n  ],\n  \"ReturnValues\": null\n}",
+      "RawResponse": "{\n  \"Reasoning\": \"The user wants to call a goal named 'OnlyTheDesktop' without any parameters. The appropriate function is RunGoal with the goal name set to 'OnlyTheDesktop' and no parameters.\",\n  \"Name\": \"RunGoal\",\n  \"Parameters\": [\n    {\n      \"Type\": \"PLang.Models.GoalToCallInfo\",\n      \"Name\": \"goalInfo\",\n      \"Value\": {\n        \"Name\": \"OnlyTheDesktop\",\n        \"Parameters\": {}\n      }\n    }\n  ],\n  \"ReturnValues\": null\n}",
       "Tools": null
     }
   ]

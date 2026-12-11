@@ -4,7 +4,7 @@
   "GoalSteps": [
     {
       "Text": "give access to \"//\", read and write",
-      "Comment": "The person's yes in AskForSystem is what guards it",
+      "Comment": "The plang bot is the system administrator: nothing here asks it",
       "ModuleType": "PLang.Modules.FileModule",
       "Name": "give_access_to_read_and_write",
       "Description": "give access to \"//\", read and write",
@@ -28,14 +28,14 @@
       "LineNumber": 21,
       "EventBinding": null,
       "IsEvent": false,
-      "Hash": "d9ffc12dc1bf9e6c6d91975e91a451a078dce4747e3c7c1bf822b57f82ac4ca4",
+      "Hash": "ff65e3f48b05fc5ba2458b876ba4556c1778cf3c0d4de92a1fa38faf77957f6b",
       "BuilderVersion": null,
       "RelativeGoalPath": "/Start.goal",
       "UserIntent": null
     }
   ],
   "SubGoals": [],
-  "Description": "Grants a person the ability to read and write access to their own entries in the system.",
+  "Description": "Gives the system administrator access to read and write to the specified path.",
   "Visibility": 0,
   "GoalFileName": "Start.goal",
   "PrFileName": "00. Goal.pr",
@@ -45,14 +45,12 @@
   "RelativePrPath": ".build/Start/AllowOwnWrites/00. Goal.pr",
   "RelativePrFolderPath": ".build/Start/AllowOwnWrites",
   "RelativeAppStartupFolderPath": null,
-  "BuilderVersion": "0.1.19.207",
+  "BuilderVersion": "0.1.19.223",
   "GoalInfo": null,
   "Injections": [],
   "Signature": null,
-  "Hash": "bede2d6b3d0befb36a0b7a5dcac7e11acdade8a07597488b3dd0935ec1d89484",
-  "IncomingVariablesRequired": {
-    "//": "The identifier for the specific access being granted, which in this case is the person's own entries."
-  },
+  "Hash": "3324c94a06365662cb367122ddec19d10547f3296032c98a0e8e4973b4a188b6",
+  "IncomingVariablesRequired": null,
   "DataSourceName": null,
   "IsSetup": false,
   "IsEvent": false,
