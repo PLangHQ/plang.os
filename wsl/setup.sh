@@ -80,6 +80,8 @@ new=$(cd "$P/bot" && find . -type f | sort)
 if [ -e /Start.goal ]; then
     had=$(cat /system/bot.files 2>/dev/null || printf '%s\n' ./KeepHistory.goal ./TrimHistory.cs ./TrimHistory.dll ./StripImages.cs ./StripImages.dll ./prompt.md)
     mkdir -p /system/backup
+    # what the bot changed in itself, before this version replaces it
+    [ ! -d /system/shipped ] || sh /system/self-diff > "/system/backup/self-$(date +%Y%m%d-%H%M%S).diff"
     printf '%s\n' "$had" "$new" | sort -u | (cd / && while read -r f; do [ -f "$f" ] && echo "$f"; done; true) |
         tar -C / -czf "/system/backup/bot-$(date +%Y%m%d-%H%M%S).tar.gz" -T -
     comm -23 <(printf '%s\n' "$had" | sort) <(printf '%s\n' "$new") | (cd / && xargs -r -d '\n' rm -f)
@@ -87,6 +89,10 @@ if [ -e /Start.goal ]; then
 fi
 printf '%s\n' "$new" > /system/bot.files
 cp -r "$P/bot"/. /
+# a copy of what was installed: /system/self-diff compares the bot with it
+rm -rf /system/shipped
+cp -r "$P/bot" /system/shipped
+cp "$P/self-diff.sh" /system/self-diff
 mkdir -p /app /.db /.build
 [ -d "$P/apps" ] && cp -r "$P/apps"/. /app/
 # the desktop's chromium profile is written by web (the browser app makes and gives away its own folders)

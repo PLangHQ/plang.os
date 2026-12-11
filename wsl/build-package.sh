@@ -23,7 +23,7 @@ for a in "${@:4}"; do
     [ -d "$a/.build" ] && [ -f "$a/app.json" ] || { echo "$a is not a built app" >&2; exit 1; }
     mkdir -p "$W/out/apps" && cp -r "$a" "$W/out/apps/$(basename "$a")"
 done
-cp "$HERE/setup.sh" "$HERE/plangos.ico" "$W/out/"
+cp "$HERE/setup.sh" "$HERE/plangos.ico" "$HERE/self-diff.sh" "$W/out/"
 find "$W/out" \( -name .db -o -name .data \) -type d -prune -exec rm -rf {} +
 tar -C "$W/out" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - . | gzip -9n > "$OUT"
 echo "$OUT ($(du -h "$OUT" | cut -f1))"
