@@ -50,13 +50,15 @@ printf '[Desktop Entry]\nType=Application\nName=plangOS\nIcon=/usr/share/pixmaps
 # over an earlier install this is an update: stop, replace plang, keep every .db
 systemctl stop plangos plangos-desktop 2>/dev/null || true
 step "units stopped"
+# a setup that fails after this point must not leave plangOS down: the units start again (on whatever files are there)
+trap 'rc=$?; [ $rc -eq 0 ] || { echo "setup failed ($rc): starting plangos again" >&2; systemctl start plangos 2>/dev/null || true; }' EXIT
 # the data first, with nothing running: every .db folder (the bot's, the apps', the machine's settings), kept three times
 if [ -e /Start.goal ]; then
     mkdir -p /system/backup
     ts=$(date +%Y%m%d-%H%M%S)
     (find / -xdev -type d -name .db -not -path '/system/backup/*' -not -path '/proc/*' -not -path '/var/tmp/*' -prune -print 2>/dev/null) |
         tar -cf "/system/backup/db-$ts.tar" -T - 2>/dev/null || true
-    ls -1t /system/backup/db-*.tar 2>/dev/null | tail -n +4 | xargs -r rm -f
+    { ls -1t /system/backup/db-*.tar 2>/dev/null || true; } | tail -n +4 | xargs -r rm -f
     step "data backed up"
 fi
 # the runtime and .NET are replaced only when the package carries them (the small package does not: they are the same). The
@@ -115,7 +117,7 @@ if [ -e /Start.goal ]; then
     # not compressed: the bot's files are 38 MB and gzip of them was seconds of the update; three kept
     printf '%s\n' "$had" "$new" | sort -u | (cd / && while read -r f; do [ -f "$f" ] && echo "$f"; done; true) |
         tar -C / -cf "/system/backup/bot-$(date +%Y%m%d-%H%M%S).tar" -T -
-    ls -1t /system/backup/bot-*.tar /system/backup/bot-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f
+    { ls -1t /system/backup/bot-*.tar /system/backup/bot-*.tar.gz 2>/dev/null || true; } | tail -n +4 | xargs -r rm -f
     step "bot files backed up"
     comm -23 <(printf '%s\n' "$had" | sort) <(printf '%s\n' "$new") | (cd / && xargs -r -d '\n' rm -f)
     rm -rf /.build/KeepHistory
