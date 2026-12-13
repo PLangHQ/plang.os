@@ -6,6 +6,8 @@ set -euo pipefail
 T0=$(date +%s%N)
 step() { echo "setup +$(( ($(date +%s%N) - T0) / 1000000 )) ms: $1"; }
 P=${1:?the unpacked package}
+# when this update began: update-check only counts what was written after it (an old rejects file is not this update's)
+mkdir -p /var/lib/plangos && : > /var/lib/plangos/update-started
 VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address. Nothing of a vault is in the package
 [ -z "$VAULT" ] || [[ $VAULT =~ ^[0-9a-f]{64}$ ]] || { echo "not a vault address: $VAULT" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || { echo "run as system" >&2; exit 1; }
@@ -30,6 +32,10 @@ rm -f /usr/local/bin/plangos-chromium
 # theme gets "default": it inherits a clean, Windows-like one (DMZ-White; Breeze is installed as the other choice)
 mkdir -p /usr/share/icons/default
 printf '[Icon Theme]\nName=Default\nInherits=DMZ-White\n' > /usr/share/icons/default/index.theme
+# the theme and size must reach Chromium itself: the unit's environment does not (plang starts it as another user with its own
+# environment). Debian's /usr/bin/chromium sources every file in /etc/chromium.d/ first
+mkdir -p /etc/chromium.d
+printf '# plangOS: the mouse cursor\nexport XCURSOR_THEME=DMZ-White\nexport XCURSOR_SIZE=24\n' > /etc/chromium.d/plangos-cursor
 # `sleep` under a name of its own: the program the Windows side keeps running so the distro stays up (plangos.ps1's open step)
 ln -sf /usr/bin/sleep /usr/local/bin/plang-keepalive
 # the taskbar shows the icon of the .desktop file of the window's class. The only chromium window is the desktop, so

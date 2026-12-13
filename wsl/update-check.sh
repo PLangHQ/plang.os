@@ -29,9 +29,11 @@ n=$(journalctl -u plangos -u plangos-desktop --since "-2min" -p err --no-pager -
 
 # what the bot had changed in itself and the update could not put on the new files (self-carry): a loss the person asked for,
 # so a failure. Goal and code changes are never carried (the source takes them in): a warning that names the file
-rej=$(find /system/backup -name 'self-*.diff.rejects' -mmin -15 -size +0 2>/dev/null | head -n 3)
+since=/var/lib/plangos/update-started
+[ -f $since ] || since=/opt/plang/RUNTIME.sha
+rej=$(find /system/backup -name 'self-*.diff.rejects' -newer $since -size +0 2>/dev/null | head -n 3)
 if [ -z "$rej" ]; then ok "no change of the bot was lost"; else bad "changes of the bot did not fit the new version: $rej (the diff is next to it; builder merges it)"; fi
-skp=$(find /system/backup -name 'self-*.diff.skipped' -mmin -15 -size +0 2>/dev/null | head -n 3)
+skp=$(find /system/backup -name 'self-*.diff.skipped' -newer $since -size +0 2>/dev/null | head -n 3)
 [ -z "$skp" ] || echo "warn goal/code changes of the bot are not carried: $skp"
 
 # the bot itself, over the control socket, when that is on
