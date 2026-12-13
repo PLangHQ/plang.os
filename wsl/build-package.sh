@@ -25,5 +25,5 @@ for a in "${@:4}"; do
 done
 cp "$HERE/setup.sh" "$HERE/plangos.ico" "$HERE/self-diff.sh" "$HERE/self-carry.sh" "$W/out/"
 find "$W/out" \( -name .db -o -name .data \) -type d -prune -exec rm -rf {} +
-tar -C "$W/out" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - . | gzip -9n > "$OUT"
+tar -C "$W/out" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - . | gzip -${GZIP_LEVEL:-1}n > "$OUT"   # dev: fast (-1); GZIP_LEVEL=9 for a package that is kept
 echo "$OUT ($(du -h "$OUT" | cut -f1))"
