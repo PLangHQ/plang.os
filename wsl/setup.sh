@@ -41,6 +41,8 @@ cat > /etc/fonts/conf.d/10-plangos-fonts.conf <<'EOF'
   <alias binding="same"><family>sans-serif</family><prefer><family>Selawik</family></prefer></alias>
   <alias binding="same"><family>system-ui</family><prefer><family>Selawik</family></prefer></alias>
   <alias binding="same"><family>Segoe UI</family><prefer><family>Selawik</family></prefer></alias>
+  <alias binding="same"><family>DejaVu Sans</family><prefer><family>Selawik</family></prefer></alias>
+  <alias binding="same"><family>DejaVu Sans Mono</family><prefer><family>Cascadia Mono</family></prefer></alias>
   <alias binding="same"><family>monospace</family><prefer><family>Cascadia Mono</family></prefer></alias>
   <alias binding="same"><family>Consolas</family><prefer><family>Cascadia Mono</family></prefer></alias>
   <alias binding="same"><family>Calibri</family><prefer><family>Carlito</family></prefer></alias>
