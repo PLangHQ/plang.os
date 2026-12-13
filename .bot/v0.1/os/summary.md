@@ -1,39 +1,36 @@
-# os summary — v0.1, session of 2026-12-11 (version v5, continued)
+# os summary — v0.1, plangOS on Ingi's PC (v5, continued 2026-12-11 → 12-13)
 
 ## What this is
-plangOS on Ingi's Windows PC through WSL (`wsl/plangos.ps1`, `wsl/setup.sh`, `wsl/build-package.sh`). The package is a tar
-with the plang runtime, the bot app (builder's source, /shared/builder-v1/plang-bot/app) and the apps; Ingi has one install only
-(`plang-desktop`, decided 12-11: no test distros). Host (a separate bot) updates it with `plangos.ps1 -Update`.
+plangOS on Ingi's Windows PC through WSL (`wsl/plangos.ps1`, `wsl/setup.sh`, `wsl/build-package.sh`). One install only (distro
+`plang-desktop`). The package is built from the runtime (coder), the bot app (builder's /shared/builder-v1/plang-bot/app) and the apps.
+Host (a separate bot) installs every new version with `plangos.ps1 -Update`; I package and test.
 
-## State at the end of this session
-Live on plang-desktop: package `8ee89967…` (runtime 0.1.19.250). Previous packages for rollback: `/shared/os/wsl/previous/`.
-- The desktop is a Windows window (puffin icon in the taskbar); the browser Vafri is a view INSIDE it (plang web view, Chromium as
-  user `web`, `/.screen` made by setup.sh). Closing the window ends plangOS; the Start-menu shortcut (open.ps1: `systemctl start plangos`) starts it.
-- Apps open in the bot's process (`run app`): window at the click, content 0.06–0.4 s (Writer measured by the bot's own `/.timing/open.log`).
-  An app reaching a folder outside itself needs it in its app.json `"access"` list; setup.sh adds it from folder.txt once.
-- Bot runs `gpt-6.1-terra`, reasoning low (screen.json). Felt (puffin-style) icons, fog-over-water background, plang skill in docs/plang.
-- Updates keep every database; the bot's own changes to pages/texts/json are carried onto the new files (`wsl/self-diff.sh`, `self-carry.sh`);
-  changes to .goal/.cs are NOT carried, so before every update: `sh /system/self-diff` must be empty or already in the source.
-- Old browser profiles are moved to `/system/backup/browser-profiles` (never deleted). Ingi decided: do NOT move the login cookies; do NOT change the Gjaldeyrir icon.
+## State at the end of 2026-12-13
+Live on plang-desktop: package `28e72e55` (runtime .265). Older ones in /shared/os/wsl/previous/ for rollback.
+- Desktop = a Windows window; Vafri (browser) inside it as a web view (Chromium only renders, `--disable-gpu`); windows, tabs and
+  positions are plang state in data.sqlite (windows table, tabs table); frame = one plang template (ui/window.html), flat felt look.
+- Apps open in 20–140 ms (last page shown at the click); Writer reaches its folder through the app.json "access" list.
+- The bot has a control socket (`//run/plangos/bot.sock`, signed calls, only host's identity, `/screen.json` {"control": true, "host"}):
+  Ingi switched it on himself. It gives host RunGoal/RunActions, window actions, picture of an app (whole page, no dock, ids drawn),
+  click/type by id, SendAsPerson. Howto: /shared/builder-v1/plang-bot/CONTROL-HOWTO.md.
+- Docs for the bot are in docs/bot/ (index, modules, patterns, examples); keys only from stored machine settings (no env route).
+- FAST UPDATE: two packages (full + patch without plang/.NET, chosen by RUNTIME.sha), data backup of every .db with the bot stopped,
+  distro restart only when wsl.conf changes, one named keep-alive (`plang-keepalive`), `/system/update-check`, `/system/update-rollback`.
+  Measured on his PC: 14.7 s (-Update 8.3 + check 6.4). Further ideas are in /shared/os/todo.md (backlog).
 
 ## Open
-- Sound in videos on WSLg is untested (nobody could listen): Ingi to try. Mail with a real account, Wi-Fi/admin windows untested.
-- Decided by Ingi: the bot MAY read the mail app (no private-apps guard); it runs from / and reads everything under it.
-- Runtime regression .236–.242 (child process of an app hanging) never reproduced by coder; irrelevant while Vafri has no child.
+- Vísindavikan (weekly science picture app, Ingi asked the plang BOT to build it, not builder): not built after 8 runs; builder improves
+  the bot's guidance (continue without asking, picture_app instead of installing a browser, readable errors with location).
+- Sound in videos on WSLg: untested (Ingi to listen). CJK font (fonts-noto-cjk, hundreds of MB) not decided.
+- Backlog: faster runtime start (coder), run app into a running app, bot-docs generated from code, capability patterns.
+- Decided by Ingi: no login-cookie move, Gjaldeyrir icon unchanged, bot may read the mail app (no private-apps guard).
 
-## Lessons (also in memory)
-- Never update over a non-empty self-diff (lost the hamburger and tool details once); never delete a person's data in setup.sh (almost lost browser logins).
-- Test every app with its real folder/settings, and measure when CONTENT arrives, not the placeholder (apps were broken 2.5 h).
-- `UMask=0077` of the service made `/.screen` unreachable for `web`: setup.sh pre-creates it.
+## Lessons
+- Never update over a non-empty self-diff; never delete a person's data in setup.sh; measure when CONTENT arrives, not the placeholder.
+- A native stderr redirect under ErrorActionPreference Stop ends Windows PowerShell 5.1 scripts; a person-made file (screen.json) must not
+  be patched onto itself by self-carry; pgrep -f finds the shell's own text, use a process name (pgrep -x).
 
-## Code example (setup.sh: the folder an app reaches outside itself goes into its app.json)
-```sh
-for a in /app/*/; do
-    [ -f "$a/app.json" ] && [ -f "$a/folder.txt" ] && [ -f "$a/Start.goal" ] || continue
-    grep -q 'give access to' "$a/Start.goal" || continue
-    grep -q '"access"' "$a/app.json" && continue
-    dir=$(head -n 1 "$a/folder.txt" | tr -d '\r')
-    case $dir in ''|*\"*|*\\*|*..*|*'&'*|*'#'*) continue ;; esac
-    sed -i "s#}[[:space:]]*\$#,\"access\":[\"$dir\"]}#" "$a/app.json"
-done
+## Code example (open.ps1: one keep-alive)
+```powershell
+$inside = "systemctl start plangos || { sleep 3; systemctl start plangos; }; pgrep -x plang-keepalive >/dev/null && exit 0; exec /usr/local/bin/plang-keepalive infinity"
 ```
