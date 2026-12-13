@@ -27,6 +27,13 @@ done
 n=$(journalctl -u plangos -u plangos-desktop --since "-2min" -p err --no-pager -q 2>/dev/null | grep -v 'not loaded' | grep -c .)
 [ "${n:-0}" -eq 0 ] && ok "no errors in the journal" || bad "$n error lines in the journal (journalctl -u plangos -u plangos-desktop -p err --since -2min)"
 
+# what the bot had changed in itself and the update could not put on the new files (self-carry): a loss the person asked for,
+# so a failure. Goal and code changes are never carried (the source takes them in): a warning that names the file
+rej=$(find /system/backup -name 'self-*.diff.rejects' -mmin -15 -size +0 2>/dev/null | head -n 3)
+if [ -z "$rej" ]; then ok "no change of the bot was lost"; else bad "changes of the bot did not fit the new version: $rej (the diff is next to it; builder merges it)"; fi
+skp=$(find /system/backup -name 'self-*.diff.skipped' -mmin -15 -size +0 2>/dev/null | head -n 3)
+[ -z "$skp" ] || echo "warn goal/code changes of the bot are not carried: $skp"
+
 # the bot itself, over the control socket, when that is on
 if grep -q '"control": *true' /screen.json 2>/dev/null; then
     # the named pipe is a FIFO (ls: prw-------), not a socket file: -p. It appears a few seconds after the desktop unit
