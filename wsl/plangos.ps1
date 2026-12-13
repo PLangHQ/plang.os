@@ -137,7 +137,14 @@ if ($Update) {
     }
     Copy-Item -LiteralPath $send -Destination "\\wsl.localhost\$Name\var\tmp\plangos-wsl.tar.gz" -Force
     Invoke-Wsl -d $Name -u root -- bash -c "rm -rf /var/tmp/plangos && mkdir -p /var/tmp/plangos && tar -xzf /var/tmp/plangos-wsl.tar.gz -C /var/tmp/plangos && bash /var/tmp/plangos/setup.sh /var/tmp/plangos $vault && rm -rf /var/tmp/plangos /var/tmp/plangos-wsl.tar.gz"
-    Invoke-Wsl --terminate $Name
+    # the distro is restarted only when wsl.conf changed (setup.sh leaves a marker): otherwise it keeps running, and plangOS
+    # (its service, stopped by setup.sh) is started below. A restart of the distro is seconds the person waits for
+    $before = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $restart = ((wsl.exe -d $Name -u root -- sh -c 'if [ -e /var/lib/plangos/restart-wsl ]; then rm -f /var/lib/plangos/restart-wsl; echo yes; fi' | Out-String) -replace "`0", '').Trim()
+    $ErrorActionPreference = $before
+    $global:LASTEXITCODE = 0
+    if ($restart -eq 'yes') { Invoke-Wsl --terminate $Name }
     Remove-Item -LiteralPath $ico -ErrorAction SilentlyContinue
 }
 

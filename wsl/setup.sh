@@ -166,7 +166,10 @@ WantedBy=multi-user.target
 EOF
 systemctl enable plangos.service >/dev/null 2>&1 || ln -sf /etc/systemd/system/plangos.service /etc/systemd/system/multi-user.target.wants/plangos.service
 
-cat > /etc/wsl.conf <<'EOF'
+systemctl daemon-reload
+# wsl.conf counts from the next start of the distro: only a change in it needs that restart (plangos.ps1 reads the marker);
+# an update that does not change it leaves the distro running and only the service starts again
+cat > /tmp/wsl.conf.new <<'EOF'
 [boot]
 systemd=true
 [automount]
@@ -175,5 +178,10 @@ enabled=false
 enabled=false
 appendWindowsPath=false
 EOF
+if ! cmp -s /tmp/wsl.conf.new /etc/wsl.conf; then
+    cp /tmp/wsl.conf.new /etc/wsl.conf
+    mkdir -p /var/lib/plangos && touch /var/lib/plangos/restart-wsl
+fi
+rm -f /tmp/wsl.conf.new
 rm -rf "$P"
 echo "plangOS is set up."
