@@ -153,7 +153,7 @@ if (-not (Test-Path -LiteralPath $ico) -and (Test-Path -LiteralPath $Package)) {
 
 # the distro runs as long as one program in it does: this one, hidden, until `wsl --terminate`. It also starts plangOS
 # (the service), which ended when the person closed its window: starting a service that runs does nothing
-$inside = "systemctl start plangos || { sleep 3; systemctl start plangos; }; exec /usr/bin/sleep infinity"
+$inside = "systemctl start plangos || { sleep 3; systemctl start plangos; }; pgrep -f sleep.infinity >/dev/null && exit 0; exec /usr/bin/sleep infinity"   # one keep-alive: an update that does not restart the distro finds the old one
 Set-Content -LiteralPath $open -Value "Start-Process -WindowStyle Hidden -FilePath wsl.exe -ArgumentList '-d', '$Name', '-u', 'root', '--exec', '/bin/sh', '-c', '`"$inside`"'"
 
 # icons on the desktop and in the Start menu. Someone else's plangOS.lnk stays as it is
