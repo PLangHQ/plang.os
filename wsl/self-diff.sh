@@ -6,7 +6,8 @@ S=${1:-/system/shipped}
 cd "${2:-/}" || exit 1
 {
     (cd "$S" && find . -type f -not -path '*/.*')
-    find . -maxdepth 1 -type f \( -name '*.goal' -o -name '*.llm' -o -name '*.cs' -o -name '*.json' -o -name '*.md' \)
+    # screen.json is the person's own setting (control on/off and the host's identity), not the bot's program
+    find . -maxdepth 1 -type f \( -name '*.goal' -o -name '*.llm' -o -name '*.cs' -o -name '*.json' -o -name '*.md' \) ! -name screen.json
     find ./tools ./ui ./patterns ./templates ./docs -type f -not -path '*/.*' 2>/dev/null
 } | sort -u | while IFS= read -r f; do
     diff -uN --label "installed/${f#./}" --label "now/${f#./}" "$S/${f#./}" "$f"

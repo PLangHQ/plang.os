@@ -7,8 +7,17 @@
 D=${1:?the self-diff}
 R=${2:-/}
 [ -s "$D" ] || exit 0
-awk '/^--- installed\//{ keep = ($2 ~ /\.(html|llm|json|svg|md|txt|css|js)$/) } keep { print }' "$D" > "$D.carry"
-awk '/^--- installed\//{ if ($2 !~ /\.(html|llm|json|svg|md|txt|css|js)$/) print $2 }' "$D" > "$D.skipped"
+# a file the bot or the person made (it was not installed: its diff starts "@@ -0,0 ") stays where it is: it is not in the new
+# version, so there is nothing to put it on (patching it onto itself wrote its text twice)
+awk 'function flush() { if (block != "" && keep && !fresh) printf "%s", block; block = ""; fresh = 0 }
+     /^--- installed\//{ flush(); keep = ($2 ~ /\.(html|llm|json|svg|md|txt|css|js)$/) }
+     { block = block $0 "\n" }
+     /^@@ -0,0 /{ fresh = 1 }
+     END { flush() }' "$D" > "$D.carry"
+awk 'function flush() { if (name != "" && !fresh && name !~ /\.(html|llm|json|svg|md|txt|css|js)$/) print name; name = ""; fresh = 0 }
+     /^--- installed\//{ flush(); name = $2 }
+     /^@@ -0,0 /{ fresh = 1 }
+     END { flush() }' "$D" > "$D.skipped"
 [ -s "$D.skipped" ] || rm -f "$D.skipped"
 if [ -s "$D.carry" ]; then
     (cd "$R" && patch -p1 -N -s --no-backup-if-mismatch -r "$D.rejects" < "$D.carry" > "$D.log" 2>&1)

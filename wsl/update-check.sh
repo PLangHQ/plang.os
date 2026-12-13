@@ -27,8 +27,11 @@ n=$(journalctl -u plangos -u plangos-desktop --since "-2min" -p err --no-pager -
 
 # the bot itself, over the control socket, when that is on
 if grep -q '"control": *true' /screen.json 2>/dev/null; then
-    [ -S /run/plangos/bot.sock ] && ok "control socket" || bad "control is on but /run/plangos/bot.sock is missing"
-    if [ -d /root/control-client ] && [ -S /run/plangos/bot.sock ]; then
+    # the named pipe is a FIFO (ls: prw-------), not a socket file: -p. It appears a few seconds after the desktop unit
+    i=0
+    while [ $i -lt 30 ] && [ ! -p /run/plangos/bot.sock ] && [ ! -S /run/plangos/bot.sock ]; do i=$((i + 1)); sleep 1; done
+    if [ -p /run/plangos/bot.sock ] || [ -S /run/plangos/bot.sock ]; then ok "control pipe"; else bad "control is on but /run/plangos/bot.sock is missing"; fi
+    if [ -d /root/control-client ] && { [ -p /run/plangos/bot.sock ] || [ -S /run/plangos/bot.sock ]; }; then
         cd /root/control-client || exit 1
         P=/opt/plang/runtime/plang
         r=$(timeout 30 "$P" Check </dev/null 2>&1 | tail -n 1)
