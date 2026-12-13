@@ -12,7 +12,7 @@ VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address
 
 export DEBIAN_FRONTEND=noninteractive
 # the packages are fetched only when the list is not the one installed last time (an update with the same list takes no network)
-DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji"
+DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme"
 if [ "$(cat /var/lib/plangos/debs 2>/dev/null)" != "$DEBS" ]; then
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends $DEBS >/dev/null
@@ -26,6 +26,10 @@ id web >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /usr/sbin/nol
 # the runtime starts chromium as web by itself (web view: the desktop page and the sites in its views); an earlier
 # install had a wrapper that did it
 rm -f /usr/local/bin/plangos-chromium
+# the mouse cursor: WSLg sends the cursor as a bitmap from the X cursor theme in this distro, and any client that does not name a
+# theme gets "default": it inherits a clean, Windows-like one (DMZ-White; Breeze is installed as the other choice)
+mkdir -p /usr/share/icons/default
+printf '[Icon Theme]\nName=Default\nInherits=DMZ-White\n' > /usr/share/icons/default/index.theme
 # `sleep` under a name of its own: the program the Windows side keeps running so the distro stays up (plangos.ps1's open step)
 ln -sf /usr/bin/sleep /usr/local/bin/plang-keepalive
 # the taskbar shows the icon of the .desktop file of the window's class. The only chromium window is the desktop, so
@@ -77,7 +81,8 @@ cat > /system/service/screen.json <<EOF
     "--property=WorkingDirectory=/", "--property=UMask=0077","--property=StandardError=journal", "--setenv=HOME=/root",
     "--setenv=DISPLAY=:0", "--setenv=WAYLAND_DISPLAY=wayland-0", "--setenv=XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir",
     "--setenv=DOTNET_ROOT=/opt/plang/dotnet", "--setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1",
-    "--setenv=LANG=C.UTF-8", "--setenv=WSL_DISTRO_NAME=${WSL_DISTRO_NAME:-plangOS}", "--setenv=BOTAPP_PLANG=/opt/plang/runtime/plang",
+    "--setenv=XCURSOR_THEME=DMZ-White", "--setenv=XCURSOR_SIZE=32",
+    "--setenv=LANG=C.UTF-8","--setenv=WSL_DISTRO_NAME=${WSL_DISTRO_NAME:-plangOS}", "--setenv=BOTAPP_PLANG=/opt/plang/runtime/plang",
     "--setenv=BOTAPP_MODEL=gpt-6.1-terra", "--setenv=BOTAPP_REASONING=low",
     "--setenv=BOTAPP_WINDOW=1",
     $VAULT_ENV
