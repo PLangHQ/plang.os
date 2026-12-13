@@ -26,6 +26,8 @@ done
 cp "$HERE/setup.sh" "$HERE/plangos.ico" "$HERE/self-diff.sh" "$HERE/self-carry.sh" "$W/out/"
 find "$W/out" \( -name .db -o -name .data \) -type d -prune -exec rm -rf {} +
 cp "$HERE/update-check.sh" "$HERE/update-rollback.sh" "$W/out/"
+# Selawik (SIL OFL, Microsoft's Segoe UI look-alike): the interface font, with its license
+cp -r "$HERE/fonts" "$W/out/fonts"
 # the runtime and .NET are 377 MB of 425 and change seldom: a hash of them goes in the package, and a second, small package
 # (the same without them) is made for an update where the hash is the one already on the machine
 RT=$(cd "$W/out" && find runtime dotnet -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)

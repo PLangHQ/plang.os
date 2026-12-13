@@ -14,7 +14,7 @@ VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address
 
 export DEBIAN_FRONTEND=noninteractive
 # the packages are fetched only when the list is not the one installed last time (an update with the same list takes no network)
-DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme"
+DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme fonts-cascadia-code fonts-crosextra-carlito fonts-crosextra-caladea"
 if [ "$(cat /var/lib/plangos/debs 2>/dev/null)" != "$DEBS" ]; then
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends $DEBS >/dev/null
@@ -28,6 +28,26 @@ id web >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /usr/sbin/nol
 # the runtime starts chromium as web by itself (web view: the desktop page and the sites in its views); an earlier
 # install had a wrapper that did it
 rm -f /usr/local/bin/plangos-chromium
+# the fonts: the person comes from Windows. Windows' own fonts are not read (the drive is not mounted, on purpose: the bot must not
+# see the person's files); Selawik (open, Segoe UI's look) is the interface font, Cascadia Mono the monospace, Carlito/Caladea stand
+# for Calibri/Cambria and Liberation for Arial/Times/Courier on web pages
+mkdir -p /usr/local/share/fonts/plangos
+cp "$P"/fonts/*.ttf "$P"/fonts/Selawik-LICENSE.txt /usr/local/share/fonts/plangos/
+mkdir -p /etc/fonts/conf.d
+cat > /etc/fonts/conf.d/10-plangos-fonts.conf <<'EOF'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <alias binding="same"><family>sans-serif</family><prefer><family>Selawik</family></prefer></alias>
+  <alias binding="same"><family>system-ui</family><prefer><family>Selawik</family></prefer></alias>
+  <alias binding="same"><family>Segoe UI</family><prefer><family>Selawik</family></prefer></alias>
+  <alias binding="same"><family>monospace</family><prefer><family>Cascadia Mono</family></prefer></alias>
+  <alias binding="same"><family>Consolas</family><prefer><family>Cascadia Mono</family></prefer></alias>
+  <alias binding="same"><family>Calibri</family><prefer><family>Carlito</family></prefer></alias>
+  <alias binding="same"><family>Cambria</family><prefer><family>Caladea</family></prefer></alias>
+</fontconfig>
+EOF
+fc-cache -f >/dev/null 2>&1 || true
 # the mouse cursor: WSLg sends the cursor as a bitmap from the X cursor theme in this distro, and any client that does not name a
 # theme gets "default": it inherits a clean, Windows-like one (DMZ-White; Breeze is installed as the other choice)
 mkdir -p /usr/share/icons/default
