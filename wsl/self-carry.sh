@@ -23,6 +23,25 @@ if [ -s "$D.carry" ]; then
     (cd "$R" && patch -p1 -N -s --no-backup-if-mismatch -r "$D.rejects" < "$D.carry" > "$D.log" 2>&1)
 fi
 rm -f "$D.carry"
+# a hunk that does not fit because the new version already has its lines (the source took the change in) is not a loss: a
+# rejected hunk counts only when one of its added lines is missing from the new file
+if [ -s "$D.rejects" ]; then
+    missing=$(awk -v root="$R" '
+        function check(   line, found) {
+            if (file == "" || nadd == 0) return
+            for (i = 1; i <= nadd; i++) {
+                found = 0
+                while ((getline line < (root "/" file)) > 0) if (line == add[i]) { found = 1; break }
+                close(root "/" file)
+                if (!found) { miss++; break }
+            }
+        }
+        /^\+\+\+ /   { check(); nadd = 0; file = $2; next }
+        /^@@/        { check(); nadd = 0; next }
+        /^\+/        { add[++nadd] = substr($0, 2); next }
+        END          { check(); print miss + 0 }' "$D.rejects")
+    [ "$missing" != 0 ] || rm -f "$D.rejects"
+fi
 [ ! -s "$D.rejects" ] || echo "self-carry: some changes of the bot did not fit the new version: $D.rejects" >&2
 [ ! -s "$D.skipped" ] || echo "self-carry: changes to goals/code are not carried, the source must take them in: $D.skipped" >&2
 exit 0
