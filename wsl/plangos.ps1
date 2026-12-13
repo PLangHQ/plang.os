@@ -125,8 +125,14 @@ if ($Update) {
     $send = (Resolve-Path -LiteralPath $Package).Path
     $patch = $Package -replace '\.tar\.gz$', '.patch.tar.gz'
     if (Test-Path -LiteralPath $patch) {
-        $want = (tar.exe -xzOf $patch ./RUNTIME.sha 2>$null | Out-String).Trim()
-        $have = ((wsl.exe -d $Name -u root -- cat /opt/plang/RUNTIME.sha 2>$null | Out-String) -replace "`0", '').Trim()
+        # no 2>$null on a native command: Windows PowerShell 5.1 ends the script on its stderr when ErrorActionPreference is Stop.
+        # The file may not be there (a machine from before this): sh says nothing and the answer is empty
+        $before = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $want = ((tar.exe -xzOf $patch ./RUNTIME.sha | Out-String)).Trim()
+        $have = ((wsl.exe -d $Name -u root -- sh -c 'cat /opt/plang/RUNTIME.sha 2>/dev/null || true' | Out-String) -replace "`0", '').Trim()
+        $ErrorActionPreference = $before
+        $global:LASTEXITCODE = 0
         if ($want -and ($want -eq $have)) { $send = (Resolve-Path -LiteralPath $patch).Path; Write-Host "Same plang and .NET as on the machine ($want): only the bot and the apps are copied." }
     }
     Copy-Item -LiteralPath $send -Destination "\\wsl.localhost\$Name\var\tmp\plangos-wsl.tar.gz" -Force
