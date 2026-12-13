@@ -21,7 +21,7 @@ Live on plang-desktop: package `28e72e55` (runtime .265). Older ones in /shared/
 ## Open
 - Vísindavikan (weekly science picture app, Ingi asked the plang BOT to build it, not builder): not built after 8 runs; builder improves
   the bot's guidance (continue without asking, picture_app instead of installing a browser, readable errors with location).
-- Sound in videos on WSLg: untested (Ingi to listen). CJK font (fonts-noto-cjk, hundreds of MB) not decided.
+- Sound in videos on WSLg: works (Ingi, 12-13). CJK font (fonts-noto-cjk, hundreds of MB): Ingi said later.
 - Backlog: faster runtime start (coder), run app into a running app, bot-docs generated from code, capability patterns.
 - Decided by Ingi: no login-cookie move, Gjaldeyrir icon unchanged, bot may read the mail app (no private-apps guard).
 
