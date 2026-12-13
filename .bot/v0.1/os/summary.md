@@ -6,7 +6,14 @@ plangOS on Ingi's Windows PC through WSL (`wsl/plangos.ps1`, `wsl/setup.sh`, `ws
 Host (a separate bot) installs every new version with `plangos.ps1 -Update`; I package and test.
 
 ## State at the end of 2026-12-13
-Live on plang-desktop: package `28e72e55` (runtime .265). Older ones in /shared/os/wsl/previous/ for rollback.
+Live on plang-desktop: package `bd164257` (runtime .265; earlier: 28e72e55, e2b9f313, b3e4c2e7, 69b98ff8 = broken, do not use). Older ones in
+/shared/os/wsl/previous/; on this machine roll back with `sh /system/update-rollback` (backup-based), not with an old full package.
+- 12-13 evening: builder's phase 1 (no more whole-iframe replacement, smooth) + FPS meter live; cursor DMZ-White size 24 (env reaches
+  Chromium through /etc/chromium.d/plangos-cursor, right size confirmed); setup.sh survives an empty backup glob under pipefail and
+  has an EXIT trap that starts plangos again if setup fails; update-check fails on rejects newer than /var/lib/plangos/update-started.
+- Measured (60 Hz): desktop page 59.9 fps; web view 52.6 fps, worst 217 ms, 21–25 renderers, idle renderer 28–37% of a core: builder maps
+  them with DevTools. Windows cannot be resized until builder's phase 2 (grip handler + edges; the live bot's own changes go in with it).
+- Cost counter: builder builds it on coder's .267 event `after each llm call` (not --usage); each app its own costs table; package needs .267+.
 - Desktop = a Windows window; Vafri (browser) inside it as a web view (Chromium only renders, `--disable-gpu`); windows, tabs and
   positions are plang state in data.sqlite (windows table, tabs table); frame = one plang template (ui/window.html), flat felt look.
 - Apps open in 20–140 ms (last page shown at the click); Writer reaches its folder through the app.json "access" list.
