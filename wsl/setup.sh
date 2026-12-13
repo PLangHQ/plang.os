@@ -26,6 +26,8 @@ id web >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /usr/sbin/nol
 # the runtime starts chromium as web by itself (web view: the desktop page and the sites in its views); an earlier
 # install had a wrapper that did it
 rm -f /usr/local/bin/plangos-chromium
+# `sleep` under a name of its own: the program the Windows side keeps running so the distro stays up (plangos.ps1's open step)
+ln -sf /usr/bin/sleep /usr/local/bin/plang-keepalive
 # the taskbar shows the icon of the .desktop file of the window's class. The only chromium window is the desktop, so
 # chromium's own entry gets the plang icon, and neither is in the Start menu: plangos.ps1 makes the shortcuts
 mkdir -p /usr/share/pixmaps /usr/share/applications
