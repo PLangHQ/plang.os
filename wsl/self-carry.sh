@@ -26,21 +26,29 @@ rm -f "$D.carry"
 # a hunk that does not fit because the new version already has its lines (the source took the change in) is not a loss: a
 # rejected hunk counts only when one of its added lines is missing from the new file
 if [ -s "$D.rejects" ]; then
-    missing=$(awk -v root="$R" '
-        function check(   line, found) {
-            if (file == "" || nadd == 0) return
+    # what is left in the rejects file is only the hunks that are really missing, each under its file header
+    awk -v root="$R" '
+        function check(   line, found, i) {
+            if (file == "" || hunk == "") return
             for (i = 1; i <= nadd; i++) {
                 found = 0
                 while ((getline line < (root "/" file)) > 0) if (line == add[i]) { found = 1; break }
                 close(root "/" file)
-                if (!found) { miss++; break }
+                if (!found) {
+                    if (shown != file) { printf "--- %s\n+++ %s\n", file, file; shown = file }
+                    printf "%s", hunk
+                    return
+                }
             }
         }
-        /^\+\+\+ /   { check(); nadd = 0; file = $2; next }
-        /^@@/        { check(); nadd = 0; next }
-        /^\+/        { add[++nadd] = substr($0, 2); next }
-        END          { check(); print miss + 0 }' "$D.rejects")
-    [ "$missing" != 0 ] || rm -f "$D.rejects"
+        /^--- /      { check(); hunk = ""; nadd = 0; next }
+        /^\+\+\+ /   { file = $2; next }
+        /^@@/        { check(); hunk = $0 "\n"; nadd = 0; next }
+        { hunk = hunk $0 "\n" }
+        /^\+/        { add[++nadd] = substr($0, 2) }
+        END          { check() }' "$D.rejects" > "$D.rejects.left"
+    mv "$D.rejects.left" "$D.rejects"
+    [ -s "$D.rejects" ] || rm -f "$D.rejects"
 fi
 [ ! -s "$D.rejects" ] || echo "self-carry: some changes of the bot did not fit the new version: $D.rejects" >&2
 [ ! -s "$D.skipped" ] || echo "self-carry: changes to goals/code are not carried, the source must take them in: $D.skipped" >&2
