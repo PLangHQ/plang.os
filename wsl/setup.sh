@@ -2,6 +2,9 @@
 # setup.sh <unpacked package> [vault endpoint] - run once, as system, inside the fresh Debian distro. Lays plangOS out as on a real
 # machine: the bot app at /, running as system (it may do everything), the daemon in /system/service.
 set -euo pipefail
+# the time of each part, in ms since the start: an update that is slow shows where
+T0=$(date +%s%N)
+step() { echo "setup +$(( ($(date +%s%N) - T0) / 1000000 )) ms: $1"; }
 P=${1:?the unpacked package}
 VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address. Nothing of a vault is in the package
 [ -z "$VAULT" ] || [[ $VAULT =~ ^[0-9a-f]{64}$ ]] || { echo "not a vault address: $VAULT" >&2; exit 1; }
@@ -34,6 +37,7 @@ printf '[Desktop Entry]\nType=Application\nName=plangOS\nIcon=/usr/share/pixmaps
 
 # over an earlier install this is an update: stop, replace plang, keep every .db
 systemctl stop plangos plangos-desktop 2>/dev/null || true
+step "units stopped"
 # the data first, with nothing running: every .db folder (the bot's, the apps', the machine's settings), kept three times
 if [ -e /Start.goal ]; then
     mkdir -p /system/backup
@@ -41,6 +45,7 @@ if [ -e /Start.goal ]; then
     (find / -xdev -type d -name .db -not -path '/system/backup/*' -not -path '/proc/*' -not -path '/var/tmp/*' -prune -print 2>/dev/null) |
         tar -cf "/system/backup/db-$ts.tar" -T - 2>/dev/null || true
     ls -1t /system/backup/db-*.tar 2>/dev/null | tail -n +4 | xargs -r rm -f
+    step "data backed up"
 fi
 # the runtime and .NET are replaced only when the package carries them (the small package does not: they are the same). The
 # ones that were there stay as .prev, one generation, for update-rollback
@@ -93,19 +98,26 @@ if [ -e /Start.goal ]; then
         carry="/system/backup/self-$(date +%Y%m%d-%H%M%S).diff"
         sh /system/self-diff > "$carry"
     fi
+    step "self-diff"
+    # not compressed: the bot's files are 38 MB and gzip of them was seconds of the update; three kept
     printf '%s\n' "$had" "$new" | sort -u | (cd / && while read -r f; do [ -f "$f" ] && echo "$f"; done; true) |
-        tar -C / -czf "/system/backup/bot-$(date +%Y%m%d-%H%M%S).tar.gz" -T -
+        tar -C / -cf "/system/backup/bot-$(date +%Y%m%d-%H%M%S).tar" -T -
+    ls -1t /system/backup/bot-*.tar /system/backup/bot-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f
+    step "bot files backed up"
     comm -23 <(printf '%s\n' "$had" | sort) <(printf '%s\n' "$new") | (cd / && xargs -r -d '\n' rm -f)
     rm -rf /.build/KeepHistory
 fi
 printf '%s\n' "$new" > /system/bot.files
 cp -r "$P/bot"/. /
+step "bot files copied"
 # a copy of what was installed: /system/self-diff compares the bot with it
 rm -rf /system/shipped
 cp -r "$P/bot" /system/shipped
 cp "$P/self-diff.sh" /system/self-diff
+step "shipped copy"
 # what the bot changed in itself (pages, texts, json) goes on the new files; goals and code are left to the source
 [ -z "${carry:-}" ] || sh "$P/self-carry.sh" "$carry" /
+step "self-carry"
 mkdir -p /app /.db /.build
 [ -d "$P/apps" ] && cp -r "$P/apps"/. /app/
 # the web view: web writes the desktop's and the sites' data in /.screen and the browser app's downloads. Nobody
@@ -184,4 +196,5 @@ if ! cmp -s /tmp/wsl.conf.new /etc/wsl.conf; then
 fi
 rm -f /tmp/wsl.conf.new
 rm -rf "$P"
+step "done"
 echo "plangOS is set up."

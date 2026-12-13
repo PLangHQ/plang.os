@@ -18,8 +18,8 @@ if [ -d /opt/plang/runtime.prev ] && [ -d /opt/plang/dotnet.prev ]; then
 else
     echo "no earlier runtime kept (the last update did not replace it)"
 fi
-bot=$(ls -1t /system/backup/bot-*.tar.gz 2>/dev/null | head -n 1 || true)
-if [ -n "$bot" ]; then tar -xzf "$bot" -C / && echo "bot files from $bot"; else echo "no bot backup found"; fi
+bot=$(ls -1t /system/backup/bot-*.tar /system/backup/bot-*.tar.gz 2>/dev/null | head -n 1 || true)
+if [ -n "$bot" ]; then tar -xaf "$bot" -C / && echo "bot files from $bot"; else echo "no bot backup found"; fi
 if [ "${1:-}" = data ]; then
     db=$(ls -1t /system/backup/db-*.tar 2>/dev/null | head -n 1 || true)
     if [ -n "$db" ]; then tar -xf "$db" -C / && echo "data from $db"; else echo "no data backup found"; fi
