@@ -1,0 +1,43 @@
+#!/bin/sh
+# /system/update-check: run after an update, as system (wsl -d <name> -u root -- sh /system/update-check). One line per check,
+# the exit code is 1 when one failed. With the control socket on it also asks the bot itself (the control client in
+# /root/control-client, see CONTROL-HOWTO.md)
+fail=0
+ok()  { echo "ok   $*"; }
+bad() { echo "FAIL $*"; fail=1; }
+
+# the units come up a few seconds after the start
+i=0
+while [ $i -lt 30 ]; do
+    systemctl is-active --quiet plangos && systemctl is-active --quiet plangos-desktop && break
+    i=$((i + 1)); sleep 1
+done
+for u in plangos plangos-desktop; do
+    systemctl is-active --quiet "$u" && ok "$u is active" || bad "$u is not active"
+done
+
+[ -x /opt/plang/runtime/plang ] && ok "runtime $(cat /opt/plang/RUNTIME.sha 2>/dev/null)" || bad "no runtime"
+[ -f /docs/bot/index.md ] && ok "docs/bot/index.md" || bad "docs/bot/index.md is missing"
+# an old patterns/ with files in it is left behind by an update that did not remove them
+[ -z "$(find /patterns -type f 2>/dev/null | head -1)" ] && ok "no old patterns/ files" || bad "old files in /patterns"
+
+# errors the two units logged in the last two minutes
+n=$(journalctl -u plangos -u plangos-desktop --since "-2min" -p err --no-pager -q 2>/dev/null | grep -v 'not loaded' | grep -c .)
+[ "${n:-0}" -eq 0 ] && ok "no errors in the journal" || bad "$n error lines in the journal (journalctl -u plangos -u plangos-desktop -p err --since -2min)"
+
+# the bot itself, over the control socket, when that is on
+if grep -q '"control": *true' /screen.json 2>/dev/null; then
+    [ -S /run/plangos/bot.sock ] && ok "control socket" || bad "control is on but /run/plangos/bot.sock is missing"
+    if [ -d /root/control-client ] && [ -S /run/plangos/bot.sock ]; then
+        cd /root/control-client || exit 1
+        P=/opt/plang/runtime/plang
+        r=$(timeout 30 "$P" Check </dev/null 2>&1 | tail -n 1)
+        case $r in *ok*) ok "control Check: ok" ;; *) bad "control Check: $r" ;; esac
+        r=$(timeout 30 "$P" Call action=RunGoal 'args={"goal":"Health"}' </dev/null 2>&1 | tail -n 3)
+        case $r in *ok*|*Ok*|*OK*) ok "bot Health" ;; *) bad "bot Health: $r" ;; esac
+        r=$(timeout 30 "$P" Call action=FindWindow 'args={"title":"plang bot"}' </dev/null 2>&1)
+        case $r in *'"bot"'*) ok "the plang bot window is there" ;; *) bad "no plang bot window: $r" ;; esac
+    fi
+fi
+[ $fail -eq 0 ] && echo "update ok" || echo "UPDATE FAILED: sh /system/update-rollback"
+exit $fail

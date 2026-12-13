@@ -25,5 +25,13 @@ for a in "${@:4}"; do
 done
 cp "$HERE/setup.sh" "$HERE/plangos.ico" "$HERE/self-diff.sh" "$HERE/self-carry.sh" "$W/out/"
 find "$W/out" \( -name .db -o -name .data \) -type d -prune -exec rm -rf {} +
-tar -C "$W/out" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - . | gzip -${GZIP_LEVEL:-1}n > "$OUT"   # dev: fast (-1); GZIP_LEVEL=9 for a package that is kept
-echo "$OUT ($(du -h "$OUT" | cut -f1))"
+cp "$HERE/update-check.sh" "$HERE/update-rollback.sh" "$W/out/"
+# the runtime and .NET are 377 MB of 425 and change seldom: a hash of them goes in the package, and a second, small package
+# (the same without them) is made for an update where the hash is the one already on the machine
+RT=$(cd "$W/out" && find runtime dotnet -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+echo "$RT" > "$W/out/RUNTIME.sha"
+TAR="tar -C $W/out --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner"
+$TAR -cf - . | gzip -${GZIP_LEVEL:-1}n > "$OUT"   # dev: fast (-1); GZIP_LEVEL=9 for a package that is kept
+PATCH="${OUT%.tar.gz}.patch.tar.gz"
+$TAR --exclude=./runtime --exclude=./dotnet -cf - . | gzip -${GZIP_LEVEL:-1}n > "$PATCH"
+echo "$OUT ($(du -h "$OUT" | cut -f1)), $PATCH ($(du -h "$PATCH" | cut -f1)), runtime $RT"

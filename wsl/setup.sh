@@ -8,8 +8,13 @@ VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address
 [ "$(id -u)" = 0 ] || { echo "run as system" >&2; exit 1; }
 
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
-apt-get install -y -qq --no-install-recommends chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji >/dev/null
+# the packages are fetched only when the list is not the one installed last time (an update with the same list takes no network)
+DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji"
+if [ "$(cat /var/lib/plangos/debs 2>/dev/null)" != "$DEBS" ]; then
+    apt-get update -qq
+    apt-get install -y -qq --no-install-recommends $DEBS >/dev/null
+    mkdir -p /var/lib/plangos && printf '%s' "$DEBS" > /var/lib/plangos/debs
+fi
 
 # the plang bot is the system administrator: it runs as system. Web pages do not: chromium renders them as the user
 # web, with its own sandbox (it has none as system). uid 1000: WSLg's display belongs to it
@@ -29,10 +34,28 @@ printf '[Desktop Entry]\nType=Application\nName=plangOS\nIcon=/usr/share/pixmaps
 
 # over an earlier install this is an update: stop, replace plang, keep every .db
 systemctl stop plangos plangos-desktop 2>/dev/null || true
-rm -rf /opt/plang/runtime /opt/plang/dotnet
+# the data first, with nothing running: every .db folder (the bot's, the apps', the machine's settings), kept three times
+if [ -e /Start.goal ]; then
+    mkdir -p /system/backup
+    ts=$(date +%Y%m%d-%H%M%S)
+    (find / -xdev -type d -name .db -not -path '/system/backup/*' -not -path '/proc/*' -not -path '/var/tmp/*' -prune -print 2>/dev/null) |
+        tar -cf "/system/backup/db-$ts.tar" -T - 2>/dev/null || true
+    ls -1t /system/backup/db-*.tar 2>/dev/null | tail -n +4 | xargs -r rm -f
+fi
+# the runtime and .NET are replaced only when the package carries them (the small package does not: they are the same). The
+# ones that were there stay as .prev, one generation, for update-rollback
 mkdir -p /opt/plang
-cp -r "$P/runtime" "$P/dotnet" /opt/plang/
+if [ -d "$P/runtime" ]; then
+    rm -rf /opt/plang/runtime.prev /opt/plang/dotnet.prev
+    [ ! -d /opt/plang/runtime ] || mv /opt/plang/runtime /opt/plang/runtime.prev
+    [ ! -d /opt/plang/dotnet ] || mv /opt/plang/dotnet /opt/plang/dotnet.prev
+    cp -r "$P/runtime" "$P/dotnet" /opt/plang/
+fi
+[ -x /opt/plang/runtime/plang ] || { echo "no runtime in /opt/plang and none in the package" >&2; exit 1; }
+[ ! -f "$P/RUNTIME.sha" ] || cp "$P/RUNTIME.sha" /opt/plang/RUNTIME.sha
 chmod 755 /opt/plang /opt/plang/runtime/plang
+cp "$P/update-check.sh" /system/update-check 2>/dev/null || { mkdir -p /system && cp "$P/update-check.sh" /system/update-check; }
+cp "$P/update-rollback.sh" /system/update-rollback
 
 # the daemon: system's folder
 mkdir -p /system/service

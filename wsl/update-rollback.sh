@@ -1,0 +1,28 @@
+#!/bin/sh
+# /system/update-rollback [data]: puts back what the last update replaced: the runtime and .NET (from .prev), the bot's files
+# (from the newest /system/backup/bot-*.tar.gz). The data (every .db) is put back only with "data", from the newest
+# /system/backup/db-*.tar: what was written since the update is lost then. Run as system. Afterwards run -Update with the
+# package that was there before, so /system/shipped matches the bot again
+set -eu
+[ "$(id -u)" = 0 ] || { echo "run as system" >&2; exit 1; }
+systemctl stop plangos plangos-desktop 2>/dev/null || true
+if [ -d /opt/plang/runtime.prev ] && [ -d /opt/plang/dotnet.prev ]; then
+    rm -rf /opt/plang/runtime.bad /opt/plang/dotnet.bad
+    mv /opt/plang/runtime /opt/plang/runtime.bad
+    mv /opt/plang/dotnet /opt/plang/dotnet.bad
+    mv /opt/plang/runtime.prev /opt/plang/runtime
+    mv /opt/plang/dotnet.prev /opt/plang/dotnet
+    # the hash of what was there is not known here: the next update carries the runtime again
+    rm -f /opt/plang/RUNTIME.sha
+    echo "runtime and .NET put back"
+else
+    echo "no earlier runtime kept (the last update did not replace it)"
+fi
+bot=$(ls -1t /system/backup/bot-*.tar.gz 2>/dev/null | head -n 1 || true)
+if [ -n "$bot" ]; then tar -xzf "$bot" -C / && echo "bot files from $bot"; else echo "no bot backup found"; fi
+if [ "${1:-}" = data ]; then
+    db=$(ls -1t /system/backup/db-*.tar 2>/dev/null | head -n 1 || true)
+    if [ -n "$db" ]; then tar -xf "$db" -C / && echo "data from $db"; else echo "no data backup found"; fi
+fi
+systemctl start plangos
+echo "started: check with sh /system/update-check"

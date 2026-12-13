@@ -120,7 +120,16 @@ if ($Update) {
     Write-Host 'Updating plangOS. Chat, keys and built apps stay.'
     # the distro cannot see C:, so the package is copied into it
     Invoke-Wsl -d $Name -u root -- true
-    Copy-Item -LiteralPath (Resolve-Path -LiteralPath $Package).Path -Destination "\\wsl.localhost\$Name\var\tmp\plangos-wsl.tar.gz" -Force
+    # plang and .NET are 377 MB of the 425 and change seldom: when the small package (next to the big one) carries the same
+    # runtime hash as the machine has, only it is copied
+    $send = (Resolve-Path -LiteralPath $Package).Path
+    $patch = $Package -replace '\.tar\.gz$', '.patch.tar.gz'
+    if (Test-Path -LiteralPath $patch) {
+        $want = (tar.exe -xzOf $patch ./RUNTIME.sha 2>$null | Out-String).Trim()
+        $have = ((wsl.exe -d $Name -u root -- cat /opt/plang/RUNTIME.sha 2>$null | Out-String) -replace "`0", '').Trim()
+        if ($want -and ($want -eq $have)) { $send = (Resolve-Path -LiteralPath $patch).Path; Write-Host "Same plang and .NET as on the machine ($want): only the bot and the apps are copied." }
+    }
+    Copy-Item -LiteralPath $send -Destination "\\wsl.localhost\$Name\var\tmp\plangos-wsl.tar.gz" -Force
     Invoke-Wsl -d $Name -u root -- bash -c "rm -rf /var/tmp/plangos && mkdir -p /var/tmp/plangos && tar -xzf /var/tmp/plangos-wsl.tar.gz -C /var/tmp/plangos && bash /var/tmp/plangos/setup.sh /var/tmp/plangos $vault && rm -rf /var/tmp/plangos /var/tmp/plangos-wsl.tar.gz"
     Invoke-Wsl --terminate $Name
     Remove-Item -LiteralPath $ico -ErrorAction SilentlyContinue
