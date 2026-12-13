@@ -3,6 +3,8 @@
 # the exit code is 1 when one failed. With the control socket on it also asks the bot itself (the control client in
 # /root/control-client, see CONTROL-HOWTO.md)
 fail=0
+# wsl -- sh has no environment: the control client is plang, and plang needs these
+export HOME=/root DOTNET_ROOT=/opt/plang/dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1
 ok()  { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fail=1; }
 
@@ -34,8 +36,8 @@ if grep -q '"control": *true' /screen.json 2>/dev/null; then
     if [ -d /root/control-client ] && { [ -p /run/plangos/bot.sock ] || [ -S /run/plangos/bot.sock ]; }; then
         cd /root/control-client || exit 1
         P=/opt/plang/runtime/plang
-        r=$(timeout 30 "$P" Check </dev/null 2>&1 | tail -n 1)
-        case $r in *ok*) ok "control Check: ok" ;; *) bad "control Check: $r" ;; esac
+        # a call is signed with the caller's identity: if it gets an answer, the identity check passed (no separate Check: each
+        # plang start costs seconds)
         r=$(timeout 30 "$P" Call action=RunGoal 'args={"goal":"Health"}' </dev/null 2>&1 | tail -n 3)
         case $r in *ok*|*Ok*|*OK*) ok "bot Health" ;; *) bad "bot Health: $r" ;; esac
         r=$(timeout 30 "$P" Call action=FindWindow 'args={"title":"plang bot"}' </dev/null 2>&1)
