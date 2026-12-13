@@ -73,6 +73,9 @@ fi
 [ -x /opt/plang/runtime/plang ] || { echo "no runtime in /opt/plang and none in the package" >&2; exit 1; }
 [ ! -f "$P/RUNTIME.sha" ] || cp "$P/RUNTIME.sha" /opt/plang/RUNTIME.sha
 chmod 755 /opt/plang /opt/plang/runtime/plang
+# the cost counter's event files are copied into the runtime by the bot at every start: remove the old copies at each update, so
+# a bot version without the counter leaves none behind and one with it copies the current set again
+rm -f /opt/plang/runtime/system/events/PlangosCosts* 2>/dev/null || true
 cp "$P/update-check.sh" /system/update-check 2>/dev/null || { mkdir -p /system && cp "$P/update-check.sh" /system/update-check; }
 cp "$P/update-rollback.sh" /system/update-rollback
 
