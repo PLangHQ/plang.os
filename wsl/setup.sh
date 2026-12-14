@@ -39,7 +39,7 @@ cat > /etc/fonts/conf.d/10-plangos-fonts.conf <<'EOF'
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
 <fontconfig>
   <alias binding="same"><family>sans-serif</family><prefer><family>Selawik</family></prefer></alias>
-  <alias binding="same"><family>system-ui</family><prefer><family>Selawik</family></prefer></alias>
+  <match target="pattern"><test name="family" qual="any"><string>system-ui</string></test><edit name="family" mode="prepend" binding="strong"><string>Selawik</string></edit></match>
   <alias binding="same"><family>Segoe UI</family><prefer><family>Selawik</family></prefer></alias>
   <alias binding="same"><family>DejaVu Sans</family><prefer><family>Selawik</family></prefer></alias>
   <alias binding="same"><family>DejaVu Sans Mono</family><prefer><family>Cascadia Mono</family></prefer></alias>
