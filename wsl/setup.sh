@@ -14,7 +14,7 @@ VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address
 
 export DEBIAN_FRONTEND=noninteractive
 # the packages are fetched only when the list is not the one installed last time (an update with the same list takes no network)
-DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme fonts-cascadia-code fonts-crosextra-carlito fonts-crosextra-caladea unzip curl procps"
+DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme fonts-cascadia-code fonts-crosextra-carlito fonts-crosextra-caladea unzip curl procps wl-clipboard"
 if [ "$(cat /var/lib/plangos/debs 2>/dev/null)" != "$DEBS" ]; then
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends $DEBS >/dev/null
