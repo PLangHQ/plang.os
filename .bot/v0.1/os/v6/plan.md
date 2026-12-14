@@ -22,6 +22,14 @@ First step: Claude Code in plang-desktop, Ingi logs in himself, ONE chat window 
 - coder (confirm, nothing to build until answered): (a) start terminal as another user; (b) a goal called on Claude's request runs under an IDENTITY that is not system, so plang's permission system asks Ingi for terminal / delete / send-out; (c) the rules file is outside Claude's reach (root-owned, read by plang, changed only with Ingi's ask); (d) Claude's tool = ```plang {goal, parameters}``` blocks (old ☰ agent design) or a plang-level tool call: which one fits runtime2.
 - host: tests on plang-desktop; Ingi logs in.
 
+## Coder's answers (main .269, 12-14) and what they change
+(a) no user parameter on `start terminal`, but `start terminal 'sudo', parameters ['-u','claude','-H','claude','-p',…]` works with a NOPASSWD rule for that program only (the bot is root here: `runuser -u claude --` needs no sudo rule at all). The bot is root (Ingi's rule: the bot is sysadmin), so it CAN read the claude user's home: the separate user protects the bot and the machine FROM Claude (Claude cannot read keys/dbs), not the login from the bot. Claude is the untrusted one.
+(b) NO per-goal / per-module permissions, no identity to run a goal under, no signed asks on main. The only real boundary today is the Linux user. The `on incoming call` gate goal is plang that whoever owns the app can change.
+(c) a root-owned rules file plang reads; changing it with Ingi's approval needs a small root helper that verifies Ingi's signature: none exists. Cleanest: rules + execution in a separate plang app under its own Linux user that the bot and Claude call into.
+(d) `--tools ''` turns off the built-in tools; own tools would be MCP (plang is no MCP server; untested). Today: the ```plang {goal, parameters}``` block, and the gate checks the goal name against an allow-list.
+Missing (a runtime feature, if Ingi wants it): permissions per goal/module with "ask", running under a limited identity, an MCP server. No version has it.
+=> First step stays text-only Claude (own user, no tools). Claude-requested goals: STRICT MODE, every call asks Ingi in a dialog first (no allow-list yet), the gate and the WriteFile goal deny writes to the gate/rules (root-owned). Relax per goal name only when Ingi says.
+
 ## Order
 v6.1 install + user + -ClaudeLogin + update-check (this plan). v6.2 builder's chat window and a first "hello". v6.3 goals Claude may call + approval path (after coder's answers). The bot stays untouched.
 
