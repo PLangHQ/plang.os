@@ -51,9 +51,20 @@ fi
 # Ingi decided (12-14): Claude may do everything (all its own tools, no questions), so a plang call (-p) runs with bypassPermissions.
 # What it cannot do is set by Linux, not by Claude Code: it is the user claude, never root (bypassPermissions is refused for root
 # anyway). The login (-ClaudeLogin, no -p) runs without it. --strict-mcp-config: no MCP server from the user's settings
+# Claude's working directory is /opt/plangos-claude: root-owned, read-only for it, holding its CLAUDE.md (what it is told) from the
+# package's bot/claude-main/. Claude Code loads the project's CLAUDE.md from where it starts; the user claude can read it, never change
+# it. Its own home (/var/lib/claude: the login and its sessions) is a different place. Refreshed at every update
+mkdir -p /opt/plangos-claude
+if [ -d "$P/bot/claude-main" ]; then
+    rm -rf /opt/plangos-claude.new && cp -r "$P/bot/claude-main" /opt/plangos-claude.new
+    chown -R root:root /opt/plangos-claude.new && chmod -R a+rX,go-w /opt/plangos-claude.new
+    rm -rf /opt/plangos-claude.prev && mv /opt/plangos-claude /opt/plangos-claude.prev && mv /opt/plangos-claude.new /opt/plangos-claude
+    rm -rf /opt/plangos-claude.prev
+fi
+chmod 755 /opt/plangos-claude
 cat > /usr/local/bin/plangos-claude <<'EOF'
 #!/bin/sh
-cd /var/lib/claude || exit 1
+cd /opt/plangos-claude || exit 1
 mode=
 case " $* " in *" -p "*) mode='--permission-mode bypassPermissions' ;; esac
 exec runuser -u claude -- env HOME=/var/lib/claude DISABLE_AUTOUPDATER=1 BROWSER=false /usr/local/bin/claude-code --strict-mcp-config $mode "$@"
