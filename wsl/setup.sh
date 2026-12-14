@@ -14,7 +14,7 @@ VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address
 
 export DEBIAN_FRONTEND=noninteractive
 # the packages are fetched only when the list is not the one installed last time (an update with the same list takes no network)
-DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme fonts-cascadia-code fonts-crosextra-carlito fonts-crosextra-caladea"
+DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme fonts-cascadia-code fonts-crosextra-carlito fonts-crosextra-caladea unzip"
 if [ "$(cat /var/lib/plangos/debs 2>/dev/null)" != "$DEBS" ]; then
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends $DEBS >/dev/null
@@ -92,8 +92,20 @@ if [ -d "$P/runtime" ]; then
     [ ! -d /opt/plang/dotnet ] || mv /opt/plang/dotnet /opt/plang/dotnet.prev
     cp -r "$P/runtime" "$P/dotnet" /opt/plang/
 fi
+# the coder's release carries only the files that changed (delta.zip, ~2 MB): the host copies it from the release folder and
+# plangos.ps1 -RuntimeDelta hands it over (RUNTIME_DELTA = the zip, RUNTIME_ID = the release's name). It goes over the runtime that
+# is there; the one that was there stays as runtime.prev for update-rollback
+if [ -n "${RUNTIME_DELTA:-}" ]; then
+    [ -f "$RUNTIME_DELTA" ] && [ -x /opt/plang/runtime/plang ] || { echo "no runtime-delta or no runtime to put it on" >&2; exit 1; }
+    rm -rf /opt/plang/runtime.prev
+    cp -a /opt/plang/runtime /opt/plang/runtime.prev
+    unzip -qo "$RUNTIME_DELTA" -d /opt/plang/runtime
+    printf '%s' "${RUNTIME_ID:?the release name}" > /opt/plang/RUNTIME.sha
+    rm -f "$RUNTIME_DELTA"
+    step "runtime delta applied"
+fi
 [ -x /opt/plang/runtime/plang ] || { echo "no runtime in /opt/plang and none in the package" >&2; exit 1; }
-[ ! -f "$P/RUNTIME.sha" ] || cp "$P/RUNTIME.sha" /opt/plang/RUNTIME.sha
+[ -n "${RUNTIME_DELTA:-}" ] || [ ! -f "$P/RUNTIME.sha" ] || cp "$P/RUNTIME.sha" /opt/plang/RUNTIME.sha
 chmod 755 /opt/plang /opt/plang/runtime/plang
 # the cost counter's event files are copied into the runtime by the bot at every start: remove the old copies at each update, so
 # a bot version without the counter leaves none behind and one with it copies the current set again

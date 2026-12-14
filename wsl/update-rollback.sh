@@ -6,12 +6,15 @@
 set -eu
 [ "$(id -u)" = 0 ] || { echo "run as system" >&2; exit 1; }
 systemctl stop plangos plangos-desktop 2>/dev/null || true
-if [ -d /opt/plang/runtime.prev ] && [ -d /opt/plang/dotnet.prev ]; then
+if [ -d /opt/plang/runtime.prev ]; then
     rm -rf /opt/plang/runtime.bad /opt/plang/dotnet.bad
     mv /opt/plang/runtime /opt/plang/runtime.bad
-    mv /opt/plang/dotnet /opt/plang/dotnet.bad
     mv /opt/plang/runtime.prev /opt/plang/runtime
-    mv /opt/plang/dotnet.prev /opt/plang/dotnet
+    # .NET is put back only when the update replaced it too (a runtime-delta update changes only plang's own files)
+    if [ -d /opt/plang/dotnet.prev ]; then
+        mv /opt/plang/dotnet /opt/plang/dotnet.bad
+        mv /opt/plang/dotnet.prev /opt/plang/dotnet
+    fi
     # the hash of what was there is not known here: the next update carries the runtime again
     rm -f /opt/plang/RUNTIME.sha
     echo "runtime and .NET put back"

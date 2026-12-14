@@ -10,7 +10,9 @@ param(
     [string]$Package = '',
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$Name = 'plang-desktop',
     [switch]$Remove,
-    [switch]$Update
+    [switch]$Update,
+    # -Update with only the files plang changed: the coder's release folder's delta.zip (…\releases\<version>\delta.zip), copied from there
+    [string]$RuntimeDelta = ''
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Package) { $Package = Join-Path $PSScriptRoot 'plangos-wsl.tar.gz' }
@@ -115,16 +117,34 @@ if (-not $distro) {
 }
 
 if ($Update) {
-    if (-not (Test-Path -LiteralPath $Package)) { throw "$Package is missing (it belongs next to this script)." }
+    $patchFile = $Package -replace '\.tar\.gz$', '.patch.tar.gz'
+    $deltaEnv = ''
+    if ($RuntimeDelta) {
+        # plang's own changed files come straight from the coder's release folder (a couple of MB), the bot and apps from the
+        # small package: no 150 MB package is made or copied for an update
+        if (-not (Test-Path -LiteralPath $RuntimeDelta)) { throw "$RuntimeDelta is missing." }
+        if (-not (Test-Path -LiteralPath $patchFile)) { throw "$patchFile is missing (the small package belongs next to this script)." }
+        $rid = Split-Path -Leaf (Split-Path -Parent (Resolve-Path -LiteralPath $RuntimeDelta).Path)
+        if ($rid -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "the release folder's name ($rid) is not a plain name." }
+        $deltaEnv = "RUNTIME_DELTA=/var/tmp/plangos-runtime-delta.zip RUNTIME_ID=$rid "
+    }
+    elseif (-not (Test-Path -LiteralPath $Package)) { throw "$Package is missing (it belongs next to this script)." }
     $vault = Get-Vault
     Write-Host 'Updating plangOS. Chat, keys and built apps stay.'
     # the distro cannot see C:, so the package is copied into it
     Invoke-Wsl -d $Name -u root -- true
     # plang and .NET are 377 MB of the 425 and change seldom: when the small package (next to the big one) carries the same
     # runtime hash as the machine has, only it is copied
-    $send = (Resolve-Path -LiteralPath $Package).Path
-    $patch = $Package -replace '\.tar\.gz$', '.patch.tar.gz'
-    if (Test-Path -LiteralPath $patch) {
+    $patch = $patchFile
+    if ($RuntimeDelta) {
+        $send = (Resolve-Path -LiteralPath $patch).Path
+        Copy-Item -LiteralPath $RuntimeDelta -Destination "\\wsl.localhost\$Name\var\tmp\plangos-runtime-delta.zip" -Force
+        Write-Host "Only the files plang changed ($rid) and the small package are copied."
+    }
+    else {
+        $send = (Resolve-Path -LiteralPath $Package).Path
+    }
+    if (-not $RuntimeDelta -and (Test-Path -LiteralPath $patch)) {
         # no 2>$null on a native command: Windows PowerShell 5.1 ends the script on its stderr when ErrorActionPreference is Stop.
         # The file may not be there (a machine from before this): sh says nothing and the answer is empty
         $before = $ErrorActionPreference
@@ -136,7 +156,7 @@ if ($Update) {
         if ($want -and ($want -eq $have)) { $send = (Resolve-Path -LiteralPath $patch).Path; Write-Host "Same plang and .NET as on the machine ($want): only the bot and the apps are copied." }
     }
     Copy-Item -LiteralPath $send -Destination "\\wsl.localhost\$Name\var\tmp\plangos-wsl.tar.gz" -Force
-    Invoke-Wsl -d $Name -u root -- bash -c "rm -rf /var/tmp/plangos && mkdir -p /var/tmp/plangos && tar -xzf /var/tmp/plangos-wsl.tar.gz -C /var/tmp/plangos && bash /var/tmp/plangos/setup.sh /var/tmp/plangos $vault && rm -rf /var/tmp/plangos /var/tmp/plangos-wsl.tar.gz"
+    Invoke-Wsl -d $Name -u root -- bash -c "rm -rf /var/tmp/plangos && mkdir -p /var/tmp/plangos && tar -xzf /var/tmp/plangos-wsl.tar.gz -C /var/tmp/plangos && ${deltaEnv}bash /var/tmp/plangos/setup.sh /var/tmp/plangos $vault && rm -rf /var/tmp/plangos /var/tmp/plangos-wsl.tar.gz"
     # the distro is restarted only when wsl.conf changed (setup.sh leaves a marker): otherwise it keeps running, and plangOS
     # (its service, stopped by setup.sh) is started below. A restart of the distro is seconds the person waits for
     $before = $ErrorActionPreference
