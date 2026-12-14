@@ -15,7 +15,9 @@ param(
     [string]$RuntimeDelta = '',
     # -Update warns the person: a red number counts down in the corner of the desktop (no window of its own) and the restart
     # follows when it reaches 0. 0 = no warning
-    [ValidateRange(0, 120)][int]$CountdownSeconds = 15
+    [ValidateRange(0, 120)][int]$CountdownSeconds = 15,
+    # the person logs in to Claude Code (his subscription) himself, in this console: nothing of the login passes anywhere else
+    [switch]$ClaudeLogin
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Package) { $Package = Join-Path $PSScriptRoot 'plangos-wsl.tar.gz' }
@@ -73,6 +75,13 @@ if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
 $distro = Get-Registered
 if ($distro -and -not (Test-Ours $distro)) {
     throw "WSL already has a distro called '$($distro.DistributionName)' (in $($distro.BasePath)) that this script did not make. It is left alone. Run again with another name: -Name <name>."
+}
+if ($ClaudeLogin) {
+    if (-not $distro) { throw "plangOS ($Name) is not installed." }
+    Write-Host 'Claude Code opens here. If it asks you to log in, follow what it says (open the link, paste the code), then leave it with /exit.'
+    Write-Host 'The login is kept for the user claude inside plangOS only.'
+    wsl.exe -d $Name -u root -- /usr/local/bin/plangos-claude
+    return
 }
 if ($Remove) {
     if ($distro) {

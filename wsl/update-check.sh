@@ -36,6 +36,17 @@ if [ -z "$rej" ]; then ok "no change of the bot was lost"; else bad "changes of 
 skp=$(find /system/backup -name 'self-*.diff.skipped' -newer $since -size +0 2>/dev/null | head -n 3)
 [ -z "$skp" ] || echo "warn goal/code changes of the bot are not carried: $skp"
 
+# Claude Code (the person's subscription): installed at the pinned version, run by its own user, and whether the person has logged
+# in (only that the login file exists: nothing of it is read or printed). A warning, not a failure: the desktop does not need it
+if [ -x /usr/local/bin/claude-code ]; then
+    cv=$(timeout 20 /usr/local/bin/plangos-claude --version 2>/dev/null | head -n 1)
+    ok "claude code ${cv:-installed}"
+    [ "$(stat -c %a /var/lib/claude 2>/dev/null)" = 700 ] && ok "claude's home is private" || bad "claude's home is not 700"
+    if [ -f /var/lib/claude/.claude/.credentials.json ]; then ok "claude: logged in"; else echo "warn claude: not logged in yet (plangos.ps1 -ClaudeLogin)"; fi
+else
+    echo "warn claude code is not installed (no network at the last update, or the checksum was wrong): see the update output"
+fi
+
 # the bot itself, over the control socket, when that is on
 if grep -q '"control": *true' /screen.json 2>/dev/null; then
     # the named pipe is a FIFO (ls: prw-------), not a socket file: -p. It appears a few seconds after the desktop unit

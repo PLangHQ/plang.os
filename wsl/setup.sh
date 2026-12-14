@@ -14,12 +14,42 @@ VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address
 
 export DEBIAN_FRONTEND=noninteractive
 # the packages are fetched only when the list is not the one installed last time (an update with the same list takes no network)
-DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme fonts-cascadia-code fonts-crosextra-carlito fonts-crosextra-caladea unzip"
+DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme fonts-cascadia-code fonts-crosextra-carlito fonts-crosextra-caladea unzip curl"
 if [ "$(cat /var/lib/plangos/debs 2>/dev/null)" != "$DEBS" ]; then
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends $DEBS >/dev/null
     mkdir -p /var/lib/plangos && printf '%s' "$DEBS" > /var/lib/plangos/debs
 fi
+
+# Claude Code (the person's subscription): the program plangOS talks to through the terminal. A pinned version, checked against the
+# sha256 in Anthropic's release manifest, fetched only when the pin is not the one installed (305 MB, not in the package), and a
+# failure here is a warning: the bot and the desktop do not depend on it. It runs as its own user `claude`, never as system: it has no
+# tools of its own (the caller passes --tools ''), the person logs in himself (plangos.ps1 -ClaudeLogin); the login stays in its home
+CLAUDE_VERSION=2.1.346
+CLAUDE_SHA=b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06
+id claude >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/claude --shell /usr/sbin/nologin claude
+chmod 700 /var/lib/claude
+if [ "$(cat /var/lib/plangos/claude 2>/dev/null)" != "$CLAUDE_VERSION $CLAUDE_SHA" ]; then
+    mkdir -p "/opt/claude/$CLAUDE_VERSION"
+    if curl -fsSL --retry 2 -m 600 -o "/opt/claude/$CLAUDE_VERSION/claude.part" "https://downloads.claude.ai/claude-code-releases/$CLAUDE_VERSION/linux-x64/claude" &&
+       [ "$(sha256sum "/opt/claude/$CLAUDE_VERSION/claude.part" | cut -d' ' -f1)" = "$CLAUDE_SHA" ]; then
+        chmod 755 "/opt/claude/$CLAUDE_VERSION/claude.part"
+        mv "/opt/claude/$CLAUDE_VERSION/claude.part" "/opt/claude/$CLAUDE_VERSION/claude"
+        ln -sfn "/opt/claude/$CLAUDE_VERSION/claude" /usr/local/bin/claude-code
+        find /opt/claude -mindepth 1 -maxdepth 1 -not -name "$CLAUDE_VERSION" -exec rm -rf {} +
+        printf '%s' "$CLAUDE_VERSION $CLAUDE_SHA" > /var/lib/plangos/claude
+    else
+        rm -f "/opt/claude/$CLAUDE_VERSION/claude.part"
+        echo "WARNING: Claude Code $CLAUDE_VERSION could not be fetched or its checksum is wrong: not installed" >&2
+    fi
+fi
+# the one way plang starts it (start terminal '/usr/local/bin/plangos-claude', parameters [...]): as the user claude, with the updater
+# off (the version is the pinned one) and its own home
+cat > /usr/local/bin/plangos-claude <<'EOF'
+#!/bin/sh
+exec runuser -u claude -- env HOME=/var/lib/claude DISABLE_AUTOUPDATER=1 /usr/local/bin/claude-code "$@"
+EOF
+chmod 755 /usr/local/bin/plangos-claude
 
 # the plang bot is the system administrator: it runs as system. Web pages do not: chromium renders them as the user
 # web, with its own sandbox (it has none as system). uid 1000: WSLg's display belongs to it
