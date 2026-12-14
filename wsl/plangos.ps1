@@ -12,7 +12,10 @@ param(
     [switch]$Remove,
     [switch]$Update,
     # -Update with only the files plang changed: the coder's release folder's delta.zip (…\releases\<version>\delta.zip), copied from there
-    [string]$RuntimeDelta = ''
+    [string]$RuntimeDelta = '',
+    # -Update warns the person: a red number counts down in the corner of the desktop (no window of its own) and the restart
+    # follows when it reaches 0. 0 = no warning
+    [ValidateRange(0, 120)][int]$CountdownSeconds = 15
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Package) { $Package = Join-Path $PSScriptRoot 'plangos-wsl.tar.gz' }
@@ -128,11 +131,31 @@ if ($Update) {
         if ($rid -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "the release folder's name ($rid) is not a plain name." }
         $deltaEnv = "RUNTIME_DELTA=/var/tmp/plangos-runtime-delta.zip RUNTIME_ID=$rid "
     }
-    elseif (-not (Test-Path -LiteralPath $Package)) { throw "$Package is missing (it belongs next to this script)." }
+    elseif (-not (Test-Path -LiteralPath $Package) -and -not (Test-Path -LiteralPath $patchFile)) { throw "$Package is missing (it belongs next to this script)." }
     $vault = Get-Vault
     Write-Host 'Updating plangOS. Chat, keys and built apps stay.'
     # the distro cannot see C:, so the package is copied into it
     Invoke-Wsl -d $Name -u root -- true
+    # the warning: the bot's desktop shows a red number counting down (goal RestartCountdown over the control socket, as the host
+    # identity). It is sent as base64 so no quote in it can break on the way into sh. No control, no desktop: nothing is shown, and
+    # the update goes on at once. The copy below happens while the number counts
+    $countStart = Get-Date
+    $counting = $false
+    if ($CountdownSeconds -gt 0) {
+        $warn = @"
+cd /root/control-client 2>/dev/null || exit 0
+[ -p /run/plangos/bot.sock ] || [ -S /run/plangos/bot.sock ] || exit 0
+export HOME=/root DOTNET_ROOT=/opt/plang/dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1
+timeout 20 /opt/plang/runtime/plang Call action=RunGoal 'args={"goal":"RestartCountdown","data":{"seconds":$CountdownSeconds,"restart":false}}' </dev/null 2>&1 | tail -n 1
+"@
+        $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($warn -replace "`r", '')))
+        $before = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $said = ((wsl.exe -d $Name -u root -- sh -c "echo $b64 | base64 -d | sh" | Out-String) -replace "`0", '').Trim()
+        $ErrorActionPreference = $before
+        $global:LASTEXITCODE = 0
+        if ($said) { $counting = $true; Write-Host "A $CountdownSeconds s warning is on the desktop: $said" }
+    }
     # plang and .NET are 377 MB of the 425 and change seldom: when the small package (next to the big one) carries the same
     # runtime hash as the machine has, only it is copied
     $patch = $patchFile
@@ -141,8 +164,11 @@ if ($Update) {
         Copy-Item -LiteralPath $RuntimeDelta -Destination "\\wsl.localhost\$Name\var\tmp\plangos-runtime-delta.zip" -Force
         Write-Host "Only the files plang changed ($rid) and the small package are copied."
     }
-    else {
+    elseif (Test-Path -LiteralPath $Package) {
         $send = (Resolve-Path -LiteralPath $Package).Path
+    }
+    else {
+        $send = (Resolve-Path -LiteralPath $patch).Path   # only the small package exists
     }
     if (-not $RuntimeDelta -and (Test-Path -LiteralPath $patch)) {
         # no 2>$null on a native command: Windows PowerShell 5.1 ends the script on its stderr when ErrorActionPreference is Stop.
@@ -153,9 +179,15 @@ if ($Update) {
         $have = ((wsl.exe -d $Name -u root -- sh -c 'cat /opt/plang/RUNTIME.sha 2>/dev/null || true' | Out-String) -replace "`0", '').Trim()
         $ErrorActionPreference = $before
         $global:LASTEXITCODE = 0
-        if ($want -and ($want -eq $have)) { $send = (Resolve-Path -LiteralPath $patch).Path; Write-Host "Same plang and .NET as on the machine ($want): only the bot and the apps are copied." }
+        # a small package made with PATCH_ONLY has no RUNTIME.sha: it carries no plang and is the one to send (plang stays as it is)
+        if (-not $want) { $send = (Resolve-Path -LiteralPath $patch).Path; Write-Host "The small package carries no plang: only the bot and the apps are copied." }
+        elseif ($want -and ($want -eq $have)) { $send = (Resolve-Path -LiteralPath $patch).Path; Write-Host "Same plang and .NET as on the machine ($want): only the bot and the apps are copied." }
     }
     Copy-Item -LiteralPath $send -Destination "\\wsl.localhost\$Name\var\tmp\plangos-wsl.tar.gz" -Force
+    if ($counting) {
+        $left = $CountdownSeconds - ((Get-Date) - $countStart).TotalSeconds
+        if ($left -gt 0) { Write-Host ("Waiting {0:N0} s for the warning to run out." -f $left); Start-Sleep -Milliseconds ([int]($left * 1000)) }
+    }
     Invoke-Wsl -d $Name -u root -- bash -c "rm -rf /var/tmp/plangos && mkdir -p /var/tmp/plangos && tar -xzf /var/tmp/plangos-wsl.tar.gz -C /var/tmp/plangos && ${deltaEnv}bash /var/tmp/plangos/setup.sh /var/tmp/plangos $vault && rm -rf /var/tmp/plangos /var/tmp/plangos-wsl.tar.gz"
     # the distro is restarted only when wsl.conf changed (setup.sh leaves a marker): otherwise it keeps running, and plangOS
     # (its service, stopped by setup.sh) is started below. A restart of the distro is seconds the person waits for
