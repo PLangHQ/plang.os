@@ -14,7 +14,7 @@ VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address
 
 export DEBIAN_FRONTEND=noninteractive
 # the packages are fetched only when the list is not the one installed last time (an update with the same list takes no network)
-DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme fonts-cascadia-code fonts-crosextra-carlito fonts-crosextra-caladea unzip curl"
+DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme fonts-cascadia-code fonts-crosextra-carlito fonts-crosextra-caladea unzip curl procps"
 if [ "$(cat /var/lib/plangos/debs 2>/dev/null)" != "$DEBS" ]; then
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends $DEBS >/dev/null
@@ -31,6 +31,13 @@ LLM=${LLM:-$(cat /var/lib/plangos/llm 2>/dev/null || true)}
 LLM=${LLM:-openai}
 case $LLM in claude|openai) ;; *) echo "not a known AI: $LLM" >&2; exit 1 ;; esac
 mkdir -p /var/lib/plangos && printf '%s' "$LLM" > /var/lib/plangos/llm
+# Remote Control of the bot's Claude (on = the bot's Claude Code also answers to the person's other devices, signed in to his account; the url
+# shows in the chat): plangos.ps1 -Remote on|off, kept in /var/lib/plangos/remote, off when nothing is stored
+REMOTE=${REMOTE:-$(cat /var/lib/plangos/remote 2>/dev/null || true)}
+REMOTE=${REMOTE:-off}
+case $REMOTE in on|off) ;; *) echo "-Remote is on or off: $REMOTE" >&2; exit 1 ;; esac
+printf '%s' "$REMOTE" > /var/lib/plangos/remote
+REMOTE_VALUE=0; [ "$REMOTE" = on ] && REMOTE_VALUE=1
 CLAUDE_VERSION=2.1.346
 CLAUDE_SHA=b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06
 id claude >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/claude --shell /usr/sbin/nologin claude
@@ -200,7 +207,7 @@ cat > /system/service/screen.json <<EOF
     "--setenv=XCURSOR_THEME=DMZ-White", "--setenv=XCURSOR_SIZE=24",
     "--setenv=LANG=C.UTF-8","--setenv=WSL_DISTRO_NAME=${WSL_DISTRO_NAME:-plangOS}", "--setenv=BOTAPP_PLANG=/opt/plang/runtime/plang",
     "--setenv=BOTAPP_MODEL=gpt-6.1-terra", "--setenv=BOTAPP_REASONING=low",
-    "--setenv=BOTAPP_WINDOW=1", "--setenv=BOTAPP_ENGINE=${LLM}",
+    "--setenv=BOTAPP_WINDOW=1", "--setenv=BOTAPP_ENGINE=${LLM}", "--setenv=BOTAPP_REMOTE=${REMOTE_VALUE}",
     $VAULT_ENV
     "/opt/plang/runtime/plang", "--llmservice=openai"],
   "folder": "//system/service",

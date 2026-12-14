@@ -20,7 +20,10 @@ param(
     [switch]$ClaudeLogin,
     # which AI the bot thinks with: claude = the person's Claude subscription (Claude Code, installed and logged in), openai = an OpenAI
     # API key. Asked on a first install; with -Update only when given (it is kept otherwise)
-    [ValidateSet('', 'claude', 'openai')][string]$Llm = ''
+    [ValidateSet('', 'claude', 'openai')][string]$Llm = '',
+    # Remote Control of the bot's Claude: on lets the person's other devices (signed in to his Claude account) talk to it; off by default,
+    # kept over updates, changed only when given
+    [ValidateSet('', 'on', 'off')][string]$Remote = ''
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Package) { $Package = Join-Path $PSScriptRoot 'plangos-wsl.tar.gz' }
@@ -207,7 +210,7 @@ timeout 20 /opt/plang/runtime/plang Call action=RunGoal 'args={"goal":"RestartCo
         if (-not $want) { $send = (Resolve-Path -LiteralPath $patch).Path; Write-Host "The small package carries no plang: only the bot and the apps are copied." }
         elseif ($want -and ($want -eq $have)) { $send = (Resolve-Path -LiteralPath $patch).Path; Write-Host "Same plang and .NET as on the machine ($want): only the bot and the apps are copied." }
     }
-    $llmEnv = if ($Llm) { "LLM=$Llm " } else { '' }
+    $llmEnv = $(if ($Llm) { "LLM=$Llm " } else { '' }) + $(if ($Remote) { "REMOTE=$Remote " } else { '' })
     Copy-Item -LiteralPath $send -Destination "\\wsl.localhost\$Name\var\tmp\plangos-wsl.tar.gz" -Force
     if ($counting) {
         $left = $CountdownSeconds - ((Get-Date) - $countStart).TotalSeconds
