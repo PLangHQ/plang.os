@@ -236,5 +236,11 @@ if ! cmp -s /tmp/wsl.conf.new /etc/wsl.conf; then
 fi
 rm -f /tmp/wsl.conf.new
 rm -rf "$P"
+# how long this update took, for the next one's estimate and for the desktop to say "updated in n s" when it is up again (the
+# desktop window is closed while setup runs, so it cannot count down: plangos.ps1 reads `estimated` before it starts)
+secs=$(( ($(date +%s%N) - T0) / 1000000000 ))
+prev=$(grep -o '"setupSeconds": *[0-9]*' /var/lib/plangos/last-update.json 2>/dev/null | grep -o '[0-9]*$' || true)
+printf '{"at": %s, "setupSeconds": %s, "estimated": %s}\n' "$(date +%s)" "$secs" "$(( ${prev:-$secs} + 8 ))" > /var/lib/plangos/last-update.json
+chmod 644 /var/lib/plangos/last-update.json
 step "done"
 echo "plangOS is set up."
