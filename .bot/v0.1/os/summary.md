@@ -5,9 +5,27 @@ plangOS on Ingi's Windows PC through WSL (`wsl/plangos.ps1`, `wsl/setup.sh`, `ws
 `plang-desktop`). The package is built from the runtime (coder), the bot app (builder's /shared/builder-v1/plang-bot/app) and the apps.
 Host (a separate bot) installs every new version with `plangos.ps1 -Update`; I package and test.
 
-## State at the end of 2026-12-13
-Live on plang-desktop: package `bd164257` (runtime .265; earlier: 28e72e55, e2b9f313, b3e4c2e7, 69b98ff8 = broken, do not use). Older ones in
-/shared/os/wsl/previous/; on this machine roll back with `sh /system/update-rollback` (backup-based), not with an old full package.
+## State at 2026-12-14 morning
+Live on plang-desktop: small package `9a1ba1e5` on runtime .269 (hash 951ec2de…). Update takes ~24 s (ps1) / 31 s with update-check.
+HOW A RELEASE IS DELIVERED NOW (Ingi, 12-14: no more 157 MB packages per update):
+- `PATCH_ONLY=1 bash wsl/build-package.sh - <bot app> /shared/os/wsl/plangos-wsl.tar.gz <apps...>` makes only the small package
+  (bot, apps, fonts, scripts; ~8.5 MB, seconds). The full package is for a FRESH install only (none kept now).
+- plang's own changed files: `plangos.ps1 -Update -RuntimeDelta <coder's release>\delta.zip` (2 MB; setup unzips over the runtime,
+  runtime.prev kept, RUNTIME.sha = release folder name; update-rollback handles it). Untested on Windows until coder's next runtime.
+- `-Update` first shows a RED 15 s COUNTDOWN top-left of the desktop (builder's goal RestartCountdown over the control socket; ps1
+  counts it only on "countdown started"; -CountdownSeconds 0 turns it off), copies while it counts, then setup. The window is closed
+  during setup, so no countdown then. Restart BUTTON top-right (last): 15 s then `systemctl --no-block restart plangos`; NOT clicked yet.
+- Ingi does NOT want the swap sped up now; later. Ingi wants no summaries from me about the "host as plang app" idea: he talks to host;
+  his words are in /shared/os/terminal-test/ingi-host-app.txt.
+- Rollback: `sh /system/update-rollback` (backup-based). Old full packages in /shared/os/wsl/previous/ (641da158, e594b74e) are the last.
+Also live today: fonts (Selawik via /usr/local/share/fonts/plangos + fontconfig; Cascadia Mono, Carlito, Caladea; system-ui stays DejaVu on
+purpose), cost counter as a trip meter (calls + $ since reset, reset button; detail window; every app its own plangos-costs.sqlite),
+runtime version under the clock, windows resize/snap/maximise (phase 2), setup writes /var/lib/plangos/last-update.json.
+Known: go-on loop = 22 old open todo items count against new jobs (builder fixed: only items after Ingi's last message count, cap 6).
+Outer window = Chromium isolated-web-app frame (⋮, light blue bar): unchanged since 12-12; Ingi to decide (theme colour / window controls overlay).
+
+## State at the end of 2026-12-13 (earlier)
+Package `bd164257` (runtime .265; earlier: 28e72e55, e2b9f313, b3e4c2e7, 69b98ff8 = broken, do not use).
 - 12-13 evening: builder's phase 1 (no more whole-iframe replacement, smooth) + FPS meter live; cursor DMZ-White size 24 (env reaches
   Chromium through /etc/chromium.d/plangos-cursor, right size confirmed); setup.sh survives an empty backup glob under pipefail and
   has an EXIT trap that starts plangos again if setup fails; update-check fails on rejects newer than /var/lib/plangos/update-started.
