@@ -238,6 +238,13 @@ if [ -e /Start.goal ]; then
     rm -rf /.build/KeepHistory
 fi
 printf '%s\n' "$new" > /system/bot.files
+# the bot's swap candidate (/.next, made by copy_self, installed by swap_self): one that was made BEFORE this update holds the old version of
+# the bot, and a swap_self at any later time would put it over the new install (12-14: a 17:14 candidate overwrote the 17:20 and 18:35
+# installs, safety guards included). A candidate with a file changed after this update started is the bot's new work and stays. The old
+# one is moved to the backup, never deleted
+if [ -d /.next ] && [ -z "$(find /.next -newer /var/lib/plangos/update-started -print -quit 2>/dev/null)" ]; then
+    mkdir -p /system/backup && mv /.next "/system/backup/next-before-update-$(date +%Y%m%d-%H%M%S)"
+fi
 cp -r "$P/bot"/. /
 step "bot files copied"
 # a copy of what was installed: /system/self-diff compares the bot with it
