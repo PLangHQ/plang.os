@@ -48,9 +48,10 @@ fi
 # cd first: runuser keeps the caller's directory (/root), which the user claude cannot read (Claude Code then read /root/.claude as project
 # settings and its tools failed). BROWSER=false: no Chromium opens inside the distro for the login (a Google login did not work
 # there); Claude Code then prints the link and the person opens it in Windows' browser and pastes the code.
-# Ingi decided (12-14): Claude may do everything (all its own tools, no questions), so a plang call (-p) runs with bypassPermissions.
-# What it cannot do is set by Linux, not by Claude Code: it is the user claude, never root (bypassPermissions is refused for root
-# anyway). The login (-ClaudeLogin, no -p) runs without it. --strict-mcp-config: no MCP server from the user's settings
+# What Claude may do is NOT set here: the caller (the Claude window's StartClaude) passes the permission mode and the tool list, as the
+# earlier plang bot did (--permission-mode dontAsk, file tools, Bash only for ./ra, no reads of .db). Ingi (12-14): its tools are
+# RunActions / the plang runtime, goals under his auth event. Linux still decides what the user claude can touch; it is never root.
+# --strict-mcp-config: no MCP server from the user's settings
 # Claude's working directory is /opt/plangos-claude: root-owned, read-only for it, holding its CLAUDE.md (what it is told) from the
 # package's bot/claude-main/. Claude Code loads the project's CLAUDE.md from where it starts; the user claude can read it, never change
 # it. Its own home (/var/lib/claude: the login and its sessions) is a different place. Refreshed at every update
@@ -65,9 +66,7 @@ chmod 755 /opt/plangos-claude
 cat > /usr/local/bin/plangos-claude <<'EOF'
 #!/bin/sh
 cd /opt/plangos-claude || exit 1
-mode=
-case " $* " in *" -p "*) mode='--permission-mode bypassPermissions' ;; esac
-exec runuser -u claude -- env HOME=/var/lib/claude DISABLE_AUTOUPDATER=1 BROWSER=false /usr/local/bin/claude-code --strict-mcp-config $mode "$@"
+exec runuser -u claude -- env HOME=/var/lib/claude DISABLE_AUTOUPDATER=1 BROWSER=false /usr/local/bin/claude-code --strict-mcp-config "$@"
 EOF
 chmod 755 /usr/local/bin/plangos-claude
 
