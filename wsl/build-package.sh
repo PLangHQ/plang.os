@@ -34,6 +34,8 @@ done
 cp "$HERE/setup.sh" "$HERE/plangos.ico" "$HERE/self-diff.sh" "$HERE/self-carry.sh" "$W/out/"
 find "$W/out" \( -name .db -o -name .data \) -type d -prune -exec rm -rf {} +
 cp "$HERE/update-check.sh" "$HERE/update-rollback.sh" "$W/out/"
+# SELF_MERGED=<file>: paths (one a line) whose bot changes this package already holds, merged by hand: self-carry leaves them out
+[ -z "${SELF_MERGED:-}" ] || cp "$SELF_MERGED" "$W/out/self-merged.txt"
 # Selawik (SIL OFL, Microsoft's Segoe UI look-alike): the interface font, with its license
 cp -r "$HERE/fonts" "$W/out/fonts"
 # the runtime and .NET are 377 MB of 425 and change seldom: a hash of them goes in the package, and a second, small package

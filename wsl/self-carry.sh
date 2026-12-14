@@ -7,22 +7,37 @@
 D=${1:?the self-diff}
 R=${2:-/}
 [ -s "$D" ] || exit 0
+# files whose changes the package ALREADY holds (merged into it by hand against the bot's files: self-merged.txt beside this script, one
+# path a line, e.g. screen/home.js): the diff, taken against an older base, would put them on a second time. They are left out here;
+# the bot's old copies are in the backup like all of them
+M=${3:-$(dirname "$0")/self-merged.txt}
+if [ -s "$M" ]; then
+    awk -v list="$M" 'BEGIN { while ((getline l < list) > 0) skip[l] = 1 }
+         function flush() { if (block != "" && !drop) printf "%s", block; block = "" }
+         /^--- installed\//{ flush(); f = $2; sub("^installed/", "", f); drop = (f in skip) }
+         { block = block $0 "\n" }
+         END { flush() }' "$D" > "$D.fil"
+    [ -s "$D.fil" ] || { rm -f "$D.fil"; exit 0; }
+    SRC="$D.fil"
+else
+    SRC="$D"
+fi
 # a file the bot or the person made (it was not installed: its diff starts "@@ -0,0 ") stays where it is: it is not in the new
 # version, so there is nothing to put it on (patching it onto itself wrote its text twice)
 awk 'function flush() { if (block != "" && keep && !fresh) printf "%s", block; block = ""; fresh = 0 }
      /^--- installed\//{ flush(); keep = ($2 ~ /\.(html|llm|json|svg|md|txt|css|js)$/) }
      { block = block $0 "\n" }
      /^@@ -0,0 /{ fresh = 1 }
-     END { flush() }' "$D" > "$D.carry"
+     END { flush() }' "$SRC" > "$D.carry"
 awk 'function flush() { if (name != "" && !fresh && name !~ /\.(html|llm|json|svg|md|txt|css|js)$/) print name; name = ""; fresh = 0 }
      /^--- installed\//{ flush(); name = $2 }
      /^@@ -0,0 /{ fresh = 1 }
-     END { flush() }' "$D" > "$D.skipped"
+     END { flush() }' "$SRC" > "$D.skipped"
 [ -s "$D.skipped" ] || rm -f "$D.skipped"
 if [ -s "$D.carry" ]; then
     (cd "$R" && patch -p1 -N -s --no-backup-if-mismatch -r "$D.rejects" < "$D.carry" > "$D.log" 2>&1)
 fi
-rm -f "$D.carry"
+rm -f "$D.carry" "$D.fil"
 # a hunk that does not fit because the new version already has its lines (the source took the change in) is not a loss: a
 # rejected hunk counts only when one of its added lines is missing from the new file
 if [ -s "$D.rejects" ]; then
