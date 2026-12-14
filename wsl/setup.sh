@@ -257,7 +257,12 @@ step "shipped copy"
 [ -z "${carry:-}" ] || sh "$P/self-carry.sh" "$carry" /
 step "self-carry"
 mkdir -p /app /.db /.build
-[ -d "$P/apps" ] && cp -r "$P/apps"/. /app/
+# the apps of the package go over /app, but not over a file that was changed in place (the bot changed the browser's tabs: an update
+# overwrote it). Conflicts and what was there before are saved in /system/backup/apps-<time>
+if [ -d "$P/apps" ]; then
+    mkdir -p /system/backup
+    sh "$P/apps-carry.sh" "$P/apps" /app /system/shipped-apps "/system/backup/apps-$(date +%Y%m%d-%H%M%S)"
+fi
 # the web view: web writes the desktop's and the sites' data in /.screen and the browser app's downloads. Nobody
 # else's files are open to web: the folders on the way are only searched, and every database is system's alone
 chmod 755 /

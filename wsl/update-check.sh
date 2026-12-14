@@ -36,6 +36,10 @@ if [ -z "$rej" ]; then ok "no change of the bot was lost"; else bad "changes of 
 skp=$(find /system/backup -name 'self-*.diff.skipped' -newer $since -size +0 2>/dev/null | head -n 3)
 [ -z "$skp" ] || echo "warn goal/code changes of the bot are not carried: $skp"
 
+# an app file changed in place on both sides: the running one was kept, the package's saved for a merge
+for c in /system/backup/apps-*/conflicts.txt; do
+    [ -f "$c" ] && [ "$c" -nt /var/lib/plangos/update-started ] && echo "warn app files changed on both sides (the running ones kept): $(tr '\n' ' ' < "$c")"
+done
 # Claude Code (the person's subscription): installed at the pinned version, run by its own user, and whether the person has logged
 # in (only that the login file exists: nothing of it is read or printed). A warning, not a failure: the desktop does not need it
 echo "ok   the bot thinks with: $(cat /var/lib/plangos/llm 2>/dev/null || echo openai)"

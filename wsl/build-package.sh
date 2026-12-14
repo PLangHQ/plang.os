@@ -31,7 +31,7 @@ for a in "${@:4}"; do
     [ -d "$a/.build" ] && [ -f "$a/app.json" ] || { echo "$a is not a built app" >&2; exit 1; }
     mkdir -p "$W/out/apps" && cp -r "$a" "$W/out/apps/$(basename "$a")"
 done
-cp "$HERE/setup.sh" "$HERE/plangos.ico" "$HERE/self-diff.sh" "$HERE/self-carry.sh" "$W/out/"
+cp "$HERE/setup.sh" "$HERE/plangos.ico" "$HERE/self-diff.sh" "$HERE/self-carry.sh" "$HERE/apps-carry.sh" "$W/out/"
 find "$W/out" \( -name .db -o -name .data \) -type d -prune -exec rm -rf {} +
 cp "$HERE/update-check.sh" "$HERE/update-rollback.sh" "$W/out/"
 # SELF_MERGED=<file>: paths (one a line) whose bot changes this package already holds, merged by hand: self-carry leaves them out
