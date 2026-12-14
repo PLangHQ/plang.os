@@ -45,9 +45,13 @@ if [ "$(cat /var/lib/plangos/claude 2>/dev/null)" != "$CLAUDE_VERSION $CLAUDE_SH
 fi
 # the one way plang starts it (start terminal '/usr/local/bin/plangos-claude', parameters [...]): as the user claude, with the updater
 # off (the version is the pinned one) and its own home
+# cd first: runuser keeps the caller's directory (/root), which the user claude cannot read (Claude Code then read /root/.claude as project
+# settings and its tools failed). BROWSER=false: no Chromium opens inside the distro for the login (a Google login did not work
+# there); Claude Code then prints the link and the person opens it in Windows' browser and pastes the code
 cat > /usr/local/bin/plangos-claude <<'EOF'
 #!/bin/sh
-exec runuser -u claude -- env HOME=/var/lib/claude DISABLE_AUTOUPDATER=1 /usr/local/bin/claude-code "$@"
+cd /var/lib/claude || exit 1
+exec runuser -u claude -- env HOME=/var/lib/claude DISABLE_AUTOUPDATER=1 BROWSER=false /usr/local/bin/claude-code "$@"
 EOF
 chmod 755 /usr/local/bin/plangos-claude
 
