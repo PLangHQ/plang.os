@@ -48,12 +48,15 @@ fi
 # cd first: runuser keeps the caller's directory (/root), which the user claude cannot read (Claude Code then read /root/.claude as project
 # settings and its tools failed). BROWSER=false: no Chromium opens inside the distro for the login (a Google login did not work
 # there); Claude Code then prints the link and the person opens it in Windows' browser and pastes the code.
-# --tools '' (no built-in tools) and --strict-mcp-config (no MCP server from the user's settings) are set HERE, so no caller can
-# forget them: Claude is text only until plang itself gives it a way to act
+# Ingi decided (12-14): Claude may do everything (all its own tools, no questions), so a plang call (-p) runs with bypassPermissions.
+# What it cannot do is set by Linux, not by Claude Code: it is the user claude, never root (bypassPermissions is refused for root
+# anyway). The login (-ClaudeLogin, no -p) runs without it. --strict-mcp-config: no MCP server from the user's settings
 cat > /usr/local/bin/plangos-claude <<'EOF'
 #!/bin/sh
 cd /var/lib/claude || exit 1
-exec runuser -u claude -- env HOME=/var/lib/claude DISABLE_AUTOUPDATER=1 BROWSER=false /usr/local/bin/claude-code --tools '' --strict-mcp-config "$@"
+mode=
+case " $* " in *" -p "*) mode='--permission-mode bypassPermissions' ;; esac
+exec runuser -u claude -- env HOME=/var/lib/claude DISABLE_AUTOUPDATER=1 BROWSER=false /usr/local/bin/claude-code --strict-mcp-config $mode "$@"
 EOF
 chmod 755 /usr/local/bin/plangos-claude
 
