@@ -95,6 +95,7 @@ exec setpriv --reuid=claude --regid=claude --init-groups --no-new-privs -- env -
     ${BASH_DEFAULT_TIMEOUT_MS:+BASH_DEFAULT_TIMEOUT_MS="$BASH_DEFAULT_TIMEOUT_MS"} \
     ${BASH_MAX_TIMEOUT_MS:+BASH_MAX_TIMEOUT_MS="$BASH_MAX_TIMEOUT_MS"} \
     ${CLAUDE_CODE_DISABLE_AUTO_MEMORY:+CLAUDE_CODE_DISABLE_AUTO_MEMORY="$CLAUDE_CODE_DISABLE_AUTO_MEMORY"} \
+    ${CLAUDE_CODE_DISABLE_BACKGROUND_TASKS:+CLAUDE_CODE_DISABLE_BACKGROUND_TASKS="$CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"} \
     /usr/local/bin/claude-code --strict-mcp-config "$@"
 EOF
 chmod 755 /usr/local/bin/plangos-claude
