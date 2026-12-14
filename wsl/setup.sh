@@ -25,11 +25,17 @@ fi
 # sha256 in Anthropic's release manifest, fetched only when the pin is not the one installed (305 MB, not in the package), and a
 # failure here is a warning: the bot and the desktop do not depend on it. It runs as its own user `claude`, never as system: it has no
 # tools of its own (the caller passes --tools ''), the person logs in himself (plangos.ps1 -ClaudeLogin); the login stays in its home
+# Which AI the bot thinks with (plangos.ps1 -Llm / asked at the first install): claude or openai. Kept in /var/lib/plangos/llm; an update
+# without it keeps the stored one; a machine with nothing stored is openai. Claude Code is fetched only for claude (or if already there)
+LLM=${LLM:-$(cat /var/lib/plangos/llm 2>/dev/null || true)}
+LLM=${LLM:-openai}
+case $LLM in claude|openai) ;; *) echo "not a known AI: $LLM" >&2; exit 1 ;; esac
+mkdir -p /var/lib/plangos && printf '%s' "$LLM" > /var/lib/plangos/llm
 CLAUDE_VERSION=2.1.346
 CLAUDE_SHA=b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06
 id claude >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/claude --shell /usr/sbin/nologin claude
 chmod 700 /var/lib/claude
-if [ "$(cat /var/lib/plangos/claude 2>/dev/null)" != "$CLAUDE_VERSION $CLAUDE_SHA" ]; then
+if [ "$LLM" = claude ] && [ "$(cat /var/lib/plangos/claude 2>/dev/null)" != "$CLAUDE_VERSION $CLAUDE_SHA" ]; then
     mkdir -p "/opt/claude/$CLAUDE_VERSION"
     if curl -fsSL --retry 2 -m 600 -o "/opt/claude/$CLAUDE_VERSION/claude.part" "https://downloads.claude.ai/claude-code-releases/$CLAUDE_VERSION/linux-x64/claude" &&
        [ "$(sha256sum "/opt/claude/$CLAUDE_VERSION/claude.part" | cut -d' ' -f1)" = "$CLAUDE_SHA" ]; then
@@ -178,7 +184,7 @@ cat > /system/service/screen.json <<EOF
     "--setenv=XCURSOR_THEME=DMZ-White", "--setenv=XCURSOR_SIZE=24",
     "--setenv=LANG=C.UTF-8","--setenv=WSL_DISTRO_NAME=${WSL_DISTRO_NAME:-plangOS}", "--setenv=BOTAPP_PLANG=/opt/plang/runtime/plang",
     "--setenv=BOTAPP_MODEL=gpt-6.1-terra", "--setenv=BOTAPP_REASONING=low",
-    "--setenv=BOTAPP_WINDOW=1",
+    "--setenv=BOTAPP_WINDOW=1", "--setenv=BOTAPP_ENGINE=${LLM}",
     $VAULT_ENV
     "/opt/plang/runtime/plang", "--llmservice=openai"],
   "folder": "//system/service",

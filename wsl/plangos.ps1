@@ -17,7 +17,10 @@ param(
     # follows when it reaches 0. 0 = no warning
     [ValidateRange(0, 120)][int]$CountdownSeconds = 15,
     # the person logs in to Claude Code (his subscription) himself, in this console: nothing of the login passes anywhere else
-    [switch]$ClaudeLogin
+    [switch]$ClaudeLogin,
+    # which AI the bot thinks with: claude = the person's Claude subscription (Claude Code, installed and logged in), openai = an OpenAI
+    # API key. Asked on a first install; with -Update only when given (it is kept otherwise)
+    [ValidateSet('', 'claude', 'openai')][string]$Llm = ''
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Package) { $Package = Join-Path $PSScriptRoot 'plangos-wsl.tar.gz' }
@@ -122,7 +125,15 @@ if (-not $distro) {
     $full = (Resolve-Path -LiteralPath $Package).Path
     $linux = '/mnt/' + $full.Substring(0, 1).ToLower() + $full.Substring(2).Replace('\', '/')
     $vault = Get-Vault
-    Invoke-Wsl -d $Name -u root -- bash -c "mkdir -p /tmp/plangos && tar -xzf '$linux' -C /tmp/plangos && bash /tmp/plangos/setup.sh /tmp/plangos $vault"
+    if (-not $Llm) {
+        Write-Host ''
+        Write-Host 'Which AI does the plangOS bot think with?'
+        Write-Host '  1  Claude: I have a Claude subscription (Anthropic)'
+        Write-Host '  2  OpenAI, or none of these: an OpenAI API key'
+        $Llm = if ((Read-Host 'Number (Enter = 2)') -eq '1') { 'claude' } else { 'openai' }
+    }
+    Invoke-Wsl -d $Name -u root -- bash -c "mkdir -p /tmp/plangos && tar -xzf '$linux' -C /tmp/plangos && LLM=$Llm bash /tmp/plangos/setup.sh /tmp/plangos $vault"
+    if ($Llm -eq 'claude') { Write-Host "When plangOS is up, log in to Claude once: plangos.ps1 -ClaudeLogin" }
     # wsl.conf (written by setup.sh: no C:, no Windows programs, systemd) counts from the next start
     Invoke-Wsl --terminate $Name
     Set-Content -LiteralPath $done -Value (Get-Date -Format o)
@@ -196,12 +207,13 @@ timeout 20 /opt/plang/runtime/plang Call action=RunGoal 'args={"goal":"RestartCo
         if (-not $want) { $send = (Resolve-Path -LiteralPath $patch).Path; Write-Host "The small package carries no plang: only the bot and the apps are copied." }
         elseif ($want -and ($want -eq $have)) { $send = (Resolve-Path -LiteralPath $patch).Path; Write-Host "Same plang and .NET as on the machine ($want): only the bot and the apps are copied." }
     }
+    $llmEnv = if ($Llm) { "LLM=$Llm " } else { '' }
     Copy-Item -LiteralPath $send -Destination "\\wsl.localhost\$Name\var\tmp\plangos-wsl.tar.gz" -Force
     if ($counting) {
         $left = $CountdownSeconds - ((Get-Date) - $countStart).TotalSeconds
         if ($left -gt 0) { Write-Host ("Waiting {0:N0} s for the warning to run out." -f $left); Start-Sleep -Milliseconds ([int]($left * 1000)) }
     }
-    Invoke-Wsl -d $Name -u root -- bash -c "rm -rf /var/tmp/plangos && mkdir -p /var/tmp/plangos && tar -xzf /var/tmp/plangos-wsl.tar.gz -C /var/tmp/plangos && ${deltaEnv}bash /var/tmp/plangos/setup.sh /var/tmp/plangos $vault && rm -rf /var/tmp/plangos /var/tmp/plangos-wsl.tar.gz"
+    Invoke-Wsl -d $Name -u root -- bash -c "rm -rf /var/tmp/plangos && mkdir -p /var/tmp/plangos && tar -xzf /var/tmp/plangos-wsl.tar.gz -C /var/tmp/plangos && ${deltaEnv}${llmEnv}bash /var/tmp/plangos/setup.sh /var/tmp/plangos $vault && rm -rf /var/tmp/plangos /var/tmp/plangos-wsl.tar.gz"
     # the distro is restarted only when wsl.conf changed (setup.sh leaves a marker): otherwise it keeps running, and plangOS
     # (its service, stopped by setup.sh) is started below. A restart of the distro is seconds the person waits for
     $before = $ErrorActionPreference
