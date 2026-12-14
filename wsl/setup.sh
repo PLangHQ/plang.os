@@ -69,10 +69,23 @@ if [ -d "$P/bot/claude-main" ]; then
     rm -rf /opt/plangos-claude.prev
 fi
 chmod 755 /opt/plangos-claude
+# ra (the one thing Claude's Bash may run: it talks to the bot over its named pipe): root's, executable, not writable by Claude
+[ ! -f /opt/plangos-claude/ra ] || chmod 755 /opt/plangos-claude/ra
+# the group claude has only the user claude (useradd --system makes it); the bot (system) shares its pipe with that group
+getent group claude >/dev/null
+# The wrapper: the environment of Claude is built here, not inherited (the bot's own environment holds its keys: none of it passes). Only
+# what the bot hands over for the engine passes: the pipe, the bash timeouts, the auto-memory switch
 cat > /usr/local/bin/plangos-claude <<'EOF'
 #!/bin/sh
+[ -x /usr/local/bin/claude-code ] || { echo "Claude Code is not installed on this machine (plangos.ps1 -Update -Llm claude)" >&2; exit 127; }
 cd /opt/plangos-claude || exit 1
-exec runuser -u claude -- env HOME=/var/lib/claude DISABLE_AUTOUPDATER=1 BROWSER=false /usr/local/bin/claude-code --strict-mcp-config "$@"
+exec runuser -u claude -- env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/var/lib/claude LANG=C.UTF-8 \
+    DISABLE_AUTOUPDATER=1 BROWSER=false \
+    ${BOTAPP_PIPE:+BOTAPP_PIPE="$BOTAPP_PIPE"} \
+    ${BASH_DEFAULT_TIMEOUT_MS:+BASH_DEFAULT_TIMEOUT_MS="$BASH_DEFAULT_TIMEOUT_MS"} \
+    ${BASH_MAX_TIMEOUT_MS:+BASH_MAX_TIMEOUT_MS="$BASH_MAX_TIMEOUT_MS"} \
+    ${CLAUDE_CODE_DISABLE_AUTO_MEMORY:+CLAUDE_CODE_DISABLE_AUTO_MEMORY="$CLAUDE_CODE_DISABLE_AUTO_MEMORY"} \
+    /usr/local/bin/claude-code --strict-mcp-config "$@"
 EOF
 chmod 755 /usr/local/bin/plangos-claude
 
