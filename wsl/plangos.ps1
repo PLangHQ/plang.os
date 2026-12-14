@@ -154,7 +154,9 @@ timeout 20 /opt/plang/runtime/plang Call action=RunGoal 'args={"goal":"RestartCo
         $said = ((wsl.exe -d $Name -u root -- sh -c "echo $b64 | base64 -d | sh" | Out-String) -replace "`0", '').Trim()
         $ErrorActionPreference = $before
         $global:LASTEXITCODE = 0
-        if ($said) { $counting = $true; Write-Host "A $CountdownSeconds s warning is on the desktop: $said" }
+        # only the bot's own answer counts: any other text (no such goal, an error) means nothing is on the screen
+        if ($said -match 'countdown started') { $counting = $true; Write-Host "A $CountdownSeconds s warning is on the desktop." }
+        elseif ($said) { Write-Host "No warning on the desktop (the bot said: $said). The update goes on." }
     }
     # plang and .NET are 377 MB of the 425 and change seldom: when the small package (next to the big one) carries the same
     # runtime hash as the machine has, only it is copied
@@ -175,7 +177,9 @@ timeout 20 /opt/plang/runtime/plang Call action=RunGoal 'args={"goal":"RestartCo
         # The file may not be there (a machine from before this): sh says nothing and the answer is empty
         $before = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
-        $want = ((tar.exe -xzOf $patch ./RUNTIME.sha | Out-String)).Trim()
+        # list first: extracting a file that is not in the archive makes tar print an error line (the small package has none)
+        $want = ''
+        if ((tar.exe -tzf $patch | Out-String) -match '(?m)^\./RUNTIME\.sha\s*$') { $want = ((tar.exe -xzOf $patch ./RUNTIME.sha | Out-String)).Trim() }
         $have = ((wsl.exe -d $Name -u root -- sh -c 'cat /opt/plang/RUNTIME.sha 2>/dev/null || true' | Out-String) -replace "`0", '').Trim()
         $ErrorActionPreference = $before
         $global:LASTEXITCODE = 0
