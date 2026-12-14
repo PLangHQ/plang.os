@@ -73,13 +73,16 @@ chmod 755 /opt/plangos-claude
 [ ! -f /opt/plangos-claude/ra ] || chmod 755 /opt/plangos-claude/ra
 # the group claude has only the user claude (useradd --system makes it); the bot (system) shares its pipe with that group
 getent group claude >/dev/null
+# setpriv (not runuser/su): it replaces itself with the program (exec chain: wrapper -> setpriv -> env -> claude, ONE pid), so a stop or
+# kill from the bot reaches Claude Code itself. runuser/su stay as a parent and fork the program: a SIGKILL to the wrapper's pid then
+# left the program running (the 4 idle claude processes seen on 12-14). no-new-privs: nothing it runs can gain rights by setuid
 # The wrapper: the environment of Claude is built here, not inherited (the bot's own environment holds its keys: none of it passes). Only
 # what the bot hands over for the engine passes: the pipe, the bash timeouts, the auto-memory switch
 cat > /usr/local/bin/plangos-claude <<'EOF'
 #!/bin/sh
 [ -x /usr/local/bin/claude-code ] || { echo "Claude Code is not installed on this machine (plangos.ps1 -Update -Llm claude)" >&2; exit 127; }
 cd /opt/plangos-claude || exit 1
-exec runuser -u claude -- env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/var/lib/claude LANG=C.UTF-8 \
+exec setpriv --reuid=claude --regid=claude --init-groups --no-new-privs -- env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/var/lib/claude LANG=C.UTF-8 \
     DISABLE_AUTOUPDATER=1 BROWSER=false \
     ${BOTAPP_PIPE:+BOTAPP_PIPE="$BOTAPP_PIPE"} \
     ${BASH_DEFAULT_TIMEOUT_MS:+BASH_DEFAULT_TIMEOUT_MS="$BASH_DEFAULT_TIMEOUT_MS"} \
