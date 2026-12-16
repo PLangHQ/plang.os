@@ -39,8 +39,30 @@ skp=$(find /system/backup -name 'self-*.diff.skipped' -newer $since -size +0 2>/
 # the users change (step A): the user plang owns the data (only owners; the desktop still runs as system until step B)
 if id plang >/dev/null 2>&1; then
     if [ -f /var/lib/plangos/owners-off ]; then echo "warn plangos-owners is switched off (update-rollback owners)"
-    elif [ "$(stat -c %U /.db 2>/dev/null)" = plang ] && [ "$(stat -c %U /Start.goal 2>/dev/null)" = plang ]; then ok "plang owns /.db and the bot's files; system.sqlite is $(stat -c %U:%a /.db/system.sqlite 2>/dev/null || echo 'not there')"
-    else bad "the data is not plang's (plangos-owners did not run?): /.db is $(stat -c %U /.db 2>/dev/null)"; fi
+    elif [ "$(stat -c %G /.db 2>/dev/null)" = plangos ] && [ "$(stat -c %U /Start.goal 2>/dev/null)" != root ]; then ok "the data is shared through the group plangos; /.db is $(stat -c %U:%G:%a /.db)"
+    else bad "the data is not shared (plangos-owners did not run?): /.db is $(stat -c %U:%G:%a /.db 2>/dev/null)"; fi
+    # only system.sqlite is plang's alone (its journals too)
+    sq=$(find /.db -maxdepth 1 -name 'system.sqlite*' ! -perm 600 2>/dev/null | head -n 3)
+    [ -z "$sq" ] || bad "not 600: $sq"
+    [ "$(stat -c %U /.db/system.sqlite 2>/dev/null)" = plang ] && ok "system.sqlite is plang's alone (600)" || bad "system.sqlite is not plang's"
+    # the user bot can write where the plang runtime wrote (a folder or file it cannot is listed)
+    nw=$(find /app /.build -maxdepth 3 ! -type l ! -path /app/browser/download ! -perm -g+w 2>/dev/null | head -n 3 | tr '\n' ' ')
+    [ -z "$nw" ] && ok "shared folders and files are group-writable" || echo "warn not group-writable: $nw"
+    # the repos both run git in: safe.directory only for the listed ones, config/hooks/info plang's and not group-writable
+    if [ -f /etc/plangos/shared-repos.txt ]; then
+        listed=$(grep -c '^[[:space:]]*directory' /etc/gitconfig 2>/dev/null || true)
+        want=$(grep -c '^/' /etc/plangos/shared-repos.txt)
+        [ "${listed:-0}" = "$want" ] && ok "git: safe.directory for exactly the $want listed repos" || bad "git: /etc/gitconfig has ${listed:-0} safe.directory, the list has $want"
+        grep -q '\*' /etc/gitconfig 2>/dev/null && bad "git: a * in /etc/gitconfig"
+        while IFS= read -r r; do
+            case $r in /*) ;; *) continue ;; esac
+            [ -d "$r/.git" ] || continue
+            g=$(find "$r/.git/config" "$r/.git/hooks" "$r/.git/info" -perm -g+w -o -perm -o+w -o ! -user plang 2>/dev/null | head -n 2 | tr '\n' ' ')
+            [ -z "$g" ] && ok "git: $r config/hooks/info are plang's, not group-writable" || bad "git: $r: $g"
+        done < /etc/plangos/shared-repos.txt
+    fi
+    id bot >/dev/null 2>&1 && [ "$(id -gn bot)" = plangos ] && [ "$(id -gn plang)" = plangos ] && ok "plang and bot are both in the group plangos" || bad "plang/bot are not both in the group plangos"
+    ! id claude >/dev/null 2>&1 && ok "no user claude (it is bot)" || bad "the user claude still exists"
     [ "$(stat -c %U /app/browser/download 2>/dev/null)" = web ] && ok "the browser's downloads are web's" || bad "/app/browser/download is not web's"
 else
     bad "no user plang"
@@ -55,8 +77,8 @@ echo "ok   the bot thinks with: $(cat /var/lib/plangos/llm 2>/dev/null || echo o
 if [ -x /usr/local/bin/claude-code ]; then
     cv=$(timeout 20 /usr/local/bin/plangos-claude --version 2>/dev/null | head -n 1)
     ok "claude code ${cv:-installed}"
-    [ "$(stat -c %a /var/lib/claude 2>/dev/null)" = 700 ] && ok "claude's home is private" || bad "claude's home is not 700"
-    if [ -f /var/lib/claude/.claude/.credentials.json ]; then ok "claude: logged in"; else echo "warn claude: not logged in yet (plangos.ps1 -ClaudeLogin)"; fi
+    [ "$(stat -c %a /var/lib/bot 2>/dev/null)" = 700 ] && ok "bot's home is private" || bad "bot's home is not 700"
+    if [ -f /var/lib/bot/.claude/.credentials.json ]; then ok "claude: logged in"; else echo "warn claude: not logged in yet (plangos.ps1 -ClaudeLogin)"; fi
 elif [ "$(cat /var/lib/plangos/llm 2>/dev/null)" = claude ]; then
     echo "warn claude code is not installed (no network at the last update, or the checksum was wrong): see the update output"
 fi

@@ -1,35 +1,31 @@
 #!/bin/sh
-# /usr/local/sbin/plangos-owners: the data and the bot's files belong to the user plang (step A of the users change, 2026-12-16).
-# Root runs it (at the end of every update and before every start of the service). It only changes OWNERS: no mode, no content, nothing
-# deleted. The first time, the owners as they were are written to /system/backup/owners-<time>.list (u:g TAB path, NUL separated) so that
-# `sh /system/update-rollback owners` puts them back. The system's own folders (/system, /opt, /var/lib/plangos) stay root's;
-# what the web user owns (the browser's downloads, /.screen/browser, /.screen/downloads, /home/web) stays the web user's.
-# PLANGOS_OWNERS_ROOT=<dir> (a test) works on that tree instead of /, and PLANGOS_OWNERS_CHOWN=<command> replaces chown
+# /usr/local/sbin/plangos-owners: plang and bot share the data and the bot's files (users change, 2026-12-16). Root runs it at the end of every
+# update and before every start of the service. It changes OWNER (root-owned things become plang's) and GROUP/MODE (group plangos, group
+# read+write, setgid folders, default ACL so what is made later in a folder is group-writable too); nothing is deleted, no content changes.
+# Not shared: system.sqlite (and its -wal/-shm): plang 600, plang's alone; /.db/claude: plang's alone until Ingi has seen what it holds.
+# Shared git repos (/etc/plangos/shared-repos.txt, exact paths): safe.directory for those in /etc/gitconfig, and in each of them
+# .git/config, .git/hooks and .git/info are plang's and not group-writable: bot cannot plant a hook that plang's git would run.
+# The web user's folders (the browser's downloads, /.screen/browser, /.screen/downloads) are left alone. The first time, the owners as they
+# were are written to /system/backup/owners-<time>.list (u:g TAB path, NUL separated): `sh /system/update-rollback owners` puts them back.
+# Tests: PLANGOS_OWNERS_ROOT=<dir> works on that tree, PLANGOS_OWNERS_CHOWN / _CHGRP / _CHMOD / _SETFACL replace the commands
 set -eu
 R=${PLANGOS_OWNERS_ROOT:-}
 CH=${PLANGOS_OWNERS_CHOWN:-chown}
+CG=${PLANGOS_OWNERS_CHGRP:-chgrp}
+CM=${PLANGOS_OWNERS_CHMOD:-chmod}
+FA=${PLANGOS_OWNERS_SETFACL:-setfacl}
+STATE=${PLANGOS_OWNERS_STATE:-/var/lib/plangos}
+BACKUP=${PLANGOS_OWNERS_BACKUP:-/system/backup}
+REPOS=${PLANGOS_OWNERS_REPOS:-/etc/plangos/shared-repos.txt}
+GITCONFIG=${PLANGOS_OWNERS_GITCONFIG:-/etc/gitconfig}
 if [ -z "${PLANGOS_OWNERS_ROOT:-}" ]; then
     [ "$(id -u)" = 0 ] || { echo "run as system" >&2; exit 1; }
-    id plang >/dev/null 2>&1 || { echo "no user plang" >&2; exit 1; }
+    id plang >/dev/null 2>&1 && getent group plangos >/dev/null || { echo "no user plang / group plangos" >&2; exit 1; }
 fi
-O=plang:plang
-STATE=${PLANGOS_OWNERS_STATE:-/var/lib/plangos}
-# what the user claude owns is claude's work (memory, repos, documents in an app's folders): never taken over
-KEEP=${PLANGOS_OWNERS_KEEP:-claude}
+O=plang
+G=plangos
 # switched off by `update-rollback owners`
 [ ! -f "$STATE/owners-off" ] || exit 0
-BACKUP=${PLANGOS_OWNERS_BACKUP:-/system/backup}
-
-# every folder above a path of the bot, up to (not including) the root: the bot writes in them when it changes itself
-own_path() { # <path under $R, no leading ./>
-    p=$1
-    [ -e "$R/$p" ] && [ "$(stat -c %U "$R/$p")" != "$KEEP" ] && $CH -h "$O" "$R/$p" || true
-    d=$(dirname "$p")
-    while [ "$d" != / ] && [ "$d" != . ] && [ -n "$d" ]; do
-        [ -d "$R/$d" ] && [ "$(stat -c %U "$R/$d")" != "$KEEP" ] && $CH "$O" "$R/$d" || true
-        d=$(dirname "$d")
-    done
-}
 
 # the owners as they were, once: before the first change
 if [ ! -f "$STATE/owners-saved" ]; then
@@ -39,49 +35,74 @@ if [ ! -f "$STATE/owners-saved" ]; then
         for d in /.db /.build /.next /app /.screen; do
             [ -e "$R$d" ] && find "$R$d" -xdev -printf '%u:%g\t%p\0' 2>/dev/null || true
         done
-        if [ -f "$R/system/bot.files" ]; then
-            while IFS= read -r f; do
-                f=${f#./}; [ -n "$f" ] || continue
-                p=$f
-                [ -e "$R/$p" ] && printf '%s\t%s\0' "$(stat -c %U:%G "$R/$p")" "$R/$p"
-                d=$(dirname "$p")
-                while [ "$d" != / ] && [ "$d" != . ] && [ -n "$d" ]; do
-                    [ -d "$R/$d" ] && printf '%s\t%s\0' "$(stat -c %U:%G "$R/$d")" "$R/$d"
-                    d=$(dirname "$d")
-                done
-            done < "$R/system/bot.files"
-        fi
     } > "$L"
     : > "$STATE/owners-saved"
 fi
 
-# the first version took claude's folders too (/app/hopkaup/.bot, tol.hopkaup.is, doc: 12-16): what the list says was claude's goes back
-if [ -f "$STATE/owners-saved" ] && [ ! -f "$STATE/owners-claude-restored" ]; then
-    L1=$(ls -1t "$BACKUP"/owners-*.list 2>/dev/null | tail -n 1 || true)
-    if [ -n "$L1" ] && command -v bash >/dev/null; then
-        bash -c 'while IFS=$'"'"'\t'"'"' read -r -d "" ug p; do case $ug in "$2":*) [ -e "$p" ] && "$3" -h "$ug" "$p";; esac; done < "$1"; true' _ "$L1" "$KEEP" "$CH" || true
-    fi
-    : > "$STATE/owners-claude-restored"
-fi
+# one shared tree: what root owns becomes plang's; group plangos; group read+write; folders setgid and with a default ACL.
+# The web user's folders are pruned (left as they are)
+share_tree() { # <path>
+    t=$1
+    [ -e "$t" ] || return 0
+    P="\( -path $R/app/browser/download -o -path $R/.screen/browser -o -path $R/.screen/downloads \) -prune -o"
+    eval "find \"\$t\" $P -user root -exec \$CH -h \"\$O\" {} +"
+    eval "find \"\$t\" $P ! -type l -exec \$CG \"\$G\" {} +"
+    eval "find \"\$t\" $P ! -type l -exec \$CM g+rwX {} +"
+    eval "find \"\$t\" $P -type d -exec \$CM g+s {} + -exec \$FA -d -m \"g:\$G:rwX\" {} +"
+}
+for d in /.db /.build /.next /app /.screen; do share_tree "$R$d"; done
 
-# the data and the apps
-for d in /.db /.build /.next; do [ ! -e "$R$d" ] || find "$R$d" ! -user "$KEEP" -exec $CH -h "$O" {} +; done
-# /app: everything but the browser's downloads (web's)
-if [ -d "$R/app" ]; then
-    find "$R/app" -path "$R/app/browser/download" -prune -o ! -user "$KEEP" -exec $CH -h "$O" {} +
-fi
-# /.screen: its own files; the web user's two folders are left alone
-if [ -d "$R/.screen" ]; then
-    $CH "$O" "$R/.screen"
-    find "$R/.screen" -mindepth 1 ! -path "$R/.screen/browser" ! -path "$R/.screen/browser/*" ! -path "$R/.screen/downloads" ! -path "$R/.screen/downloads/*" ! -user "$KEEP" -exec $CH -h "$O" {} +
-fi
-# the bot's own files at / and the folders above them; never "/" itself
+# the bot's own files at / and the folders above them (never "/" itself)
 if [ -f "$R/system/bot.files" ]; then
     while IFS= read -r f; do
         f=${f#./}; [ -n "$f" ] || continue
-        own_path "$f"
+        [ -e "$R/$f" ] && [ ! -L "$R/$f" ] || continue
+        [ "$(stat -c %U "$R/$f")" != root ] || $CH -h "$O" "$R/$f"
+        $CG "$G" "$R/$f"; $CM g+rwX "$R/$f"
+        d=$(dirname "$f")
+        while [ "$d" != / ] && [ "$d" != . ] && [ -n "$d" ]; do
+            [ -d "$R/$d" ] || break
+            [ "$(stat -c %U "$R/$d")" != root ] || $CH "$O" "$R/$d"
+            $CG "$G" "$R/$d"; $CM g+rwxs "$R/$d"; $FA -d -m "g:$G:rwX" "$R/$d"
+            d=$(dirname "$d")
+        done
     done < "$R/system/bot.files"
 fi
-# the database of the keys: plang's alone
-[ ! -f "$R/.db/system.sqlite" ] || chmod 600 "$R/.db/system.sqlite"
+
+# NOT shared: the keys' database (its journals too) and the claude folder's own db, until Ingi has seen what it holds
+for f in "$R"/.db/system.sqlite*; do
+    [ -e "$f" ] || continue
+    $FA -b "$f" 2>/dev/null || true
+    $CH "$O:$O" "$f"; $CM 600 "$f"
+done
+if [ -d "$R/.db/claude" ]; then
+    $FA -R -b "$R/.db/claude" 2>/dev/null || true
+    $CH -R "$O:$O" "$R/.db/claude"; $CM -R u=rwX,g=,o= "$R/.db/claude"
+fi
+
+# the repos both users run git in: safe.directory for exactly these paths, and the files git would execute are plang's alone
+if [ -f "$REPOS" ]; then
+    {
+        echo "# written by plangos-owners from $REPOS: exact paths, never *"
+        echo "[safe]"
+        while IFS= read -r r; do
+            case $r in ''|'#'*) continue ;; /*) ;; *) continue ;; esac
+            case $r in *'*'*|*..*) continue ;; esac
+            printf '\tdirectory = %s\n' "$r"
+        done < "$REPOS"
+    } > "$GITCONFIG.new" && mv "$GITCONFIG.new" "$GITCONFIG" && $CM 644 "$GITCONFIG"
+    while IFS= read -r r; do
+        case $r in ''|'#'*) continue ;; /*) ;; *) continue ;; esac
+        case $r in *'*'*|*..*) continue ;; esac
+        [ -d "$R$r/.git" ] || continue
+        $CH "$O" "$R$r"
+        git config -f "$R$r/.git/config" core.sharedRepository group 2>/dev/null || true
+        for p in config hooks info; do
+            [ -e "$R$r/.git/$p" ] || continue
+            $CH -R -h "$O:$O" "$R$r/.git/$p"
+            $CM -R go-w "$R$r/.git/$p"
+            $FA -R -b "$R$r/.git/$p" 2>/dev/null || true
+        done
+    done < "$REPOS"
+fi
 exit 0

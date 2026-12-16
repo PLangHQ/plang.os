@@ -5,6 +5,17 @@
 # package that was there before, so /system/shipped matches the bot again
 set -eu
 [ "$(id -u)" = 0 ] || { echo "run as system" >&2; exit 1; }
+# `users`: the user bot is called claude again (uid and files unchanged, so nothing is chowned) and its home is /var/lib/claude. The group
+# plangos stays (plang and the data's group). Do it before `owners`. Afterwards update with the package from before the rename
+if [ "${1:-}" = users ]; then
+    id bot >/dev/null 2>&1 || { echo "no user bot" >&2; exit 1; }
+    systemctl stop plangos plangos-desktop 2>/dev/null || true
+    pkill -KILL -u bot 2>/dev/null || true
+    usermod -l claude -d /var/lib/claude -m bot
+    getent group bot >/dev/null && groupmod -n claude bot
+    echo "bot is claude again; run -Update with the package from before the rename"
+    exit 0
+fi
 # `owners`: puts every owner back as it was before the users change (plang owns the data since 2026-12-16), from the newest
 # /system/backup/owners-*.list (u:g TAB path, NUL separated). Only owners: nothing else is touched
 if [ "${1:-}" = owners ]; then

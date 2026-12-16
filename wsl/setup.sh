@@ -14,7 +14,7 @@ VAULT=${2:-}   # a machine whose keys come from a vault: its public iroh address
 
 export DEBIAN_FRONTEND=noninteractive
 # the packages are fetched only when the list is not the one installed last time (an update with the same list takes no network)
-DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 patch fonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme fonts-cascadia-code fonts-crosextra-carlito fonts-crosextra-caladea unzip curl procps wl-clipboard"
+DEBS="chromium chromium-sandbox ca-certificates libicu76 libssl3t64 iproute2 acl patchfonts-dejavu-core fonts-liberation fonts-noto-color-emoji dmz-cursor-theme breeze-cursor-theme fonts-cascadia-code fonts-crosextra-carlito fonts-crosextra-caladea unzip curl procps wl-clipboard"
 if [ "$(cat /var/lib/plangos/debs 2>/dev/null)" != "$DEBS" ]; then
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends $DEBS >/dev/null
@@ -40,8 +40,19 @@ printf '%s' "$REMOTE" > /var/lib/plangos/remote
 REMOTE_VALUE=0; [ "$REMOTE" = on ] && REMOTE_VALUE=1
 CLAUDE_VERSION=2.1.346
 CLAUDE_SHA=b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06
-id claude >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/claude --shell /usr/sbin/nologin claude
-chmod 700 /var/lib/claude
+# The users (2026-12-16): root = the service only; plang = the desktop, the bot, the data; bot = Claude Code (was `claude`: renamed, same uid, so
+# no file changes owner by the rename; its home /var/lib/claude moves to /var/lib/bot with the login); web = the browser. plang and bot share
+# files through the group plangos (their primary group): setgid folders, group-writable (plangos-owners, default ACLs). Only system.sqlite is plang's alone
+getent group plangos >/dev/null || groupadd --system plangos
+if id claude >/dev/null 2>&1 && ! id bot >/dev/null 2>&1; then
+    # usermod refuses a user that has a process: nothing of Claude runs while an update runs
+    pkill -KILL -u claude 2>/dev/null || true
+    usermod -l bot -d /var/lib/bot -m claude
+    getent group claude >/dev/null && groupmod -n bot claude
+fi
+id bot >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/bot --shell /usr/sbin/nologin bot
+usermod -g plangos bot
+chmod 700 /var/lib/bot
 if [ "$LLM" = claude ] && [ "$(cat /var/lib/plangos/claude 2>/dev/null)" != "$CLAUDE_VERSION $CLAUDE_SHA" ]; then
     mkdir -p "/opt/claude/$CLAUDE_VERSION"
     if curl -fsSL --retry 2 -m 600 -o "/opt/claude/$CLAUDE_VERSION/claude.part" "https://downloads.claude.ai/claude-code-releases/$CLAUDE_VERSION/linux-x64/claude" &&
@@ -89,7 +100,8 @@ cat > /usr/local/bin/plangos-claude <<'EOF'
 #!/bin/sh
 [ -x /usr/local/bin/claude-code ] || { echo "Claude Code is not installed on this machine (plangos.ps1 -Update -Llm claude)" >&2; exit 127; }
 cd /opt/plangos-claude || exit 1
-exec setpriv --reuid=claude --regid=claude --init-groups --no-new-privs -- env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/var/lib/claude LANG=C.UTF-8 \
+umask 007
+exec setpriv --reuid=bot --regid=plangos --init-groups --no-new-privs -- env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/var/lib/bot LANG=C.UTF-8 \
     DISABLE_AUTOUPDATER=1 BROWSER=false \
     ${BOTAPP_PIPE:+BOTAPP_PIPE="$BOTAPP_PIPE"} \
     ${BASH_DEFAULT_TIMEOUT_MS:+BASH_DEFAULT_TIMEOUT_MS="$BASH_DEFAULT_TIMEOUT_MS"} \
@@ -106,9 +118,12 @@ id web >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /usr/sbin/nol
 # plang: the user the desktop and the bot are to run as (users change, 2026-12-16; root stays the service's alone). Step A: the user exists, owns
 # the data and the bot's files (plangos-owners), is in the group claude (the pipes); the desktop still runs as system until step B
 id plang >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/plang --shell /usr/sbin/nologin plang
-usermod -aG claude plang
+usermod -g plangos plang
 chmod 700 /var/lib/plang
 cp "$P/plangos-owners.sh" /usr/local/sbin/plangos-owners && chmod 755 /usr/local/sbin/plangos-owners
+# the repos both plang and bot run git in (exact paths, one per line): safe.directory for exactly these, in the SYSTEM config (see plangos-owners)
+mkdir -p /etc/plangos
+[ -f /etc/plangos/shared-repos.txt ] || printf '%s\n' /app/hopkaup/tol.hopkaup.is > /etc/plangos/shared-repos.txt
 [ "$(id -u web)" = 1000 ] || { echo "the user web is not uid 1000: WSLg's display would not open to it" >&2; exit 1; }
 # the runtime starts chromium as web by itself (web view: the desktop page and the sites in its views); an earlier
 # install had a wrapper that did it
@@ -208,13 +223,14 @@ cat > /system/service/screen.json <<EOF
 {
   "command": "/usr/bin/systemd-run",
   "parameters": ["--quiet", "--pipe", "--wait", "--collect", "--unit=plangos-desktop",
-    "--property=WorkingDirectory=/", "--property=UMask=0077","--property=StandardError=journal", "--setenv=HOME=/root",
+    "--property=WorkingDirectory=/", "--property=UMask=0007","--property=StandardError=journal", "--setenv=HOME=/root",
     "--setenv=DISPLAY=:0", "--setenv=WAYLAND_DISPLAY=wayland-0", "--setenv=XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir",
     "--setenv=DOTNET_ROOT=/opt/plang/dotnet", "--setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1",
     "--setenv=XCURSOR_THEME=DMZ-White", "--setenv=XCURSOR_SIZE=24",
     "--setenv=LANG=C.UTF-8","--setenv=WSL_DISTRO_NAME=${WSL_DISTRO_NAME:-plangOS}", "--setenv=BOTAPP_PLANG=/opt/plang/runtime/plang",
     "--setenv=BOTAPP_MODEL=gpt-6.1-terra", "--setenv=BOTAPP_REASONING=low",
     "--setenv=BOTAPP_WINDOW=1", "--setenv=BOTAPP_ENGINE=${LLM}", "--setenv=BOTAPP_REMOTE=${REMOTE_VALUE}",
+    "--setenv=BOTAPP_PIPE_GROUP=plangos",
     $VAULT_ENV
     "/opt/plang/runtime/plang", "--llmservice=openai"],
   "folder": "//system/service",

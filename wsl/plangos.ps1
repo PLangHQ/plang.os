@@ -85,7 +85,7 @@ if ($distro -and -not (Test-Ours $distro)) {
 if ($ClaudeLogin) {
     if (-not $distro) { throw "plangOS ($Name) is not installed." }
     Write-Host 'Claude Code opens here. If it asks you to log in, follow what it says (open the link, paste the code), then leave it with /exit.'
-    Write-Host 'The login is kept for the user claude inside plangOS only.'
+    Write-Host 'The login is kept for the user bot inside plangOS only.'
     wsl.exe -d $Name -u root -- /usr/local/bin/plangos-claude
     return
 }
