@@ -44,13 +44,21 @@ CLAUDE_SHA=b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06
 # no file changes owner by the rename; its home /var/lib/claude moves to /var/lib/bot with the login); web = the browser. plang and bot share
 # files through the group plangos (their primary group): setgid folders, group-writable (plangos-owners, default ACLs). Only system.sqlite is plang's alone
 getent group plangos >/dev/null || groupadd --system plangos
+# every step can be met half done (an update that stopped in the middle): name, group name, and home are each done on their own
 if id claude >/dev/null 2>&1 && ! id bot >/dev/null 2>&1; then
     # usermod refuses a user that has a process: nothing of Claude runs while an update runs
     pkill -KILL -u claude 2>/dev/null || true
-    usermod -l bot -d /var/lib/bot -m claude
-    getent group claude >/dev/null && groupmod -n bot claude
+    usermod -l bot claude
 fi
+if getent group claude >/dev/null && ! getent group bot >/dev/null; then groupmod -n bot claude; fi
 id bot >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/bot --shell /usr/sbin/nologin bot
+# the home moves to /var/lib/bot with the login in it. A /var/lib/bot that is already there (an earlier try, not this user's home) is not
+# deleted: it is moved aside as /var/lib/bot.before-<time>
+if [ "$(getent passwd bot | cut -d: -f6)" != /var/lib/bot ]; then
+    pkill -KILL -u bot 2>/dev/null || true
+    [ ! -e /var/lib/bot ] || mv /var/lib/bot "/var/lib/bot.before-$(date +%Y%m%d-%H%M%S)"
+    usermod -d /var/lib/bot -m bot
+fi
 usermod -g plangos bot
 chmod 700 /var/lib/bot
 if [ "$LLM" = claude ] && [ "$(cat /var/lib/plangos/claude 2>/dev/null)" != "$CLAUDE_VERSION $CLAUDE_SHA" ]; then
