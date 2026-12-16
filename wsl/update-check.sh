@@ -53,7 +53,7 @@ if id plang >/dev/null 2>&1; then
         listed=$(grep -c '^[[:space:]]*directory' /etc/gitconfig 2>/dev/null || true)
         want=$(grep -c '^/' /etc/plangos/shared-repos.txt)
         [ "${listed:-0}" = "$want" ] && ok "git: safe.directory for exactly the $want listed repos" || bad "git: /etc/gitconfig has ${listed:-0} safe.directory, the list has $want"
-        grep -q '\*' /etc/gitconfig 2>/dev/null && bad "git: a * in /etc/gitconfig"
+        grep -v '^[[:space:]]*#' /etc/gitconfig 2>/dev/null | grep -q '\*' && bad "git: a * in /etc/gitconfig"
         while IFS= read -r r; do
             case $r in /*) ;; *) continue ;; esac
             [ -d "$r/.git" ] || continue
