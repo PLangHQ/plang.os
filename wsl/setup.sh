@@ -2,6 +2,8 @@
 # setup.sh <unpacked package> [vault endpoint] - run once, as system, inside the fresh Debian distro. Lays plangOS out as on a real
 # machine: the bot app at /, running as system (it may do everything), the daemon in /system/service.
 set -euo pipefail
+# a step that fails says which one (an update stopped without a word on 12-16: `getent group claude` is 2 when the group is gone)
+trap 'echo "setup.sh stopped at line $LINENO: $BASH_COMMAND (exit $?)" >&2' ERR
 # the time of each part, in ms since the start: an update that is slow shows where
 T0=$(date +%s%N)
 step() { echo "setup +$(( ($(date +%s%N) - T0) / 1000000 )) ms: $1"; }
@@ -54,11 +56,16 @@ if getent group claude >/dev/null && ! getent group bot >/dev/null; then groupmo
 id bot >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/bot --shell /usr/sbin/nologin bot
 # the home moves to /var/lib/bot with the login in it. A /var/lib/bot that is already there (an earlier try, not this user's home) is not
 # deleted: it is moved aside as /var/lib/bot.before-<time>
-if [ "$(getent passwd bot | cut -d: -f6)" != /var/lib/bot ]; then
+# (the passwd entry may already say /var/lib/bot while the login is still in /var/lib/claude: an update stopped between the two on 12-16,
+# and the Claude sessions started meanwhile made a new, empty /var/lib/bot). So: where the login is decides, not the passwd entry
+if [ -d /var/lib/claude ] && [ ! -L /var/lib/claude ]; then
     pkill -KILL -u bot 2>/dev/null || true
     [ ! -e /var/lib/bot ] || mv /var/lib/bot "/var/lib/bot.before-$(date +%Y%m%d-%H%M%S)"
-    usermod -d /var/lib/bot -m bot
+    mv /var/lib/claude /var/lib/bot
 fi
+usermod -d /var/lib/bot bot
+[ -d /var/lib/bot ] || install -d -o bot -g plangos -m 700 /var/lib/bot
+chown bot:plangos /var/lib/bot
 usermod -g plangos bot
 chmod 700 /var/lib/bot
 if [ "$LLM" = claude ] && [ "$(cat /var/lib/plangos/claude 2>/dev/null)" != "$CLAUDE_VERSION $CLAUDE_SHA" ]; then
@@ -97,8 +104,8 @@ fi
 chmod 755 /opt/plangos-claude
 # ra (the one thing Claude's Bash may run: it talks to the bot over its named pipe): root's, executable, not writable by Claude
 [ ! -f /opt/plangos-claude/ra ] || chmod 755 /opt/plangos-claude/ra
-# the group claude has only the user claude (useradd --system makes it); the bot (system) shares its pipe with that group
-getent group claude >/dev/null
+# the pipe is shared with the group plangos (screen.json BOTAPP_PIPE_GROUP): both plang and bot are in it
+getent group plangos >/dev/null
 # setpriv (not runuser/su): it replaces itself with the program (exec chain: wrapper -> setpriv -> env -> claude, ONE pid), so a stop or
 # kill from the bot reaches Claude Code itself. runuser/su stay as a parent and fork the program: a SIGKILL to the wrapper's pid then
 # left the program running (the 4 idle claude processes seen on 12-14). no-new-privs: nothing it runs can gain rights by setuid
