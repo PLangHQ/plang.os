@@ -103,6 +103,12 @@ chmod 755 /usr/local/bin/plangos-claude
 # the plang bot is the system administrator: it runs as system. Web pages do not: chromium renders them as the user
 # web, with its own sandbox (it has none as system). uid 1000: WSLg's display belongs to it
 id web >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /usr/sbin/nologin web
+# plang: the user the desktop and the bot are to run as (users change, 2026-12-16; root stays the service's alone). Step A: the user exists, owns
+# the data and the bot's files (plangos-owners), is in the group claude (the pipes); the desktop still runs as system until step B
+id plang >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/plang --shell /usr/sbin/nologin plang
+usermod -aG claude plang
+chmod 700 /var/lib/plang
+cp "$P/plangos-owners.sh" /usr/local/sbin/plangos-owners && chmod 755 /usr/local/sbin/plangos-owners
 [ "$(id -u web)" = 1000 ] || { echo "the user web is not uid 1000: WSLg's display would not open to it" >&2; exit 1; }
 # the runtime starts chromium as web by itself (web view: the desktop page and the sites in its views); an earlier
 # install had a wrapper that did it
@@ -298,6 +304,9 @@ chmod 711 /.screen
 chown -R web:web /.screen/browser /.screen/downloads
 chmod 700 /.screen/browser /.screen/downloads
 find /app -maxdepth 2 -name .db -type d -exec chmod 700 {} +
+# the data and the bot's files belong to plang (owners only; the list of the owners as they were is saved the first time)
+/usr/local/sbin/plangos-owners
+step "owners"
 
 cat > /etc/systemd/system/plangos.service <<'EOF'
 [Unit]
@@ -311,6 +320,8 @@ Environment=DOTNET_ROOT=/opt/plang/dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1
 ExecStart=/opt/plang/runtime/plang
 # the desktop is a unit of its own and outlives the daemon: while it is there, a new daemon cannot start one
 ExecStartPre=/bin/sh -c 'systemctl stop plangos-desktop.service 2>/dev/null || true'
+# what the desktop made while it ran as system belongs to plang again before the next start (a failure here does not stop the start)
+ExecStartPre=-/usr/local/sbin/plangos-owners
 ExecStopPost=/bin/sh -c 'systemctl stop plangos-desktop.service 2>/dev/null || true'
 # a failure is started again; closing the desktop's window ends plangOS and it stays ended (the shortcut starts it)
 Restart=on-failure

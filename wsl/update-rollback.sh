@@ -5,6 +5,19 @@
 # package that was there before, so /system/shipped matches the bot again
 set -eu
 [ "$(id -u)" = 0 ] || { echo "run as system" >&2; exit 1; }
+# `owners`: puts every owner back as it was before the users change (plang owns the data since 2026-12-16), from the newest
+# /system/backup/owners-*.list (u:g TAB path, NUL separated). Only owners: nothing else is touched
+if [ "${1:-}" = owners ]; then
+    l=$(ls -1t /system/backup/owners-*.list 2>/dev/null | head -n 1 || true)
+    [ -n "$l" ] || { echo "no owners list found" >&2; exit 1; }
+    systemctl stop plangos plangos-desktop 2>/dev/null || true
+    # bash (read -d): the list is NUL separated. plangos-owners stays off (owners-off) until someone removes that file
+    : > /var/lib/plangos/owners-off
+    bash -c 'n=0; while IFS=$'"'"'\t'"'"' read -r -d "" ug p; do [ -e "$p" ] && chown -h "$ug" "$p" && n=$((n + 1)); done < "$1"; echo "$n paths"' _ "$l"
+    echo "owners put back from $l; plangos-owners is switched off (rm /var/lib/plangos/owners-off to turn it on again)"
+    systemctl start plangos
+    exit 0
+fi
 systemctl stop plangos plangos-desktop 2>/dev/null || true
 if [ -d /opt/plang/runtime.prev ]; then
     rm -rf /opt/plang/runtime.bad /opt/plang/dotnet.bad

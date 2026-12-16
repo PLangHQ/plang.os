@@ -36,6 +36,15 @@ if [ -z "$rej" ]; then ok "no change of the bot was lost"; else bad "changes of 
 skp=$(find /system/backup -name 'self-*.diff.skipped' -newer $since -size +0 2>/dev/null | head -n 3)
 [ -z "$skp" ] || echo "warn goal/code changes of the bot are not carried: $skp"
 
+# the users change (step A): the user plang owns the data (only owners; the desktop still runs as system until step B)
+if id plang >/dev/null 2>&1; then
+    if [ -f /var/lib/plangos/owners-off ]; then echo "warn plangos-owners is switched off (update-rollback owners)"
+    elif [ "$(stat -c %U /.db 2>/dev/null)" = plang ] && [ "$(stat -c %U /Start.goal 2>/dev/null)" = plang ]; then ok "plang owns /.db and the bot's files; system.sqlite is $(stat -c %U:%a /.db/system.sqlite 2>/dev/null || echo 'not there')"
+    else bad "the data is not plang's (plangos-owners did not run?): /.db is $(stat -c %U /.db 2>/dev/null)"; fi
+    [ "$(stat -c %U /app/browser/download 2>/dev/null)" = web ] && ok "the browser's downloads are web's" || bad "/app/browser/download is not web's"
+else
+    bad "no user plang"
+fi
 # an app file changed in place on both sides: the running one was kept, the package's saved for a merge
 for c in /system/backup/apps-*/conflicts.txt; do
     [ -f "$c" ] && [ "$c" -nt /var/lib/plangos/update-started ] && echo "warn app files changed on both sides (the running ones kept): $(tr '\n' ' ' < "$c")"
