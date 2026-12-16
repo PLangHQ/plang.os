@@ -14,6 +14,8 @@ if [ -z "${PLANGOS_OWNERS_ROOT:-}" ]; then
 fi
 O=plang:plang
 STATE=${PLANGOS_OWNERS_STATE:-/var/lib/plangos}
+# what the user claude owns is claude's work (memory, repos, documents in an app's folders): never taken over
+KEEP=${PLANGOS_OWNERS_KEEP:-claude}
 # switched off by `update-rollback owners`
 [ ! -f "$STATE/owners-off" ] || exit 0
 BACKUP=${PLANGOS_OWNERS_BACKUP:-/system/backup}
@@ -21,10 +23,10 @@ BACKUP=${PLANGOS_OWNERS_BACKUP:-/system/backup}
 # every folder above a path of the bot, up to (not including) the root: the bot writes in them when it changes itself
 own_path() { # <path under $R, no leading ./>
     p=$1
-    [ -e "$R/$p" ] && $CH -h "$O" "$R/$p" || true
+    [ -e "$R/$p" ] && [ "$(stat -c %U "$R/$p")" != "$KEEP" ] && $CH -h "$O" "$R/$p" || true
     d=$(dirname "$p")
     while [ "$d" != / ] && [ "$d" != . ] && [ -n "$d" ]; do
-        [ -d "$R/$d" ] && $CH "$O" "$R/$d" || true
+        [ -d "$R/$d" ] && [ "$(stat -c %U "$R/$d")" != "$KEEP" ] && $CH "$O" "$R/$d" || true
         d=$(dirname "$d")
     done
 }
@@ -53,16 +55,25 @@ if [ ! -f "$STATE/owners-saved" ]; then
     : > "$STATE/owners-saved"
 fi
 
+# the first version took claude's folders too (/app/hopkaup/.bot, tol.hopkaup.is, doc: 12-16): what the list says was claude's goes back
+if [ -f "$STATE/owners-saved" ] && [ ! -f "$STATE/owners-claude-restored" ]; then
+    L1=$(ls -1t "$BACKUP"/owners-*.list 2>/dev/null | tail -n 1 || true)
+    if [ -n "$L1" ] && command -v bash >/dev/null; then
+        bash -c 'while IFS=$'"'"'\t'"'"' read -r -d "" ug p; do case $ug in "$2":*) [ -e "$p" ] && "$3" -h "$ug" "$p";; esac; done < "$1"; true' _ "$L1" "$KEEP" "$CH" || true
+    fi
+    : > "$STATE/owners-claude-restored"
+fi
+
 # the data and the apps
-for d in /.db /.build /.next; do [ ! -e "$R$d" ] || $CH -R -h "$O" "$R$d"; done
+for d in /.db /.build /.next; do [ ! -e "$R$d" ] || find "$R$d" ! -user "$KEEP" -exec $CH -h "$O" {} +; done
 # /app: everything but the browser's downloads (web's)
 if [ -d "$R/app" ]; then
-    find "$R/app" -path "$R/app/browser/download" -prune -o -exec $CH -h "$O" {} +
+    find "$R/app" -path "$R/app/browser/download" -prune -o ! -user "$KEEP" -exec $CH -h "$O" {} +
 fi
 # /.screen: its own files; the web user's two folders are left alone
 if [ -d "$R/.screen" ]; then
     $CH "$O" "$R/.screen"
-    find "$R/.screen" -mindepth 1 -maxdepth 1 ! -name browser ! -name downloads -exec $CH -R -h "$O" {} +
+    find "$R/.screen" -mindepth 1 ! -path "$R/.screen/browser" ! -path "$R/.screen/browser/*" ! -path "$R/.screen/downloads" ! -path "$R/.screen/downloads/*" ! -user "$KEEP" -exec $CH -h "$O" {} +
 fi
 # the bot's own files at / and the folders above them; never "/" itself
 if [ -f "$R/system/bot.files" ]; then
@@ -71,4 +82,6 @@ if [ -f "$R/system/bot.files" ]; then
         own_path "$f"
     done < "$R/system/bot.files"
 fi
+# the database of the keys: plang's alone
+[ ! -f "$R/.db/system.sqlite" ] || chmod 600 "$R/.db/system.sqlite"
 exit 0
