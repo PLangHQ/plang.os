@@ -39,6 +39,10 @@ REMOTE=${REMOTE:-$(cat /var/lib/plangos/remote 2>/dev/null || true)}
 REMOTE=${REMOTE:-off}
 case $REMOTE in on|off) ;; *) echo "-Remote is on or off: $REMOTE" >&2; exit 1 ;; esac
 printf '%s' "$REMOTE" > /var/lib/plangos/remote
+# the arguments the desktop's Chromium starts with (one per line; Desktop.goal reads this file). Kept by an update; only made when missing.
+# CPU only: the person does not want the GPU (the computer heats up)
+[ -f /var/lib/plangos/browser-args ] || printf '%s\n' '--disable-gpu' > /var/lib/plangos/browser-args
+chmod 644 /var/lib/plangos/browser-args
 REMOTE_VALUE=0; [ "$REMOTE" = on ] && REMOTE_VALUE=1
 CLAUDE_VERSION=2.1.346
 CLAUDE_SHA=b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06
